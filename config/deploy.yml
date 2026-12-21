@@ -10,6 +10,13 @@ servers:
     cmd: ./bin/jobs
     options:
       memory: 512m
+    # One process instead of seven (issue #230): every queue's threads share
+    # this process, so the pool must cover all of them plus the dispatcher
+    # and scheduler, not just one worker process at a time.
+    env:
+      clear:
+        SOLID_QUEUE_SUPERVISOR_MODE: async
+        RAILS_MAX_THREADS: 12
 
 proxy:
   ssl: true
