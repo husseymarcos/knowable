@@ -48,7 +48,9 @@ gem "solid_queue"
 gem "bootsnap", require: false
 
 # Deploy this application anywhere as a Docker container [https://kamal-deploy.org]
-gem "kamal", require: false
+# Keep on 2.12: 2.13 needs a newer kamal-proxy than the server runs. Upgrade the
+# proxy and Solarbeam's kamal-version first, then lift this and the Dependabot ignore.
+gem "kamal", "~> 2.12.0", require: false
 
 # Add HTTP asset caching/compression and X-Sendfile acceleration to Puma [https://github.com/basecamp/thruster/]
 gem "thruster", require: false

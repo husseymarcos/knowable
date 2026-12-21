@@ -5,6 +5,10 @@ updates:
   schedule:
     interval: weekly
   open-pull-requests-limit: 10
+  ignore:
+  # 2.13 needs a newer kamal-proxy than the server runs (see Gemfile).
+  - dependency-name: kamal
+    versions: [ ">= 2.13" ]
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
