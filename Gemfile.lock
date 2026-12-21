@@ -333,7 +333,7 @@ GEM
     resend (1.22.0)
       base64
       httparty (>= 0.22.0)
-    rexml (3.4.5)
+    rexml (3.4.8)
     rouge (5.1.0)
       strscan (~> 3.1)
     rubocop (1.88.2)
@@ -622,7 +622,7 @@ CHECKSUMS
   regexp_parser (2.12.0) sha256=35a916a1d63190ab5c9009457136ae5f3c0c7512d60291d0d1378ba18ce08ebb
   reline (0.8.0) sha256=20788797551cb692dfb7a6b7e2b7e4de8560f31ba96c13582b359c5851f59837
   resend (1.22.0) sha256=b60fdb48a97fc4734959709ad8a06d8c35c631eb7865cf3b5bed2856ca6141a6
-  rexml (3.4.5) sha256=65533089925a7cdfd416ba865d44f5bb1d13e106a3d7f2551de678e7bcd3be24
+  rexml (3.4.8) sha256=bea035564803d2b68ec88d389c0adfc04f425ce1367b10e50b6eda70622ad5ee
   rouge (5.1.0) sha256=b77c632842ab7f5147940212f0345808cccfbce864fd5b631d7d12a35ac85452
   rubocop (1.88.2) sha256=8def251c90cd955feb4daa3edc0ab56893250c4ce90ef81e6c80c03f9a939bbf
   rubocop-ast (1.53.0) sha256=027984d28485d6502ae4c72f9341080f54f538599f5dbb54f81875a4ddcad574
