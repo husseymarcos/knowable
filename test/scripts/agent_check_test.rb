@@ -55,6 +55,9 @@ class AgentCheckTest < ActiveSupport::TestCase
     workflow = YAML.load_file(Rails.root.join(".github/workflows/ci.yml"))
     local_checks = Checks.commands
     github_checks = workflow.fetch("jobs").flat_map do |name, job|
+      # Reusable-workflow calls (the deploy job) have no steps to map.
+      next [] if job.key?("uses")
+
       runners = job.fetch("steps").filter_map { |step| step["run"] if step["run"]&.start_with?("bin/agent-check") }
       assert_equal 1, runners.size, "Expected one bin/agent-check step in #{name}"
       shards = job.dig("strategy", "matrix", "shard") || [ nil ]
