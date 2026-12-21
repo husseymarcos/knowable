@@ -32,7 +32,7 @@ gem "posthog-rails"
 
 # S3-compatible storage adapter for Cloudflare R2
 # (R2 provides an S3-compatible API, so Active Storage uses the AWS SDK)
-gem "aws-sdk-s3", "~> 1.247"
+gem "aws-sdk-s3", "~> 1.249"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 gem "bcrypt", "~> 3.1.7"
