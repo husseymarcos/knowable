@@ -1,0 +1,5 @@
+<%# locals: (block:) %>
+<figure class="summary-block summary-code">
+  <% if block.title.present? %><h3><%= summary_inline(block.title) %></h3><% end %>
+  <pre><%= summary_code(block) %></pre>
+</figure>

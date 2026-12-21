@@ -1,0 +1,9 @@
+<article class="practice-feedback" aria-live="polite">
+  <% if attempt.previous_attempt %><p><strong><%= study_text(:one_more_check) %></strong> <%= attempt.exercise["question"] %></p><% end %>
+  <p><strong><%= study_text(:your_response) %></strong> <%= attempt.response_text %></p>
+  <% if attempt.ready? %>
+    <p><strong>Nova:</strong> <%= attempt.feedback %></p>
+    <small><%= attempt.revealed ? study_text(:assisted_practice) : (attempt.outcome == "correct" ? study_text(:provisional_assessment) : study_text(:more_practice_recommended)) %> · <%= attempt.created_at.strftime("%d/%m/%Y") %></small>
+  <% elsif attempt.error? %><p role="alert"><%= attempt.error_message %></p><%= button_to study_text(:retry_feedback), retry_lesson_attempt_path(lesson, attempt), class: "link-button" %>
+  <% else %><p role="status"><%= study_text(:response_saved_nova_is_preparing_feedback) %></p><% end %>
+</article>

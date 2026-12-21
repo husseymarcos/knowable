@@ -1,0 +1,32 @@
+#!/usr/bin/env ruby
+
+# Check project documentation navigation without Rails, gems, or a browser. File
+# arguments allow checking other documents; paths resolve beside each document.
+documents = %w[
+  AGENTS.md ARCHITECTURE.md CONTEXT.md README.md PRODUCT.md DESIGN.md
+  test/README.md test/fixtures/files/README.md app/assets/stylesheets/README.md
+  app/assets/images/brands/README.md
+]
+files = ARGV.empty? ? documents.map { |path| File.expand_path("../#{path}", __dir__) } : ARGV
+failures = []
+
+files.each do |file|
+  File.foreach(file).with_index(1) do |line, number|
+    links = line.scan(/\[[^\]]*\]\(([^\s)]+)\)/).flatten
+    paths = line.scan(/(?<!`)`([^`\s]+)`(?!`)/).flatten.select do |value|
+      value.match?(%r{\A(?:\.?\.?/)?[\w.-]+/[^=]*\z|\A[\w.-]+\.[a-z0-9]+\z}i)
+    end
+
+    (links + paths).uniq.each do |target|
+      next if target.match?(%r{\A(?:[a-z][a-z0-9+.-]*:|//|#)}i)
+
+      path = target.split(/[?#]/, 2).first
+      next if File.exist?(File.expand_path(path, File.dirname(file)))
+
+      failures << "#{file}:#{number}: missing local reference: #{target}"
+    end
+  end
+end
+
+abort failures.join("\n") unless failures.empty?
+puts "PASS Local references"

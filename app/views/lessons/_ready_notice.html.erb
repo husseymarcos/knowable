@@ -1,0 +1,10 @@
+<%# locals: (lesson:) %>
+<div class="lesson-ready-toast" role="status" data-controller="dismiss" data-dismiss-delay-value="0">
+  <%= nova_image_tag "celebrate", size: 36 %>
+  <div class="lesson-ready-copy">
+    <strong><%= study_text(:lesson_ready, record: lesson) %></strong>
+    <small><%= truncate(lesson.title, length: 46) %></small>
+  </div>
+  <%= link_to study_text(:open_ready_lesson, record: lesson), lesson_path(lesson), class: "btn primary" %>
+  <button type="button" class="lesson-ready-dismiss" data-action="dismiss#dismiss" aria-label="<%= study_text(:dismiss, record: lesson) %>"><%= ui_icon "close", size: 14 %></button>
+</div>

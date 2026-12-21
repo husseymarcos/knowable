@@ -1,0 +1,75 @@
+class LearningPath < ApplicationRecord
+  include Generatable
+  include ScheduleInput
+  belongs_to :course
+  has_many :study_sessions, dependent: :destroy
+  has_many :coursework_updates, dependent: :destroy
+  enum :status, { pending: "pending", generating: "generating", ready: "ready", error: "error" }, validate: true
+  validates :course_id, uniqueness: true
+  validates :topic, length: { maximum: 500 }
+  schedule_inputs %w[priority_position], owner: -> { course.user }, on: :update
+  before_update -> { presentation.invalidate }, if: :will_save_change_to_milestones?
+  after_update_commit -> { presentation.enqueue_if_changed }
+
+  Sources = Data.define(:notes, :resources)
+
+  def ordered_sessions(sessions = study_sessions)
+    sessions.sort_by(&:plan_position)
+  end
+
+  def sessions_around(session, sessions = study_sessions)
+    ordered = ordered_sessions(sessions)
+    index = ordered.index(session)
+    return [ nil, nil ] unless index
+
+    [ (ordered[index - 1] if index.positive?), ordered[index + 1] ]
+  end
+
+  def generate!
+    run!(:generating) do
+      source = sources_for_generation
+      notes = source.notes
+      raise Generatable::UserError, "Add processed coursework to build your study path." if notes.text.blank?
+      raise Generatable::UserError, "Choose fewer materials for this study path." if notes.text.length > Summary::MAX_SOURCE_LENGTH
+
+      result = Ai::Teaching.path(assessments: course.assessment_context, notes: notes.text, topic: topic.presence || course.name, language: course.language)
+      items = self.class.normalize_milestones(result.fetch("milestones"))
+      publish! do
+        update!(milestones: items, source_notes: notes.text, source_references: notes.sources.map(&:to_h), resources: source.resources)
+        StudySession.publish!(self, milestones: items)
+      end
+    end
+    Synchronization.new(course).generated!(self)
+  end
+
+  def presentation = Presentation.new(self)
+
+  def retry_later
+    ready? ? presentation.retry_later : super
+  end
+
+  def self.normalize_milestones(items)
+    raise Generatable::UserError, "Nova returned an incomplete path. Please retry." unless items.is_a?(Array) && items.size.between?(1, 30)
+    items.map do |item|
+      title = item.fetch("title").to_s.strip.first(200)
+      raise Generatable::UserError, "Nova returned an unnamed topic." if title.blank?
+      { "title" => title, "minutes" => item.fetch("minutes", 15).to_i.clamp(5, 60), "reason" => item["reason"].to_s.first(500), "sources" => Array(item["sources"]).map { |source| source.to_s.first(200) } }
+    end
+  end
+
+  def generate_later
+    super if material_ids.present? || topic.present?
+  end
+
+  private
+    def sources_for_generation
+      notes = course.index.notes_for(material_ids)
+      return Sources.new(notes: notes, resources: []) if notes.text.present? || topic.blank?
+
+      research = Ai::Research.discover(topic)
+      Sources.new(
+        notes: Course::Index::Notes.new(text: research.fetch("notes"), sources: []),
+        resources: research.fetch("resources")
+      )
+    end
+end

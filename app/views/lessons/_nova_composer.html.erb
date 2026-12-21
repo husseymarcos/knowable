@@ -1,0 +1,29 @@
+<%# locals: (lesson:) %>
+<%= form_with scope: :nova_message, url: lesson_nova_messages_path(lesson), id: "nova-request-form", class: "nova-request-form", data: { action: "turbo:submit-end->nova#sent" } do |form| %>
+  <%= form.hidden_field :section_index, value: 0, data: { nova_target: "section" } %>
+  <%= form.hidden_field :selected_text, data: { nova_target: "selection" } %>
+  <div class="nova-selected-passage" data-nova-target="passage" hidden>
+    <blockquote data-nova-target="passageText" aria-label="<%= nova_text(:nova_selected_passage) %>"></blockquote>
+    <button type="button" class="nova-icon-button" data-action="nova#clearPassage" aria-label="<%= nova_text(:nova_remove_passage) %>"><%= ui_icon "close", size: 14 %></button>
+  </div>
+  <div class="nova-ask-context">
+    <span class="nova-ask-label"><%= ui_icon "sparkles", size: 14 %><%= nova_text(:nova_asking_about) %></span>
+    <select data-nova-target="picker" data-action="change->nova#pickSection" aria-label="<%= nova_text(:nova_asking_about) %>">
+      <option value="0"><%= nova_text(:nova_whole_lesson) %></option>
+      <% lesson.document.sections.each_with_index do |section, index| %>
+        <option value="<%= index %>"><%= section.heading.presence || nova_text(:section, number: index + 1) %></option>
+      <% end %>
+    </select>
+  </div>
+  <div class="nova-suggestions">
+    <button type="button" data-action="nova#suggest" data-prompt="<%= nova_text(:nova_suggest_simpler) %>"><%= nova_text(:nova_suggest_simpler) %></button>
+    <button type="button" data-action="nova#suggest" data-prompt="<%= nova_text(:nova_suggest_hint) %>"><%= nova_text(:nova_suggest_hint) %></button>
+    <button type="button" data-action="nova#suggest" data-prompt="<%= nova_text(:nova_suggest_quiz) %>"><%= nova_text(:nova_suggest_quiz) %></button>
+    <button type="button" data-action="nova#suggest" data-prompt="<%= nova_text(:nova_suggest_example) %>"><%= nova_text(:nova_suggest_example) %></button>
+  </div>
+  <div class="nova-composer">
+    <%= form.label :request_text, nova_text(:ask_nova), class: "nova-sr-only" %>
+    <%= form.text_area :request_text, required: true, maxlength: 2000, rows: 1, placeholder: nova_text(:ask_lesson_placeholder), data: { nova_target: "question", action: "keydown->nova#sendOnEnter input->nova#grow" } %>
+    <button type="submit" class="nova-send" aria-label="<%= nova_text(:ask_nova) %>"><%= ui_icon "arrow-up", size: 18 %></button>
+  </div>
+<% end %>

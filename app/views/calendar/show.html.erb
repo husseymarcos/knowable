@@ -1,0 +1,48 @@
+<% content_for(:title, "Calendar — Knowable") %>
+<%= turbo_frame_tag "calendar-board", target: "_top", data: { turbo_action: "advance" } do %>
+  <% period = @calendar.exam_period %>
+  <div class="content desk calendar-desk" data-controller="calendar exam-period"
+       data-action="calendar-picker:change->calendar#courseChanged"
+       data-exam-period-auto-open-value="<%= params[:setup] == "1" %>"
+       data-exam-period-step-template-value="<%= t("study.exam_period.step", step: "%{step}") %>"
+       data-exam-period-back-label-value="<%= t("study.exam_period.back") %>"
+       data-exam-period-cancel-label-value="<%= t("study.exam_period.cancel") %>"
+       data-exam-period-next-label-value="<%= t("study.exam_period.next") %>"
+       data-exam-period-submit-label-value="<%= period ? t("study.exam_period.save_changes") : t("study.exam_period.start") %>">
+    <header class="desk-head">
+      <%= nova_image_tag "planner", size: 76, class: "desk-nova" %>
+      <div>
+        <h1 id="page-title">Calendar</h1>
+        <% if period && period.during_exam_period?(@calendar.today) %>
+          <p><%= t("study.exam_period.header", day: period.day_number(@calendar.today), break_ends: period.break_ends_on.strftime("%b %-d")) %></p>
+          <%= render "shared/exam_period_days", period: period, today: @calendar.today, compact: true %>
+        <% elsif period && period.during_break?(@calendar.today) %>
+          <p><%= t("study.exam_period.break_header", break_ends: period.break_ends_on.strftime("%b %-d")) %></p>
+          <%= render "shared/exam_period_days", period: period, today: @calendar.today, compact: true %>
+        <% else %>
+          <p><%= calendar_month_line(@calendar) %></p>
+        <% end %>
+      </div>
+      <% if @calendar.courses.any? %>
+        <% if period %>
+          <button type="button" class="btn secondary calendar-exam-button" data-action="exam-period#openMenu">
+            <%= ui_icon "exam", size: 14 %><%= t("study.exam_period.name") %><%= ui_icon "chevron", size: 12, css_class: "calendar-exam-caret" %>
+          </button>
+        <% else %>
+          <button type="button" class="btn secondary calendar-exam-button" data-action="exam-period#openSetup">
+            <%= ui_icon "exam", size: 14 %><%= t("study.exam_period.start") %>
+          </button>
+        <% end %>
+        <button type="button" class="btn primary calendar-add-button" data-action="calendar#open" data-calendar-date-value="<%= @calendar.selected_date.iso8601 %>"><%= ui_icon "add", size: 14 %>Add event</button>
+      <% else %>
+        <%= link_to new_course_path, class: "btn secondary calendar-add-button" do %><%= ui_icon "add", size: 14 %>Add a course<% end %>
+      <% end %>
+    </header>
+    <div class="calendar-layout">
+      <%= render "calendar/month", calendar: @calendar %>
+      <%= render "calendar/agenda", calendar: @calendar %>
+    </div>
+    <%= render "calendar/add_event", calendar: @calendar if @calendar.courses.any? %>
+    <%= render "calendar/exam_period", calendar: @calendar if @calendar.courses.any? %>
+  </div>
+<% end %>

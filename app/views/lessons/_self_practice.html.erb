@@ -1,0 +1,11 @@
+<section class="lesson-practice" id="practice" aria-labelledby="practice-title">
+  <header class="lesson-practice-heading"><p class="lesson-label"><%= study_text(:your_turn) %></p><h2 id="practice-title"><%= study_text(:make_the_idea_stick) %></h2><p><%= study_text(:offline_practice_instructions) %></p></header>
+  <% lesson.current_revision.exercises.each_with_index do |exercise, index| %>
+    <details class="practice-task" name="lesson-practice" <%= "open" if index.zero? %>>
+      <summary><span class="practice-number"><%= "%02d" % (index + 1) %></span><h3><%= exercise["question"] %></h3></summary>
+      <div class="practice-task-body"><label for="self-answer-<%= index %>"><%= study_text(:your_answer) %></label><textarea id="self-answer-<%= index %>" rows="3" maxlength="4000" placeholder="<%= study_text(:explain_your_thinking) %>"></textarea>
+        <details class="practice-explanation"><summary><%= study_text(:compare_with_the_explanation) %></summary><p><%= exercise["answer"] %></p></details>
+      </div>
+    </details>
+  <% end %>
+</section>

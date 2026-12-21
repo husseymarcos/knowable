@@ -1,0 +1,51 @@
+service: knowable
+image: husseymarcos/knowable
+
+servers:
+  web:
+    - 100.95.17.80
+  workers:
+    hosts:
+      - 100.95.17.80
+    cmd: ./bin/jobs
+    options:
+      memory: 512m
+
+proxy:
+  ssl: true
+  hosts:
+    - knowablestudy.com
+    - www.knowablestudy.com
+  healthcheck:
+    path: /up
+
+registry:
+  server: ghcr.io
+  username: husseymarcos
+  password:
+    - GHCR_TOKEN
+
+builder:
+  arch: amd64
+
+env:
+  clear:
+    SOLID_QUEUE_IN_PUMA: false
+    RAILS_LOG_LEVEL: info
+    RAILS_MAX_THREADS: 5
+  secret:
+    - RAILS_MASTER_KEY
+    - POSTHOG_PROJECT_TOKEN
+    - POSTHOG_HOST
+
+volumes:
+  - "knowable_storage:/rails/storage"
+
+asset_path: /rails/public/assets
+
+aliases:
+  console: app exec --interactive --reuse "bin/rails console"
+  shell: app exec --interactive --reuse "bash"
+  logs: app logs --follow
+  dbconsole: app exec --interactive --reuse "bin/rails dbconsole"
+  failed_jobs: app exec --reuse "bin/rails runner 'SolidQueue::FailedExecution.includes(:job).find_each { |failure| puts [failure.created_at, failure.job.class_name, failure.error].join(%q( | )) }'"

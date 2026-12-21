@@ -1,0 +1,17 @@
+physics_summary:
+  course: physics
+  title: Motion
+  status: ready
+  share_token: motion_share_token_0001
+  content:
+    html: |
+      <article><h1>Motion</h1><section><h2>Motion</h2>
+      <p>A summary.</p><p><strong>Acceleration</strong> is the change in velocity over time.</p>
+      <p>Velocity changes in magnitude or direction.</p></section></article>
+
+failed_physics_summary:
+  course: physics
+  title: Failed summary
+  status: error
+  share_token: failed_share_token_0001
+  error_message: Failed

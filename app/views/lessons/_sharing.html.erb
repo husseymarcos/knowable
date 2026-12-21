@@ -1,0 +1,27 @@
+  <% if @lesson.ready? %>
+    <dialog class="lesson-share-dialog" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop" aria-labelledby="lesson-share-title" aria-describedby="lesson-share-description">
+      <%= turbo_frame_tag dom_id(@lesson, :sharing) do %>
+        <div class="lesson-share-heading">
+          <span class="lesson-share-icon" aria-hidden="true"><%= ui_icon("share") %></span>
+          <button type="button" class="lesson-share-close" data-action="dialog#close" aria-label="<%= study_text(:close_sharing_dialog) %>" autofocus><%= ui_icon("close", size: 20) %></button>
+        </div>
+        <h2 id="lesson-share-title"><%= study_text(:share_title) %></h2>
+        <p id="lesson-share-description"><%= study_text(:share_description) %></p>
+        <div class="lesson-share-preview"><span><%= study_text(:lesson) %></span><strong><%= @lesson.document.title.presence || @lesson.title %></strong><small><%= @lesson.course.name %></small></div>
+        <% if @lesson.shared_at %>
+          <label for="lesson-share-url"><%= study_text(:anyone_with_this_link_can_read) %></label>
+          <div class="lesson-share-link">
+            <input id="lesson-share-url" type="url" readonly value="<%= public_lesson_url(token: @lesson.share_token) %>">
+            <button type="button" class="button" data-controller="copy" data-copy-text-value="<%= public_lesson_url(token: @lesson.share_token) %>" data-action="copy#copy" aria-live="polite"><%= study_text(:copy_link) %></button>
+          </div>
+          <div class="lesson-share-footer">
+            <%= link_to study_text(:open_lesson), public_lesson_path(token: @lesson.share_token), target: "_blank", rel: "noopener" %>
+            <%= button_to study_text(:stop_sharing), lesson_share_path(@lesson), method: :delete, class: "link-button" %>
+          </div>
+        <% else %>
+          <%= button_to study_text(:create_share_link), lesson_share_path(@lesson), class: "button lesson-share-enable" %>
+        <% end %>
+        <p class="lesson-share-privacy"><%= ui_icon("lock", size: 16) %><%= study_text(:share_privacy) %></p>
+      <% end %>
+    </dialog>
+  <% end %>

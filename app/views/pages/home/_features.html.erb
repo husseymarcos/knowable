@@ -1,0 +1,45 @@
+<section class="lp-section" id="features" aria-labelledby="features-h">
+  <div class="lp-head">
+    <h2 id="features-h">A plan that keeps up with your semester</h2>
+    <p>It moves when your week does.</p>
+  </div>
+  <div class="lp-grid lp-grid--2">
+    <article class="lp-card lp-feature">
+      <div class="lp-demo" aria-hidden="true">
+        <div class="lp-days"><% { "Mon" => true, "Tue" => false, "Wed" => true, "Thu" => true, "Fri" => false, "Sat" => true, "Sun" => false }.each do |day, on| %><span class="<%= "is-on" if on %>"><%= day %></span><% end %></div>
+        <div class="lp-fact"><span>Minutes a day</span><b class="lp-mono">45 min</b></div>
+        <div class="lp-fact"><span>This week</span><b class="lp-mono">11 topics</b></div>
+      </div>
+      <h3><%= ui_icon "week", size: 17 %>Fits the days you study</h3>
+      <p>Pick your study days and minutes. Knowable fills each day with topics that fit the time.</p>
+    </article>
+    <article class="lp-card lp-feature">
+      <div class="lp-demo" aria-hidden="true">
+        <div class="lp-fact"><b>Calculus midterm</b><em class="lp-mono lp-lime">In 12 days</em></div>
+        <div class="lp-progress"><i></i></div>
+        <div class="lp-fact"><span>Topics before the exam</span><b class="lp-mono">12</b></div>
+        <div class="lp-fact"><span>Reviews added</span><b class="lp-mono">3</b></div>
+      </div>
+      <h3><%= ui_icon "exam", size: 17 %>Reshapes the plan for an exam</h3>
+      <p>Add an exam date whenever you know it. The remaining topics and reviews move to finish before it.</p>
+    </article>
+    <article class="lp-card lp-feature">
+      <div class="lp-demo" aria-hidden="true">
+        <p class="lp-question">A loop runs from 1 to n, then a second loop runs from 1 to n. What is its growth?</p>
+        <div class="lp-input lp-mono">O(n²)</div>
+        <p class="lp-feedback">Close. The loops run one after the other, so that is 2n checks: O(n).</p>
+      </div>
+      <h3><%= ui_icon "edit", size: 17 %>Checks each study topic with practice</h3>
+      <p>Every lesson ends with a question to answer first. Your answer gets feedback before you reveal the solution.</p>
+    </article>
+    <article class="lp-card lp-feature">
+      <div class="lp-demo" aria-hidden="true">
+        <% [ [ "💻", "Big O review", "Computer science", "Thu · 5 min" ], [ "📐", "Chain rule practice", "Calculus", "Fri · 10 min" ], [ "💰", "Elasticity review", "Microeconomics", "Sat · 5 min" ] ].each do |emoji, name, course, time| %>
+          <div class="lp-row"><span class="thumbnail"><%= emoji %></span><span class="lp-row-copy"><b><%= name %></b><small><%= course %></small></span><em class="lp-mono"><%= time %></em></div>
+        <% end %>
+      </div>
+      <h3><%= ui_icon "upcoming", size: 17 %>Brings study topics back for review</h3>
+      <p>Topics you got right return as short reviews a few days later. Topics you found hard return as practice.</p>
+    </article>
+  </div>
+</section>

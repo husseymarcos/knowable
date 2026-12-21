@@ -1,0 +1,42 @@
+<div class="lesson-tools" data-controller="dialog">
+  <nav class="lesson-tool-group" aria-label="<%= study_text(:lesson_navigation) %>">
+    <% [[@previous_session, :previous_lesson, "lesson-previous", "chevron-left"], [@next_session, :next_lesson, "lesson-next", "chevron-right"]].each do |session, label, direction, icon| %>
+      <% if session&.lesson_card %>
+        <%= link_to lesson_path(session.lesson_card), class: "lesson-tool #{direction}", aria: { label: study_text(label) }, title: study_text(label) do %><%= ui_icon icon, size: 20 %><% end %>
+      <% elsif session %>
+        <%= button_to start_study_session_path(session), class: "lesson-tool #{direction}", aria: { label: study_text(label) }, title: study_text(label) do %><%= ui_icon icon, size: 20 %><% end %>
+      <% else %>
+        <button type="button" class="lesson-tool <%= direction %>" disabled aria-label="<%= study_text(label) %>" title="<%= study_text(label) %>"><%= ui_icon icon, size: 20 %></button>
+      <% end %>
+    <% end %>
+  </nav>
+  <% if @lesson.ready? %>
+    <div class="lesson-tool-group" role="group" aria-label="<%= study_text(:lesson_tools) %>">
+      <button type="button" class="nova-launcher" data-action="nova#toggle" data-nova-target="launcher" aria-controls="nova-panel" aria-expanded="false" title="<%= nova_text(:ask_nova) %> (⌘J)">
+        <%= image_tag "nova-sprite.webp", alt: "", width: 26, height: 26 %>
+        <span><%= nova_text(:ask_nova) %></span>
+        <kbd>⌘J</kbd>
+      </button>
+      <button type="button" class="lesson-tool lesson-actions-trigger" popovertarget="lesson-actions" aria-label="<%= study_text(:lesson_actions) %>" title="<%= study_text(:lesson_actions) %>"><%= ui_icon "ellipsis", size: 16 %></button>
+      <div id="lesson-actions" class="lesson-actions-menu" popover>
+        <button type="button" data-action="click->dialog#closePopover click->nova#editLesson" data-prompt="<%= study_text(:edit_lesson_prompt) %>" aria-controls="nova-panel"><%= study_text(:edit_lesson) %></button>
+        <button type="button" data-controller="print" data-action="print#print"><%= study_text(:print_pdf) %></button>
+        <%= link_to study_text(:download_html), download_lesson_path(@lesson) %>
+        <button type="button" data-action="click->dialog#closePopover click->dialog#openShare"><%= study_text(:share_lesson) %></button>
+        <hr>
+        <%= link_to study_text(:source_material), lesson_path(@lesson, anchor: "sources") %>
+        <button type="button" data-action="dialog#open"><%= study_text(:report_issue) %></button>
+      </div>
+      <dialog id="lesson-report" class="lesson-report-dialog" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop" aria-labelledby="lesson-report-title">
+        <div class="lesson-share-heading"><h2 id="lesson-report-title"><%= study_text(:report_issue) %></h2><button type="button" class="lesson-share-close" data-action="dialog#close" aria-label="<%= study_text(:close_report) %>"><%= ui_icon "close", size: 20 %></button></div>
+        <p><%= study_text(:report_issue_description) %></p>
+        <%= form_with scope: :nova_message, url: lesson_nova_messages_path(@lesson), data: { turbo_frame: "_top" } do |form| %>
+          <%= hidden_field_tag :intent, "report" %>
+          <%= form.label :request_text, study_text(:describe_issue), for: "lesson-report-text" %>
+          <%= form.text_area :request_text, id: "lesson-report-text", required: true, maxlength: 1800, rows: 5 %>
+          <%= form.submit study_text(:send_report), class: "btn primary" %>
+        <% end %>
+      </dialog>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,8 @@
+<%# locals: (target:) %>
+<aside class="folder-capacity" data-course-file-picker-target="<%= target %>" hidden aria-label="Your plan’s file allowance">
+  <% plan = Current.user.plan %>
+  <p>Your <%= plan.name %> plan includes <%= plan.limit_for(:materials) %> files per course.<% if plan.free? %> Pro includes <%= Plan.new(tier: :pro).limit_for(:materials) %> files per course.<% end %></p>
+  <% if plan.free? %>
+    <%= link_to pricing_path, target: "_blank", rel: "noopener noreferrer", aria: { label: "View upgrade options (opens in a new tab)" } do %>View upgrade options <%= ui_icon("arrow-up-right", size: 13) %><% end %>
+  <% end %>
+</aside>

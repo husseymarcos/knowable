@@ -1,0 +1,15 @@
+<%# locals: (block:) %>
+<figure class="summary-block summary-concept-map summary-visual">
+  <% if block.title.present? %><h3><%= summary_inline(block.title) %></h3><% end %>
+  <% if block.body.any? %><div class="summary-map-core"><% block.body.each do |paragraph| %><p><%= summary_inline(paragraph) %></p><% end %></div><% end %>
+  <div class="summary-map-nodes">
+    <% block.entries.each do |entry| %>
+      <div class="summary-map-node">
+        <strong><%= summary_inline(entry.label) %></strong>
+        <p><%= summary_inline(entry.detail) %></p>
+        <% if block.concept_map.links_for(entry).any? %><div class="summary-map-links"><span>Connects to</span><% block.concept_map.links_for(entry).each do |label| %><strong><%= summary_inline(label) %></strong><% end %></div><% end %>
+        <% if entry.note.present? %><p class="summary-map-note"><%= summary_inline(entry.note) %></p><% end %>
+      </div>
+    <% end %>
+  </div>
+</figure>

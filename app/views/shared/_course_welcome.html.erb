@@ -1,0 +1,14 @@
+<section class="course-welcome" aria-labelledby="course-welcome-title">
+  <div class="course-welcome-copy">
+    <h2 id="course-welcome-title"><%= title %></h2>
+    <p><%= description %></p>
+    <%= link_to destination, class: "btn primary course-welcome-action" do %>
+      <span><%= action_label %></span><%= ui_icon "arrow-up-right", size: 18 %>
+    <% end %>
+  </div>
+  <%# The largest paint on an empty Today or Courses page, so it is preloaded. %>
+  <%# Matches course_welcome.css: one column under 640px, a 1.3fr/1fr grid beside the sidebar up to 1000px. %>
+  <% nova_sizes = "(max-width: 640px) 200px, (max-width: 1000px) calc((100vw - 300px) / 2.3), 400px" %>
+  <% content_for :head, nova_preload_tag("curious", sizes: nova_sizes, pixelated: true) %>
+  <%= nova_image_tag "curious", size: 360, sizes: nova_sizes, pixelated: true, class: "course-welcome-nova", fetchpriority: "high" %>
+</section>

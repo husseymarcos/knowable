@@ -1,0 +1,12 @@
+physics_notes_chunk:
+  material: physics_notes
+  course: physics
+  content: "Newton's laws describe motion."
+  position: 0
+  page: 3
+
+compilers_lecture_chunk:
+  material: compilers_lecture
+  course: compilers
+  content: "Parsing transforms input into trees."
+  position: 0

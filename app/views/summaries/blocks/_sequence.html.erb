@@ -1,0 +1,9 @@
+<%# locals: (block:) %>
+<div class="summary-block summary-sequence">
+  <% if block.title.present? %><h3><%= summary_inline(block.title) %></h3><% end %>
+  <ol>
+    <% block.sequence.entries.each do |entry| %>
+      <li><span class="summary-sequence-index" aria-hidden="true"><%= entry[:index] %></span><strong><%= summary_inline(entry[:label]) %></strong><p><%= summary_inline(entry[:detail]) %></p></li>
+    <% end %>
+  </ol>
+</div>

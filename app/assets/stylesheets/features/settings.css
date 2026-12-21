@@ -1,0 +1,433 @@
+@scope (body[data-design]) {
+  .btn.settings-upgrade,
+  .button.settings-upgrade {
+    background: linear-gradient(180deg, #d7fc4e 0%, var(--color-lime) 100%);
+    color: var(--color-lime-ink);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.7),
+      inset 0 -1.5px 1px rgba(30, 40, 5, 0.18),
+      0 2px 5px rgba(9, 9, 11, 0.14),
+      0 0 0 1px rgba(30, 40, 5, 0.22);
+  }
+  .btn.settings-upgrade:hover,
+  .button.settings-upgrade:hover {
+    filter: brightness(0.98);
+  }
+  .actions,
+  .delete-dialog-actions,
+  .onboarding-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .settings-danger {
+    border-top: 1px solid var(--color-line);
+    margin-top: 30px;
+    padding-top: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .settings-danger span {
+    display: block;
+    color: var(--color-muted);
+    font-size: 12px;
+    margin-top: 6px;
+  }
+
+  /* Split-Row Inspector layout */
+  .settings-page {
+    --settings-sticky-top: 68px;
+    max-width: 920px;
+    margin: 0 auto;
+    padding-bottom: 48px;
+  }
+  .settings-page > .desk-head {
+    margin-bottom: 18px;
+  }
+  .settings-inspector {
+    display: grid;
+    grid-template-columns: 188px minmax(0, 1fr);
+    gap: 36px;
+    align-items: start;
+  }
+  .settings-index {
+    position: sticky;
+    top: var(--settings-sticky-top);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .settings-index-nav {
+    display: grid;
+    gap: 2px;
+  }
+  .settings-index-link {
+    display: block;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-muted);
+    text-decoration: none;
+    transition: background var(--motion-press), color var(--motion-press);
+  }
+  .settings-index-link:hover {
+    color: var(--color-text);
+    background: var(--color-surface-soft);
+  }
+  .settings-index-link.is-active {
+    color: var(--color-text);
+    background: var(--color-sidebar-active-bg);
+    box-shadow: var(--shadow-sidebar-active);
+  }
+  .settings-index-footer {
+    padding-top: 12px;
+    margin-top: 6px;
+    border-top: 1px solid var(--color-line);
+    padding-left: 10px;
+  }
+  .settings-sign-out {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--color-muted);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .settings-sign-out:hover {
+    color: var(--color-text);
+  }
+
+  .settings-inspector-content {
+    display: grid;
+    gap: 26px;
+    min-width: 0;
+  }
+  .settings-section {
+    scroll-margin-top: var(--settings-sticky-top);
+  }
+  .settings-section-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-muted);
+    margin-bottom: 10px;
+    padding-left: 4px;
+  }
+  .settings-tray {
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .settings-inspector-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 15px 18px;
+    border-top: 1px solid var(--color-line);
+  }
+  .settings-tray > .settings-inspector-row:first-child,
+  .settings-tray > .settings-row-disclosure:first-child > .settings-inspector-row,
+  .settings-tray > input[type="hidden"] + .settings-inspector-row,
+  .settings-profile-form > .settings-inspector-row:first-child,
+  .settings-profile-form > input[type="hidden"] + .settings-inspector-row {
+    border-top: 0;
+  }
+  .settings-row-key {
+    min-width: 0;
+  }
+  .settings-row-label {
+    display: block;
+    cursor: pointer;
+  }
+  .settings-row-key strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .settings-row-key span {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--color-muted);
+  }
+  .settings-row-val {
+    flex-shrink: 0;
+  }
+  .settings-avatar-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .settings-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .settings-file-btn {
+    cursor: pointer;
+    position: relative;
+  }
+  .settings-file-btn:focus-within {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .settings-inline-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .settings-inline-input input[type="text"] {
+    width: 210px;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+
+  /* Expandable sign-in rows */
+  .settings-row-disclosure {
+    border-top: 1px solid var(--color-line);
+  }
+  .settings-row-disclosure > summary {
+    list-style: none;
+    cursor: pointer;
+    border-top: 0;
+  }
+  .settings-row-disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+  .settings-change {
+    color: var(--color-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .settings-drawer {
+    padding: 14px 18px 18px;
+    background: var(--color-surface-soft);
+    border-top: 1px solid var(--color-line);
+  }
+  .settings-drawer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .settings-drawer-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .settings-drawer-grid .field {
+    margin: 0;
+  }
+  .settings-drawer-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  /* Study schedule segmented budget & day pills */
+  .settings-seg {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--color-surface-soft);
+    border: 1px solid var(--color-line);
+    gap: 2px;
+    margin: 0;
+  }
+  .settings-seg-opt {
+    position: relative;
+    cursor: pointer;
+  }
+  .settings-seg-opt input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .settings-seg-opt span {
+    display: block;
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .settings-seg-opt input:checked + span {
+    background: var(--color-sidebar-active-bg);
+    color: var(--color-text);
+    box-shadow: var(--shadow-sidebar-active);
+  }
+  .settings-seg-opt input:focus-visible + span {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  .settings-days {
+    display: flex;
+    gap: 5px;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .settings-day-pill {
+    position: relative;
+    cursor: pointer;
+  }
+  .settings-day-pill input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .settings-day-pill span {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--bg-tile);
+    box-shadow: var(--shadow-tile);
+    color: var(--color-muted);
+  }
+  .settings-day-pill abbr {
+    text-decoration: none;
+  }
+  .settings-day-pill input:checked + span {
+    background: var(--bg-day-selected);
+    color: var(--color-day-selected-ink);
+    box-shadow: var(--shadow-day-selected);
+  }
+  .settings-day-pill input:focus-visible + span {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .settings-row-summary {
+    background: var(--color-surface-soft);
+  }
+
+  /* Tactile toggle switch (progressive enhancement over real checkbox) */
+  .settings-switch-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .settings-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+  }
+  .settings-switch input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+  .settings-switch-track {
+    width: 42px;
+    height: 24px;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    background: var(--color-surface-soft);
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    transition: background var(--motion-ui), border-color var(--motion-ui);
+  }
+  .settings-switch-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--color-surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+    transform: translateX(0);
+    transition: transform var(--motion-ui);
+  }
+  .settings-switch input:checked + .settings-switch-track {
+    background: var(--color-action);
+    border-color: var(--color-action);
+  }
+  .settings-switch input:checked + .settings-switch-track .settings-switch-thumb {
+    transform: translateX(18px);
+  }
+  .settings-switch input:focus-visible + .settings-switch-track {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Plan & Billing badge */
+  .settings-plan-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .settings-plan-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .settings-plan-pill.is-free {
+    background: var(--color-surface-soft);
+    color: var(--color-muted);
+    border: 1px solid var(--color-line);
+  }
+  .settings-plan-pill.is-pro {
+    background: var(--color-lime);
+    color: var(--color-lime-ink);
+  }
+
+  @media (max-width: 900px) {
+    .settings-page {
+      --settings-sticky-top: calc(70px + env(safe-area-inset-top, 0px));
+    }
+    .settings-inspector {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .settings-index {
+      position: static;
+    }
+    .settings-index-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+  }
+  @media (max-width: 640px) {
+    .settings-danger,
+    .settings-inspector-row,
+    .settings-drawer-actions {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .settings-drawer-grid,
+    .settings-drawer-grid-3 {
+      grid-template-columns: 1fr;
+    }
+    .settings-inline-input {
+      width: 100%;
+    }
+    .settings-inline-input input[type="text"] {
+      width: 100%;
+    }
+  }
+}
+
+html[data-theme="dark"] .settings-switch input:checked + .settings-switch-track .settings-switch-thumb {
+  background: #09090b;
+}

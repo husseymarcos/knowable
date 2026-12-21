@@ -1,0 +1,47 @@
+<% content_for(:title) { @sample_lesson.fetch("seo_title", "#{@sample_lesson.fetch('title')} — Free Knowable lesson") } %>
+<% content_for(:description) { @sample_lesson.fetch("seo_description", @sample_lesson.fetch("description")) } %>
+<% content_for(:workspace_controllers, "sample-lesson") %>
+<% content_for(:nova_default_open, "true") %>
+<% content_for(:workspace_navigation) { render "pages/sample_navigation" } %>
+<% content_for(:workspace_topbar) { render "pages/sample_topbar" } %>
+<% content_for(:workspace_hide_overlays, "true") %>
+<% content_for(:head) do %>
+  <%= seo_json_ld_tag(PublicSeo.learning_resource_json_ld(sample_lesson: @sample_lesson, path: sample_lesson_path(topic: @sample_lesson.fetch("slug")))) %>
+<% end %>
+<section id="lesson" class="sample-lesson">
+  <div class="lesson-frame">
+    <div class="dialog-body" id="nova-background">
+      <header class="lesson-masthead">
+        <div class="lesson-context"><span><%= @sample_lesson.fetch("subject") %></span><span>Lesson 01</span><span><%= @sample_lesson.fetch("duration") %> study session</span></div>
+        <h1><%= @document.title %></h1>
+        <div class="lesson-outcome"><span>Your goal</span><p><%= @sample_lesson.fetch("description") %></p></div>
+        <nav class="lesson-modes" aria-label="Study this lesson" data-turbo="false"><a href="#explanation">Understand</a><% if @sample_lesson.fetch("slug") == "big-o" %><a href="#growth-lab">Explore in 3D <span aria-hidden="true">↗</span></a><% end %><a href="#practice">Try it yourself <span aria-hidden="true">↗</span></a><a href="#reference">Keep for later</a></nav>
+        <% if @document.sections.size >= 2 %>
+          <nav class="lesson-toc" aria-label="On this page" data-turbo="false">
+            <span class="lesson-toc-label">On this page</span>
+            <ol>
+              <% @document.sections.each_with_index do |section, index| %>
+                <li><a href="#<%= section.anchor %>"><span><%= "%02d" % (index + 1) %></span><%= section.heading %></a></li>
+              <% end %>
+            </ol>
+          </nav>
+        <% end %>
+      </header>
+      <div class="study-notes lesson-document" id="explanation" data-nova-target="document" data-turbo="false"><%= @document.reader_html(title: false) %></div>
+      <% if @sample_lesson.fetch("slug") == "big-o" %><div id="growth-lab" data-sample-lesson-target="lab"><%= render "pages/sample_growth_lab" %></div><% end %>
+      <section class="lesson-practice" id="practice" aria-labelledby="practice-title">
+        <header class="lesson-practice-heading"><p class="lesson-label">Your turn</p><h2 id="practice-title">Make the idea stick.</h2><p>Try from memory, then compare your reasoning. Answers stay on this page and aren’t saved or graded.</p><span><%= @sample_lesson.fetch("exercises").size %> practice questions</span></header>
+        <% @sample_lesson.fetch("exercises").each_with_index do |exercise, index| %>
+          <details class="practice-task" name="lesson-practice" id="exercise-<%= index %>" <%= "open" if index.zero? %>>
+            <summary><span class="practice-number"><%= "%02d" % (index + 1) %></span><div><h3><%= exercise.fetch("question") %></h3><small>Try it in your own words</small></div></summary>
+            <div class="practice-task-body"><label for="sample-answer-<%= index %>">Your answer</label><textarea id="sample-answer-<%= index %>" rows="3" maxlength="4000" autocomplete="off" placeholder="Explain your thinking…"></textarea><details class="practice-explanation"><summary>Compare with the explanation</summary><p><%= exercise.fetch("answer") %></p></details></div>
+          </details>
+        <% end %>
+        <footer class="lesson-completion"><div><strong>A small step forward.</strong><p>Finishing a session is a step in your study plan.</p></div><button type="button" class="button secondary" data-action="sample-lesson#complete" data-sample-lesson-target="complete">Finish this sample lesson <%= ui_icon "check", size: 14 %></button><p role="status" data-sample-lesson-target="completion" hidden>Sample complete. Bring your materials to build a study plan of your own.</p></footer>
+      </section>
+      <section class="lesson-reference" id="reference" aria-labelledby="reference-title"><div class="lesson-section-heading"><div><p class="lesson-label">Keep for later</p><h2 id="reference-title">Your reference sheet</h2></div><button type="button" class="link-button" data-controller="print" data-action="print#print">Print lesson</button></div><p>The key ideas, ready when you need a refresher.</p><details><summary>Open the reference sheet</summary><dl class="sample-reference"><% @sample_lesson.fetch("reference").each do |item| %><dt><%= item.fetch("term") %></dt><dd><%= item.fetch("meaning") %></dd><% end %></dl></details></section>
+      <section class="sample-next"><%= image_tag "nova-sprite.webp", alt: "", width: 48, height: 48 %><p class="lesson-label">Make it your course</p><h2>Your materials. Your next small step.</h2><p>Get a daily study plan, lessons built around your coursework, and space to ask Nova your own questions.</p><%= link_to "Start my free study plan", signup_path, class: "button" %><small>One course free. No credit card needed.</small></section>
+    </div>
+  </div>
+</section>
+<% content_for :design_nova do %><%= render "pages/sample_nova" %><% end %>

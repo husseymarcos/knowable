@@ -1,0 +1,6 @@
+<%# Shown when a locked block is asked to leave the lesson. Ending early takes a held press. %>
+<dialog class="focus-stay" aria-labelledby="focus-stay-title">
+  <h2 id="focus-stay-title">Stay with this lesson</h2>
+  <p><span data-focus-text="left">20 minutes</span> left in this block. Everything else will be here after.</p>
+  <div><button type="button" class="btn primary" data-action="focus-block#stay" autofocus>Back to the lesson</button><button type="button" class="btn secondary focus-hold" data-action="pointerdown->focus-block#hold keydown->focus-block#hold"><span>Hold to end the block</span></button></div>
+</dialog>

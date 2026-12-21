@@ -1,0 +1,75 @@
+<%# locals: (course:, overview:) %>
+<% path = overview.learning_path %>
+<%= turbo_frame_tag dom_id(course, :study_plan), class: "course-path", target: "_top", "data-refresh-frame-url-value": (course_path(course) if overview.plan_preparing? && !turbo_frame_request?), data: (overview.plan_preparing? ? { controller: "refresh-frame", refresh_frame_interval_value: 3000 } : {}) do %>
+  <% if overview.sessions.any? %>
+    <% sessions, up, exam = overview.sessions, overview.next_session, overview.next_exam %>
+    <% if up %>
+      <article class="path-up" aria-current="step">
+        <div>
+          <small class="path-up-meta">Up next · <%= up.purpose.capitalize %> · Lesson <%= sessions.index(up) + 1 %> · <%= relative_day(up.scheduled_on, today: overview.today) %> · <%= up.minutes %> min</small>
+          <h2><%= lesson_title(up) %></h2>
+          <p><%= next_step_reason(up) %></p>
+          <% if up.sources.any? %><p class="path-from"><%= ui_icon "file", size: 13 %>From <%= up.sources.to_sentence %></p><% end %>
+        </div>
+        <footer>
+          <%= button_to "Start lesson", start_study_session_path(up), class: "btn primary", aria: { label: "Start lesson: #{up.topic}" } %>
+        </footer>
+      </article>
+    <% end %>
+    <% overview.weeks.each do |week, list| %>
+      <% later = list - [ up ] %>
+      <% week_exam = exam if exam && week == exam.date.beginning_of_week %>
+      <% next if later.empty? && !week_exam %>
+      <% label = week.nil? ? "Later" : week == overview.today.beginning_of_week ? "This week" : week == overview.today.next_week ? "Next week" : "Week of #{week.strftime('%b %-d')}" %>
+      <% label = "Later this week" if later.any? && list.include?(up) && week == overview.today.beginning_of_week %>
+      <section class="path-week" aria-labelledby="path-week-<%= week&.iso8601 || "later" %>">
+        <header><h2 id="path-week-<%= week&.iso8601 || "later" %>"><%= label %></h2><% if later.any? %><small><%= pluralize(later.size, "lesson") %>, <%= later.sum(&:minutes) %> min</small><% end %></header>
+        <div class="path-grid">
+          <% later.each do |session| %>
+            <article class="path-lesson">
+              <div class="path-lesson-top"><span class="path-number"><span class="sr-only">Lesson </span><%= sessions.index(session) + 1 %></span><small><%= relative_day(session.scheduled_on, today: overview.today) %></small></div>
+              <h3><%= lesson_title(session) %></h3>
+              <footer>
+                <span><%= session.purpose.capitalize %> · <%= session.minutes %> min</span>
+                <%= button_to "Start early", start_study_session_path(session), class: "btn secondary", aria: { label: "Start early: #{session.topic}" } %>
+              </footer>
+            </article>
+          <% end %>
+          <% if week_exam %><div class="path-exam"><%= ui_icon "exam", size: 22 %><b><%= week_exam.title %></b><small><%= relative_day(week_exam.date, today: overview.today) %></small></div><% end %>
+        </div>
+      </section>
+    <% end %>
+    <% if up %>
+      <p class="path-summary"><% if overview.progress.completed.positive? %><%= pluralize(overview.progress.completed, "lesson") %> done · <% end %><%= overview.progress.minutes_remaining %> min left in this course</p>
+    <% end %>
+    <% if overview.completed_sessions.any? %>
+      <section class="path-week" aria-labelledby="path-done">
+        <header><h2 id="path-done">Done</h2><small><%= pluralize(overview.completed_sessions.size, "lesson") %></small></header>
+        <div class="path-done">
+          <% overview.completed_sessions.reverse_each do |session| %>
+            <%= button_to start_study_session_path(session), class: "path-done-chip", aria: { label: "Revisit lesson: #{session.topic}" } do %><span class="tick"><%= ui_icon "check", size: 11 %></span><%= truncate(lesson_title(session), length: 90, separator: " ") %><% end %>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+    <% if path.resources.any? %><details class="topic-details"><summary>Trusted resources</summary><ul><% path.resources.each do |resource| %><li><%= link_to resource["title"], resource["url"], rel: "noopener noreferrer" %><p><%= resource["annotation"] %></p></li><% end %></ul></details><% end %>
+  <% else %>
+    <div class="path-empty">
+      <h2><%= path.error? ? "Your study plan needs attention." : overview.materials.empty? ? "Your first lesson starts here." : "Preparing your lessons." %></h2>
+      <p><%= path.error? ? path.error_message : "Add your class notes, slides, or readings to learn with Nova." %></p>
+      <% if path.error? %>
+        <%= button_to "Retry study plan", retry_course_learning_path_path(course), class: "btn primary" %>
+      <% elsif overview.materials.empty? %>
+        <%= form_with url: course_materials_path(course), multipart: true, data: { controller: "course-file-picker" } do |form| %>
+          <%= hidden_field_tag :return_to, "path", id: nil %>
+          <label class="btn primary materials-file-picker">
+            Add coursework
+            <%= form.file_field :files, multiple: true, name: "files[]", id: "path-coursework-files", accept: Material::Intake.accept_attribute, class: "material-input", aria: { label: "Add coursework" }, data: { course_file_picker_target: "input", action: "change->course-file-picker#submit" } %>
+          </label>
+        <% end %>
+      <% else %>
+        <p role="status">Your lessons will appear here when they’re ready.</p>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

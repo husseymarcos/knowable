@@ -1,0 +1,168 @@
+dialog {
+  border: 1px solid var(--color-line);
+  border-radius: 22px;
+  padding: 0;
+  width: min(740px, calc(100% - 32px));
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.25);
+}
+
+dialog::backdrop {
+  background: #0005;
+  backdrop-filter: blur(2px);
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 24px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.dialog-body {
+  padding: 28px 38px 32px;
+}
+
+.dialog-body h1 {
+  font-size: 25px;
+  margin-bottom: 10px;
+}
+
+.dialog-body p {
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 12px 0;
+  max-width: 60ch;
+}
+
+.dialog-body h2 {
+  margin: 24px 0 10px;
+  font-size: 17px;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-line);
+}
+
+.popover {
+  position: absolute;
+  right: 18px;
+  top: 44px;
+  background: var(--bg-card);
+  border: 0;
+  border-radius: 14px;
+  padding: 6px;
+  z-index: 10;
+  box-shadow: var(--shadow-card);
+  min-width: 155px;
+}
+
+.popover :is(button, a) {
+  display: block;
+  background: none;
+  border: 0;
+  padding: 9px 10px;
+  text-align: left;
+  width: 100%;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.popover :is(button, a):hover {
+  background: var(--color-surface-soft);
+}
+
+@media (max-width: 640px) {
+  .dialog-body {
+    padding: 23px;
+  }
+  .dialog-footer {
+    flex-wrap: wrap;
+  }
+}
+
+
+#options {
+  min-width: 230px;
+  padding: 5px;
+}
+
+#options button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+#options button .detail-icon {
+  color: var(--color-muted);
+}
+
+#options .menu-danger {
+  color: var(--color-exam);
+  border-top: 1px solid var(--color-line);
+  border-radius: 0 0 8px 8px;
+  margin-top: 4px;
+}
+
+#options .menu-danger .detail-icon {
+  color: inherit;
+}
+
+#workspace-action {
+  width: min(460px, calc(100% - 24px));
+}
+
+#workspace-action .dialog-body {
+  padding: 20px 24px;
+}
+
+#workspace-action .dialog-footer {
+  padding-bottom: 0;
+}
+
+.action-intro {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--color-muted);
+  margin-bottom: 14px;
+}
+
+.popover a {
+  text-decoration: none;
+  color: inherit;
+}
+
+@scope (body[data-design]) {
+  .delete-dialog-content {
+    padding: 24px;
+  }
+  .delete-dialog-content p {
+    margin: 12px 0;
+    color: var(--color-muted);
+    font-size: 12px;
+  }
+  .delete-dialog-actions {
+    justify-content: flex-end;
+  }
+}
+
+.app .popover .menu-destructive {
+  color: var(--color-danger);
+}
+
+.app .popover .menu-destructive:hover {
+  background: var(--tint-danger-bg);
+  color: var(--tint-danger-ink);
+}

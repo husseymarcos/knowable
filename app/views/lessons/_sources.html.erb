@@ -1,0 +1,12 @@
+<section class="lesson-source-check" id="sources" aria-label="<%= study_text(:check_coursework) %>">
+  <div class="lesson-source-heading"><%= ui_icon "file", size: 16 %><strong><%= study_text(:check_coursework) %></strong><button type="button" data-action="dialog#openReport" aria-controls="lesson-report"><%= study_text(:report_issue) %></button></div>
+  <p><%= study_text(:check_coursework_description) %></p>
+  <% if lesson.source_notes.present? %>
+    <details id="lesson-sources">
+      <summary><%= study_text(:view_saved_sources) %></summary>
+      <p><%= study_text(:saved_sources_description) %></p>
+      <div class="lesson-source-snapshot"><%= source_citations(simple_format(h(lesson.source_notes)), references: lesson.citation_references) %></div>
+    </details>
+  <% end %>
+  <%= link_to study_text(:open_original_materials), course_path(lesson.course, tab: "materials"), class: "subtle-link" %>
+</section>

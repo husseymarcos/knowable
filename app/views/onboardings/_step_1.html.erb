@@ -1,0 +1,24 @@
+<%# locals: (onboarding:) %>
+<% course = onboarding.course %>
+<%= form_with model: course, url: onboarding_path, method: course.persisted? ? :patch : :post do |form| %>
+  <section class="onboarding-step">
+    <h2>What are you studying?</h2>
+    <p>Pick the course you want help with first. One name, one file, then your first lesson.</p>
+    <% if course.errors.any? %><p class="callout" role="alert"><%= course.errors.full_messages.to_sentence %></p><% end %>
+    <div class="field">
+      <%= form.label :name, "Course name" %>
+      <%= form.text_field :name, required: true, autofocus: true, placeholder: "e.g. Physics II" %>
+    </div>
+    <details class="onboarding-schedule" <%= "open" if course.class_days.any? || course.class_time.present? || course.errors.any? %>>
+      <summary>
+        <span class="onboarding-schedule-icon"><%= ui_icon("calendar", size: 18) %></span>
+        <span class="onboarding-schedule-copy"><strong>Class details</strong><small>Optional · when and where class meets</small></span>
+        <span class="onboarding-schedule-toggle" aria-hidden="true"><span class="onboarding-schedule-toggle-add">Add</span><span class="onboarding-schedule-toggle-hide">Hide</span><%= ui_icon("chevron", size: 12, css_class: "onboarding-disclosure") %></span>
+      </summary>
+      <div class="onboarding-schedule-fields"><%= render "courses/meeting_fields", form: form %><%= render "courses/class_days", form: form %></div>
+    </details>
+    <div class="onboarding-actions">
+      <%= form.submit "Continue", class: "button" %>
+    </div>
+  </section>
+<% end %>

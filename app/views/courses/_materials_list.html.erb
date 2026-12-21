@@ -1,0 +1,39 @@
+<%# locals: (course:, overview:) %>
+<% materials = overview.materials %>
+<% preparing = materials.any?(&:in_flight?) %>
+<%= turbo_frame_tag dom_id(course, :materials), class: "materials-weeks", "data-refresh-frame-url-value": (course_path(course) if preparing && !turbo_frame_request?), data: (preparing ? { controller: "refresh-frame", refresh_frame_interval_value: 2000 } : {}) do %>
+  <% groups = materials.group_by { |material| (overview.today - material.created_at.in_time_zone(Current.user.study_timezone).to_date).to_i.then { |age| age < 7 ? "This week" : age < 14 ? "Last week" : "Earlier" } } %>
+  <% [ "This week", "Last week", "Earlier" ].each do |label| %>
+    <% next unless groups[label] %>
+    <section class="materials-week" aria-label="<%= label %>">
+      <h3><%= label %></h3>
+      <ul>
+        <% groups[label].each do |material| %>
+          <% lessons = overview.lessons_from(material) %>
+          <li id="<%= dom_id(material) %>">
+            <span class="file-badge" data-type="<%= material.file_type %>"><%= material.file_type %></span>
+            <%= link_to material.display_name, material_path(material), target: "_blank", rel: "noopener", title: material.filename, data: { turbo_frame: "_top" } %>
+            <% if material.in_flight? %><small role="status"><%= material.pending? ? "Queued" : "Processing" %></small>
+            <% elsif material.error? %><small role="alert">Processing failed</small><%= button_to "Retry", material_retry_path(material), class: "btn secondary", form: { data: { turbo_frame: "_top" } } %>
+            <% else %><small><%= lessons.any? ? pluralize(lessons.size, "lesson") : "No lessons yet" %></small><% end %>
+            <small><%= material.created_at.in_time_zone(Current.user.study_timezone).strftime("%b %-d") %></small>
+            <div class="materials-remove" data-controller="dialog">
+              <button type="button" class="materials-remove-trigger" data-action="dialog#open" aria-haspopup="dialog" aria-label="Remove <%= material.display_name %>" >Remove</button>
+              <dialog class="materials-remove-dialog" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop" aria-labelledby="remove-material-<%= material.id %>-title">
+                <div class="delete-dialog-content">
+                  <h2 id="remove-material-<%= material.id %>-title">Remove this file?</h2>
+                  <p><strong><%= material.display_name %></strong> will be removed from this course. Saved lessons stay.</p>
+                  <div class="delete-dialog-actions">
+                    <button type="button" class="btn secondary" data-action="dialog#close">Keep file</button>
+                    <%= button_to "Remove file", material_path(material, return_to: "course"), method: :delete, class: "btn primary", form: { data: { turbo_frame: "_top" } } %>
+                  </div>
+                </div>
+              </dialog>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+  <% if materials.empty? %><p class="materials-none">No materials yet.</p><% end %>
+<% end %>

@@ -1,0 +1,8 @@
+<section class="lp-section" aria-labelledby="<%= id %>-h">
+  <div class="lp-head"><h2 id="<%= id %>-h"><%= title %></h2><% if local_assigns[:note] %><p><%= note %></p><% end %></div>
+  <ol class="lp-grid lp-numbered<%= " lp-grid--3" if steps.size == 3 %>">
+    <% steps.each_with_index do |(heading, copy), index| %>
+      <li class="lp-card"><span class="lp-step-number lp-mono" aria-hidden="true"><%= index + 1 %></span><div><h3><%= heading %></h3><% if copy %><p><%= copy %></p><% end %></div></li>
+    <% end %>
+  </ol>
+</section>

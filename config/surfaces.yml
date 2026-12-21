@@ -1,0 +1,132 @@
+# Navigation manifest for agent-map. Paths are validated by bin/check-agent-context.
+surfaces:
+  - change: Frame, sidebar, topbar, context columns
+    start:
+      - [workspace layout, app/views/layouts/_workspace.html.erb]
+      - [shell CSS, app/assets/stylesheets/shell.css]
+    browser:
+      - [app shell controller, app/javascript/controllers/app_shell_controller.js]
+      - [shell interactions, app/javascript/ui/shell.js]
+  - change: Calendar, add event, class meetings
+    start:
+      - [calendar views, app/views/calendar]
+      - [calendar CSS, app/assets/stylesheets/features/calendar.css]
+      - [ClassDaysController, app/controllers/calendar/class_days_controller.rb]
+    browser:
+      - [calendar, app/javascript/controllers/calendar_controller.js]
+      - [course picker, app/javascript/controllers/calendar_picker_controller.js]
+      - [calendar filter, app/javascript/controllers/calendar_filter_controller.js]
+  - change: Today and next study step
+    start:
+      - [home views, app/views/home]
+      - [Today CSS, app/assets/stylesheets/features/today.css]
+      - [desk CSS, app/assets/stylesheets/components/desk.css]
+      - [StudyDay, app/models/study_day.rb]
+    browser:
+      - [frame refresh, app/javascript/controllers/refresh_frame_controller.js]
+      - [desk, app/javascript/controllers/desk_controller.js]
+    notes: StudyDay#mode picks the layout.
+  - change: '"This week" card (sidebar, Today on phones, course path)'
+    start:
+      - [WeekCard, app/models/week_card.rb]
+      - [week card partial, app/views/shared/_week_card.html.erb]
+      - [StudyDay, app/models/study_day.rb]
+    browser:
+      - [week card controller, app/javascript/controllers/week_card_controller.js]
+  - change: Course directory, course page tabs, setup, editing
+    start:
+      - [course views, app/views/courses]
+      - [course CSS, app/assets/stylesheets/features/courses.css]
+      - [Course::Overview, app/models/course/overview.rb]
+      - [Progress, app/models/progress.rb]
+    browser:
+      - [course tabs, app/javascript/controllers/course_tabs_controller.js]
+      - [drop zone, app/javascript/controllers/drop_zone_controller.js]
+      - [course setup, app/javascript/controllers/course_setup_controller.js]
+      - [course meeting, app/javascript/controllers/course_meeting_controller.js]
+  - change: Uploads, file selection, library
+    start:
+      - [material views, app/views/materials]
+      - [material CSS, app/assets/stylesheets/features/materials.css]
+      - [intake, app/models/material/intake.rb]
+    browser:
+      - [file picker, app/javascript/controllers/course_file_picker_controller.js]
+  - change: Learning path
+    start:
+      - [path views, app/views/learning_paths]
+      - [path CSS, app/assets/stylesheets/features/learning_path.css]
+      - [LearningPath, app/models/learning_path.rb]
+    notes: The course page Path tab renders the plan; see the course row.
+  - change: Lesson reader, practice, sharing
+    start:
+      - [lesson views, app/views/lessons]
+      - [lesson CSS, app/assets/stylesheets/features/lesson_reader.css]
+      - [Lesson::Practice, app/models/lesson/practice.rb]
+    browser:
+      - [Nova controller, app/javascript/controllers/nova_controller.js]
+      - [lesson widgets, app/javascript/controllers/lesson_widget_controller.js]
+      - [reading progress and reward, app/javascript/controllers/lesson_progress_controller.js]
+  - change: Focus blocks (timer, lock, lo-fi music)
+    start:
+      - [focus block views, app/views/focus_blocks]
+      - [focus block CSS, app/assets/stylesheets/features/focus_block.css]
+    browser:
+      - [focus block controller, app/javascript/controllers/focus_block_controller.js]
+      - [timer, app/javascript/ui/focus_timer.js]
+      - [lo-fi music, app/javascript/ui/lofi.js]
+    notes: A running block outlives Turbo visits and, when locked, holds the student in its lesson.
+  - change: Study documents (HTML validation, sections)
+    start:
+      - [StudyDocument, app/models/study_document.rb]
+      - [Lesson::HtmlDocument, app/models/lesson/html_document.rb]
+      - [lesson widgets, app/models/lesson/widgets.rb]
+      - [Summary::HtmlDocument, app/models/summary/html_document.rb]
+      - [LearningPath::HtmlDocument, app/models/learning_path/html_document.rb]
+    notes: Sanitized HTML renders in lesson, summary, and study-map readers; lesson widgets hydrate only the declarative allowlist and degrade to readable markup in print and export.
+  - change: Nova panel, selection, conversation
+    start:
+      - [Nova partial, app/views/lessons/_design_nova.html.erb]
+      - [Nova CSS, app/assets/stylesheets/features/nova.css]
+      - [NovaMessage, app/models/nova_message.rb]
+    browser:
+      - [Nova controller, app/javascript/controllers/nova_controller.js]
+    notes: Panel resizing belongs to the shell.
+  - change: Saved summaries
+    start:
+      - [summary views, app/views/summaries]
+      - [summary CSS, app/assets/stylesheets/features/summaries.css]
+      - [Summary, app/models/summary.rb]
+    browser:
+      - [reading controls, app/javascript/controllers/summary_reading_controller.js]
+      - [generation progress, app/javascript/controllers/summary_progress_controller.js]
+  - change: Settings
+    start:
+      - [settings views, app/views/settings]
+      - [settings CSS, app/assets/stylesheets/features/settings.css]
+    browser:
+      - [study pace, app/javascript/controllers/study_pace_controller.js]
+  - change: Landing page
+    start:
+      - [home template, app/views/pages/home.html.erb]
+      - [landing sections, app/views/pages/home]
+      - [marketing CSS, app/assets/stylesheets/marketing.css]
+      - [Today CSS, app/assets/stylesheets/features/today.css]
+    browser:
+      - [landing controller, app/javascript/controllers/landing_controller.js]
+      - [landing interactions, app/javascript/ui/landing.js]
+    notes: The Today example reuses Today CSS.
+  - change: Public SEO, sitemap, sample lessons
+    start:
+      - [PublicSeo, app/models/public_seo.rb]
+      - [SeoHelper, app/helpers/seo_helper.rb]
+      - [SitemapsController, app/controllers/sitemaps_controller.rb]
+      - [LlmsController, app/controllers/llms_controller.rb]
+      - [sample lessons, config/samples/lessons.yml]
+      - [robots.txt, public/robots.txt]
+    notes: Static public pages and sample lesson reader.
+  - change: Development-only Design System showcase
+    start:
+      - [DesignSystemController, app/controllers/design_system_controller.rb]
+      - [design system view, app/views/design_system/show.html.erb]
+      - [design system CSS, app/assets/stylesheets/features/design_system.css]
+    notes: Mounted at /design-system only when Rails.env.local? is true.

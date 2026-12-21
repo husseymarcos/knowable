@@ -1,0 +1,35 @@
+<% meta_title = content_for(:title) || "Knowable — Lessons and practice from your coursework" %>
+<% meta_description = content_for(:description) || "Turn your coursework into a daily study plan, clear lessons, and practice with Nova." %>
+<% canonical_url = seo_canonical_url %>
+<title><%= meta_title %></title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<% if authenticated? && controller_name != "onboardings" && design_surface != :app %>
+  <meta name="view-transition" content="same-origin">
+<% end %>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="<%= meta_description %>">
+<% unless seo_indexable? %>
+  <meta name="robots" content="noindex,follow">
+<% end %>
+<link rel="canonical" href="<%= canonical_url %>">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Knowable">
+<meta property="og:title" content="<%= meta_title %>">
+<meta property="og:description" content="<%= meta_description %>">
+<meta property="og:url" content="<%= canonical_url %>">
+<meta property="og:image" content="<%= seo_canonical_url("/og.png") %>">
+<meta name="twitter:card" content="summary_large_image">
+<%= csrf_meta_tags %>
+<%= csp_meta_tag %>
+
+<%= content_for(:head) %>
+
+<%= favicon_link_tag "favicon.png" %>
+
+<%= javascript_include_tag "theme_state", nonce: true %>
+<%= stylesheet_link_tag(*design_stylesheets, "data-turbo-track": "reload") %>
+<%= javascript_importmap_tags %>
+<%= javascript_page_preload_tags(body) %>
+
+<%= render "layouts/analytics" %>

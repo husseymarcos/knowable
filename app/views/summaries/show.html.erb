@@ -1,0 +1,31 @@
+<% content_for(:lang, @summary.reading_language) %>
+<% content_for(:title) { "#{@summary.title.presence || study_text(:new_summary, record: @summary)} — Knowable" } %>
+<% if @summary.ready? %>
+<section class="summary-page" data-controller="summary-reading dialog">
+  <div class="summary-toolbar">
+    <%= course_back_link(@summary.course) %>
+    <%= render "actions", summary: @summary, reading: true %>
+  </div>
+
+  <%= render "document", summary: @summary, reader: true %>
+  <%= render "delete_dialog", summary: @summary %>
+</section>
+<% else %>
+<section class="summary-page summary-page--preparing" data-controller="summary-progress dialog" data-summary-progress-started-at-value="<%= @summary.created_at.iso8601 %>" data-summary-progress-duration-value="45000" data-summary-progress-status-url-value="<%= summary_status_path(@summary) %>">
+  <div class="summary-toolbar">
+    <%= course_back_link(@summary.course) %>
+    <button type="button" class="link-button summary-delete-action" data-action="dialog#open" aria-haspopup="dialog"><%= study_text(:delete, record: @summary) %></button>
+  </div>
+
+  <section class="summary-preparing" aria-live="polite">
+    <p class="summary-card-label"><%= study_text(:preparing_summary, record: @summary) %></p>
+    <h1><%= @summary.title.presence || study_text(:new_summary, record: @summary) %></h1>
+    <%= nova_image_tag "puzzle", size: 112, pixelated: true, class: "summary-preparing-art nova-pixel" %>
+    <div class="summary-progress">
+      <div class="summary-progress-copy"><span><%= @summary.generating? ? study_text(:building_your_summary, record: @summary) : study_text(:waiting_to_start, record: @summary) %></span><span data-summary-progress-target="remaining" data-seconds="<%= study_text(:seconds_left, count: '%{count}') %>" data-minutes="<%= study_text(:minutes_left, count: '%{count}') %>" data-finished="<%= study_text(:finishing_up) %>"><%= study_text(:usually_30_60_seconds, record: @summary) %></span></div>
+      <div class="summary-progress-track" role="progressbar" aria-label="<%= study_text(:summary_generation_progress, record: @summary) %>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8" data-summary-progress-target="track"><span data-summary-progress-target="bar"></span></div>
+    </div>
+  </section>
+  <%= render "delete_dialog", summary: @summary %>
+</section>
+<% end %>

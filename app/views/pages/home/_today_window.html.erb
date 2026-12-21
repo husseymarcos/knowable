@@ -1,0 +1,191 @@
+<%# A small working copy of the workspace: Today, Courses, Calendar, each course and each lesson.
+    Every screen reads the one example plan below. The three free sample lessons are real; the
+    other topics stand for lessons Knowable writes from a student's own coursework. %>
+<%
+  today = Date.current
+  samples = @sample_lessons.map do |lesson|
+    { emoji: sample_emojis.fetch(lesson.fetch("slug"), "📚"), topic: lesson.fetch("title"), course: lesson.fetch("subject"), minutes: lesson.fetch("duration").to_i, note: "Learn", slug: lesson.fetch("slug"), path: sample_lesson_path(topic: lesson.fetch("slug")) }
+  end
+  topic = ->(emoji, name, course, minutes, note) { { emoji: emoji, topic: name, course: course, minutes: minutes, note: note } }
+  plan = {
+    -3 => [ topic.("📐", "Limits and continuity", "Calculus", 15, "Completed"), topic.("🚀", "Adding vectors", "Physics", 10, "Completed") ],
+    -2 => [],
+    -1 => [ topic.("💻", "Counting loop steps", "Computer science", 15, "Completed"), topic.("💰", "Supply and demand", "Microeconomics", 10, "Completed") ],
+    0 => samples,
+    1 => [ topic.("💻", "Nested loops in practice", "Computer science", 15, "Practice"), topic.("💰", "Price elasticity", "Microeconomics", 10, "Learn") ],
+    2 => [],
+    3 => [ topic.("📐", "Derivatives of products", "Calculus", 20, "Learn"), topic.("🚀", "Friction and normal force", "Physics", 15, "Learn"), topic.("💻", "Big O review", "Computer science", 5, "Review") ]
+  }
+  plan.each { |offset, topics| topics.each { |item| item.merge!(date: today + offset, key: "lesson-#{item[:slug] || item[:topic].parameterize}") } }
+  lessons = plan.values.flatten
+  exam = { title: "Calculus midterm", course: "Calculus", date: today + 12 }
+  courses = [ [ "💻", "Computer science" ], [ "📐", "Calculus" ], [ "🚀", "Physics" ], [ "💰", "Microeconomics" ] ].map do |emoji, name|
+    list = lessons.select { |item| item[:course] == name }
+    { emoji: emoji, name: name, key: "course-#{name.parameterize}", lessons: list, done: list.count { |item| item[:note] == "Completed" }, up: list.find { |item| item[:note] != "Completed" }, exam: (exam if exam[:course] == name) }
+  end
+  course_key = ->(name) { "course-#{name.parameterize}" }
+  day_name = ->(date) { { 0 => "Today", -1 => "Yesterday", 1 => "Tomorrow" }.fetch((date - today).to_i, date.strftime("%A")) }
+  on_day = ->(date) { name = day_name.(date); %w[Today Yesterday Tomorrow].include?(name) ? name.downcase : "on #{name}" }
+  left = lessons.reject { |item| item[:note] == "Completed" }
+  month_days = (today.beginning_of_month.beginning_of_week(:monday)..today.end_of_month.end_of_week(:monday)).to_a
+  by_date = lessons.group_by { |item| item[:date] }
+%>
+<div class="lp-window" data-lp-app data-lp-view="today" role="group" aria-label="An example of the Knowable app. Use its sidebar to look around.">
+  <nav class="lp-side" aria-label="Example app">
+    <span class="lp-brand" aria-hidden="true"><%= image_tag "nova-sprite.webp", alt: "", width: 26, height: 26 %>Knowable</span>
+    <span class="lp-search" aria-hidden="true"><%= ui_icon "search", size: 13 %>Search<kbd>⌘ K</kbd></span>
+    <% [ [ "today", "home", "Today" ], [ "courses", "courses", "Courses" ], [ "calendar", "calendar", "Calendar" ] ].each do |key, icon, label| %>
+      <button type="button" class="lp-side-item<%= " is-active" if key == "today" %>" data-lp-go="<%= key %>" data-lp-nav="<%= key %>" <%= 'aria-current="page"'.html_safe if key == "today" %>><%= ui_icon icon, size: 15 %><%= label %></button>
+    <% end %>
+    <small>Your courses</small>
+    <% courses.each do |course| %>
+      <button type="button" class="lp-side-item" data-lp-go="<%= course[:key] %>" data-lp-nav="<%= course[:key] %>"><i aria-hidden="true"><%= course[:emoji] %></i><%= course[:name] %></button>
+    <% end %>
+  </nav>
+
+  <div class="lp-screen today-content" data-lp-scroll>
+    <nav class="lp-tabs" aria-label="Example app sections">
+      <% [ [ "today", "Today" ], [ "courses", "Courses" ], [ "calendar", "Calendar" ] ].each do |key, label| %>
+        <button type="button" class="<%= "is-active" if key == "today" %>" data-lp-go="<%= key %>" data-lp-tab-nav="<%= key %>"><%= label %></button>
+      <% end %>
+    </nav>
+
+    <section data-lp-screen="today" data-lp-section="today" data-lp-tab="today" aria-label="Today">
+      <div class="lp-screen-head"><strong data-lp-title tabindex="-1">Hi Alex <span aria-hidden="true">👋</span></strong><span><%= today.strftime("%A, %B %-d") %></span></div>
+      <div class="study-main">
+        <div class="month-head"><strong><%= today.strftime("%B %Y") %></strong></div>
+        <div class="week" role="group" aria-label="Week of study topics">
+          <% plan.each do |offset, topics| %>
+            <% day = today + offset %>
+            <% done = topics.any? && topics.all? { |item| item[:note] == "Completed" } %>
+            <button type="button" class="day<%= " selected" if offset.zero? %>" data-lp-day="<%= offset %>" aria-pressed="<%= offset.zero? %>" aria-label="<%= day.strftime("%A, %B %-d") %>">
+              <small><%= day.strftime("%a") %></small><span><%= day.day %></span><span class="dot<%= done ? " dot--done" : (" dot--free" if topics.empty?) %>"></span>
+            </button>
+          <% end %>
+        </div>
+        <% plan.each do |offset, topics| %>
+          <div class="study-card" data-lp-day-plan="<%= offset %>" <%= "hidden" unless offset.zero? %>>
+            <% if topics.any? %>
+              <div class="study-card-header"><span><%= ui_icon "clock", size: 14 %><small><%= topics.sum { |item| item[:minutes] } %> min planned</small></span><small><%= pluralize(topics.map { |item| item[:course] }.uniq.size, "course") %></small></div>
+              <div class="topic-list">
+                <% topics.each_with_index do |item, index| %>
+                  <% up_next = offset.zero? && index.zero? %>
+                  <div class="topic-row<%= " topic-row--next" if up_next %>">
+                    <span class="thumbnail" aria-hidden="true"><%= item[:emoji] %></span>
+                    <div class="topic-copy"><h3><button type="button" class="lp-open" data-lp-go="<%= item[:key] %>"><%= item[:topic] %></button></h3><small class="course-chip"><%= item[:course] %></small><% if up_next %> <small class="course-chip up-next-chip">Up next</small><% end %></div>
+                    <div class="topic-time"><span><%= item[:minutes] %> min</span><small><%= item[:note] %></small></div>
+                    <% if item[:path] %><%= link_to "Start lesson", item[:path], class: "btn secondary", aria: { label: "Start lesson: #{item[:topic]}" } %><% end %>
+                  </div>
+                <% end %>
+              </div>
+            <% else %>
+              <div class="lp-rest"><%= image_tag "nova-sprite.webp", alt: "", width: 56, height: 56, loading: "lazy" %><strong>Room to breathe.</strong><span>No lessons planned for this day.</span></div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <section data-lp-screen="courses" data-lp-section="courses" data-lp-tab="courses" aria-labelledby="lp-courses-title" hidden>
+      <div class="lp-screen-head"><strong id="lp-courses-title" data-lp-title tabindex="-1">Your courses</strong><span><%= pluralize(left.size, "lesson") %> left, about <%= left.sum { |item| item[:minutes] } %> minutes in all.</span></div>
+      <div class="lp-shelf">
+        <% courses.each do |course| %>
+          <% total = course[:lessons].size %>
+          <button type="button" class="lp-course-tile" data-lp-go="<%= course[:key] %>">
+            <span class="thumbnail" aria-hidden="true"><%= course[:emoji] %></span>
+            <b><%= course[:name] %></b>
+            <small><%= course[:up] ? "Next: #{course[:up][:topic]}" : "Every lesson done" %></small>
+            <span class="lp-meter" aria-hidden="true"><i style="width: <%= course[:done] * 100 / total %>%"></i></span>
+            <span class="lp-tile-foot"><span><%= course[:done] %> of <%= total %> done</span><span><%= course[:exam] ? "Midterm in #{(course[:exam][:date] - today).to_i} days" : "No exam date yet" %></span></span>
+          </button>
+        <% end %>
+      </div>
+    </section>
+
+    <section data-lp-screen="calendar" data-lp-section="calendar" data-lp-tab="calendar" aria-labelledby="lp-calendar-title" hidden>
+      <div class="lp-screen-head"><strong id="lp-calendar-title" data-lp-title tabindex="-1">Calendar</strong><span><%= today.strftime("%B %Y") %> · <%= pluralize(lessons.count { |item| item[:date].month == today.month }, "topic") %><%= " · 1 exam" if exam[:date].month == today.month %></span></div>
+      <div class="lp-cal-layout">
+        <div class="lp-cal" role="group" aria-label="<%= today.strftime("%B %Y") %>. Choose a day to see its topics.">
+          <% %w[Mon Tue Wed Thu Fri Sat Sun].each do |weekday| %><span class="lp-cal-weekday" aria-hidden="true"><%= weekday %></span><% end %>
+          <% month_days.each do |date| %>
+            <% topics = by_date.fetch(date, []) %>
+            <% exam_day = date == exam[:date] %>
+            <% events = topics.size + (exam_day ? 1 : 0) %>
+            <button type="button" class="lp-cal-day<%= " is-other" if date.month != today.month %><%= " is-today" if date == today %>" data-lp-cal-day="<%= events.positive? ? date.iso8601 : "empty" %>" aria-pressed="<%= date == today %>" aria-label="<%= date.strftime("%A, %B %-d") %>, <%= pluralize(events, "event") %>">
+              <span class="lp-cal-number"><%= date.day %></span>
+              <span class="lp-cal-marks" aria-hidden="true"><%= topics.map { |item| item[:emoji] }.join %><%= "🎯" if exam_day %></span>
+            </button>
+          <% end %>
+        </div>
+        <div class="lp-agenda" aria-live="polite">
+          <% (by_date.keys | [ exam[:date] ]).sort.each do |date| %>
+            <div data-lp-cal-agenda="<%= date.iso8601 %>" <%= "hidden" unless date == today %>>
+              <p class="lp-agenda-date"><b><%= date.strftime("%a, %b %-d") %></b><span><%= day_name.(date) %></span></p>
+              <% by_date.fetch(date, []).each do |item| %>
+                <button type="button" class="lp-row lp-agenda-row" data-lp-go="<%= item[:key] %>"><span class="thumbnail" aria-hidden="true"><%= item[:emoji] %></span><span class="lp-row-copy"><b><%= item[:topic] %></b><small><%= item[:minutes] %> min · <%= item[:note] %></small></span></button>
+              <% end %>
+              <% if date == exam[:date] %>
+                <button type="button" class="lp-row lp-agenda-row lp-agenda-exam" data-lp-go="<%= course_key.(exam[:course]) %>"><span class="thumbnail" aria-hidden="true">🎯</span><span class="lp-row-copy"><b><%= exam[:title] %></b><small><%= exam[:course] %> exam</small></span></button>
+              <% end %>
+            </div>
+          <% end %>
+          <div class="lp-agenda-empty" data-lp-cal-agenda="empty" hidden><%= image_tag "nova-sprite.webp", alt: "", width: 44, height: 44, loading: "lazy" %><strong>A clear day.</strong><span>No topics or exams scheduled.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <% courses.each do |course| %>
+      <section data-lp-screen="<%= course[:key] %>" data-lp-section="<%= course[:key] %>" data-lp-tab="courses" aria-labelledby="lp-<%= course[:key] %>-title" hidden>
+        <button type="button" class="lp-back" data-lp-go="courses"><%= ui_icon "back", size: 13 %>Courses</button>
+        <div class="lp-screen-head lp-course-head">
+          <span class="thumbnail" aria-hidden="true"><%= course[:emoji] %></span>
+          <div><strong id="lp-<%= course[:key] %>-title" data-lp-title tabindex="-1"><%= course[:name] %></strong><span><%= course[:done] %> of <%= pluralize(course[:lessons].size, "lesson") %> done · <%= course[:exam] ? "#{course[:exam][:title]} in #{(course[:exam][:date] - today).to_i} days" : "No exam date yet" %></span></div>
+        </div>
+        <p class="lp-subhead">Study plan</p>
+        <ol class="lp-path">
+          <% course[:lessons].each_with_index do |item, index| %>
+            <% done, up = item[:note] == "Completed", item.equal?(course[:up]) %>
+            <li class="<%= "is-done" if done %><%= "is-up" if up %>">
+              <span class="lp-path-number"><% if done %><%= ui_icon "check", size: 11 %><span class="sr-only">Done: </span><% else %><%= index + 1 %><% end %></span>
+              <div><button type="button" class="lp-open" data-lp-go="<%= item[:key] %>"><%= item[:topic] %></button><small><%= day_name.(item[:date]) %> · <%= item[:minutes] %> min · <%= item[:note] %></small></div>
+              <% if up %><em class="lp-mono lp-lime">Up next</em><% end %>
+            </li>
+          <% end %>
+          <% if course[:exam] %>
+            <li class="lp-path-exam"><span class="lp-path-number" aria-hidden="true">🎯</span><div><b><%= course[:exam][:title] %></b><small><%= course[:exam][:date].strftime("%A, %B %-d") %> · in <%= (course[:exam][:date] - today).to_i %> days</small></div></li>
+          <% end %>
+        </ol>
+      </section>
+    <% end %>
+
+    <% lessons.each do |item| %>
+      <% sample = item[:slug] && @sample_lessons.find { |lesson| lesson.fetch("slug") == item[:slug] } %>
+      <section data-lp-screen="<%= item[:key] %>" data-lp-section="<%= course_key.(item[:course]) %>" data-lp-tab="courses" aria-labelledby="<%= item[:key] %>-title" hidden>
+        <button type="button" class="lp-back" data-lp-go="<%= course_key.(item[:course]) %>"><%= ui_icon "back", size: 13 %><%= item[:course] %></button>
+        <div class="lp-screen-head"><strong id="<%= item[:key] %>-title" data-lp-title tabindex="-1"><%= item[:topic] %></strong><span><span aria-hidden="true"><%= item[:emoji] %></span> <%= item[:course] %> · <%= item[:minutes] %> min · <%= item[:note] %> <%= on_day.(item[:date]) %></span></div>
+        <div class="lp-lesson">
+          <% if sample %>
+            <p class="lp-lesson-lead"><%= sample.fetch("description") %></p>
+            <ol class="lp-lesson-sections"><% SampleLesson.document_for(sample).sections.each do |section| %><li><%= section.heading %></li><% end %></ol>
+            <div class="lp-lesson-practice"><p class="lp-label"><%= ui_icon "edit", size: 14 %>Practice</p><p><%= sample.fetch("exercises").first.fetch("question") %></p></div>
+            <div class="lp-lesson-actions"><%= link_to "Open the full lesson", item[:path], class: "btn primary" %><small>Free sample. No account needed.</small></div>
+          <% else %>
+            <div class="lp-lesson-made">
+              <%= image_tag "nova-sprite.webp", alt: "", width: 48, height: 48, loading: "lazy" %>
+              <p><b>Knowable writes this lesson from your own coursework.</b> It teaches the topic with the notes, slides and readings you add to <%= item[:course] %>, then ends with a practice question.</p>
+              <div class="lp-lesson-actions"><%= link_to "Start my study plan", signup_path, class: "btn primary" %><button type="button" class="btn secondary" data-lp-go="lesson-<%= SampleLesson::FEATURED_SLUG %>">Open a sample lesson</button></div>
+            </div>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+  </div>
+
+  <div class="lp-rail">
+    <button type="button" class="lp-tile" data-lp-go="<%= course_key.(exam[:course]) %>"><p><%= ui_icon "exam", size: 14 %>Next exam<em class="lp-mono">In <%= (exam[:date] - today).to_i %> days</em></p><b><%= exam[:title] %></b><span><%= exam[:date].strftime("%a, %B %-d") %></span></button>
+    <div class="lp-tile"><p><%= ui_icon "week", size: 14 %>This week</p><b>4 sessions completed</b><span>Keep showing up. It adds up.</span></div>
+    <div class="lp-tile"><p><%= ui_icon "upcoming", size: 14 %>Coming up</p>
+      <% plan[1].each do |item| %><button type="button" class="lp-open" data-lp-go="<%= item[:key] %>"><b><%= item[:topic] %></b><span><%= day_name.(item[:date]) %> · <%= item[:minutes] %> min</span></button><% end %>
+    </div>
+  </div>
+</div>

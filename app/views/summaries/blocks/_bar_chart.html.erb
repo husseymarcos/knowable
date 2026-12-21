@@ -1,0 +1,21 @@
+<%# locals: (block:) %>
+<figure class="summary-block summary-chart summary-visual">
+  <% if block.title.present? %><h3><%= summary_inline(block.title) %></h3><% end %>
+  <% block.body.each do |paragraph| %><p><%= summary_inline(paragraph) %></p><% end %>
+  <% if block.kind == "line_chart" && block.chart.entries.any? %>
+    <svg class="summary-trend" viewBox="0 0 600 220" role="img" aria-label="<%= block.title.presence || 'Ordered values' %>">
+      <% [30, 110, 190].each do |y| %><line x1="30" y1="<%= y %>" x2="570" y2="<%= y %>" class="summary-trend-grid" /><% end %>
+      <text x="30" y="20"><%= block.chart.max %></text><text x="30" y="215">0</text>
+      <polyline points="<%= block.chart.points.map { |point| point.join(',') }.join(' ') %>" />
+      <% block.chart.points.each do |x, y| %><circle cx="<%= x %>" cy="<%= y %>" r="6" /><% end %>
+    </svg>
+  <% end %>
+  <div class="summary-chart-values">
+    <% block.chart.entries.each do |entry| %>
+      <div class="summary-chart-value">
+        <div class="summary-chart-measure"><strong><%= summary_inline(entry[:label]) %></strong><meter aria-label="<%= entry[:label] %>" min="0" max="<%= block.chart.max %>" value="<%= entry[:value] %>"><%= entry[:value] %></meter><span><%= entry[:detail] %></span></div>
+        <p><%= summary_inline(entry[:note].presence || "#{entry[:label]}: #{entry[:detail]}") %></p>
+      </div>
+    <% end %>
+  </div>
+</figure>

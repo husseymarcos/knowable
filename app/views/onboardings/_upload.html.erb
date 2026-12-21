@@ -1,0 +1,6 @@
+<%# locals: (course:, error: nil, compact: false) %>
+<%= form_with url: course_materials_path(course), multipart: true, id: dom_id(course, :onboarding_upload), class: "onboarding-upload", data: { controller: "course-file-picker", **material_intake_picker_data(course) } do |form| %>
+  <%= form.hidden_field :return_to, value: "onboarding" %>
+  <% if error.present? %><p class="onboarding-upload-error" role="alert"><%= error %></p><% end %>
+  <%= render "materials/file_picker", form: form, prefix: "onboarding", compact: compact %>
+<% end %>

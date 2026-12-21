@@ -1,0 +1,12 @@
+<dialog id="command-menu" aria-label="Search Knowable" data-search-url="<%= search_path %>">
+  <div class="command-search">
+    <%= ui_icon "search", size: 21 %>
+    <input id="command-input" type="text" role="combobox" aria-label="Search lessons, topics and courses" aria-autocomplete="list" aria-controls="command-results" aria-expanded="true" aria-describedby="command-hint" placeholder="Find a lesson, topic, or keyword…" autocomplete="off" spellcheck="false" maxlength="120">
+    <button type="button" id="command-close" aria-label="Close search"><kbd>esc</kbd></button>
+  </div>
+  <p id="command-hint" class="command-hint">Search what you’re learning. We’ll find the lesson.</p>
+  <div id="command-results" role="listbox" aria-label="Search results">
+    <%= render "shared/command_results", search: CommandSearch.new(Current.user, ""), courses: design_navigation_courses, lessons: [] %>
+  </div>
+  <div class="command-footer"><span><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>↵</kbd> Open</span><span id="command-status" role="status" aria-live="polite">Search Knowable</span></div>
+</dialog>

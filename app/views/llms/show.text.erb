@@ -1,0 +1,31 @@
+# Knowable
+
+> <%= PublicSeo::DESCRIPTION %>
+
+<%= PublicSeo::DISAMBIGUATION %>
+
+## Facts
+
+- For: university students preparing for classes and exams.
+- Uploads: PDF, PPTX, DOCX, Markdown and plain text, up to <%= number_to_human_size(Material::Intake::MAX_SIZE) %> per file. Text only: no OCR of scanned pages or images. A course can also start from a topic alone.
+- Plan: topics are spread over the study days and minutes the student picks. An exam date is optional and can be added later. Unfinished topics from missed days are rescheduled.
+- Lessons: short, with practice and feedback. Nova, the teacher in each lesson, answers questions and rewrites explanations. Courses are taught in English or Spanish.
+- Review: topics answered correctly return as spaced reviews, the first about <%= StudySchedule::REVIEW_INTERVALS.first %> days later. Topics that need work return as practice.
+- Free: $0, <%= pluralize(Plan::FREE_COURSE_LIMIT, "course") %>, up to <%= Plan::FREE_MATERIAL_LIMIT %> files per course, no credit card.
+- Pro: $<%= Plan::PRO_MONTHLY_PRICE %> USD a month<% if annual_billing_available? %> or $<%= Plan::PRO_ANNUAL_PRICE %> USD a year<% end %>, unlimited courses, up to <%= Plan::PRO_MATERIAL_LIMIT %> files per course.
+- Not included: flashcard decks, lecture recording, native mobile apps.
+- Knowable supports learning and does not complete assessed work. AI can make mistakes; check important points against the original coursework.
+
+## Pages
+
+<% PublicSeo::STATIC_PAGES.each do |page| -%>
+- <%= PublicSeo.canonical_url(page.path) %>: <%= page.summary %>
+<% end -%>
+
+## Free sample lessons (no account needed)
+
+<% SampleLesson.all.each do |lesson| -%>
+- <%= PublicSeo.canonical_url(sample_lesson_path(topic: lesson.fetch("slug"))) %>: <%= lesson.fetch("title") %> (<%= lesson.fetch("subject") %>)
+<% end -%>
+
+Accounts and coursework are private.

@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+jobs:
+  scan_ruby:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Run Ruby security checks
+        run: bin/agent-check --group scan_ruby
+      
+  scan_js:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Run JavaScript security checks
+        run: bin/agent-check --group scan_js
+
+  lint:
+    runs-on: ubuntu-latest
+    env:
+      RUBOCOP_CACHE_ROOT: tmp/agent-check/rubocop
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Prepare RuboCop cache
+        uses: actions/cache@v6
+        env:
+          DEPENDENCIES_HASH: ${{ hashFiles('.ruby-version', '**/.rubocop.yml', '**/.rubocop_todo.yml', 'Gemfile.lock') }}
+        with:
+          path: ${{ env.RUBOCOP_CACHE_ROOT }}
+          key: rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-${{ github.ref_name == github.event.repository.default_branch && github.run_id || 'default' }}
+          restore-keys: |
+            rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
+
+      - name: Run lint and navigation checks
+        run: bin/agent-check --group lint
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [ 1, 2, 3 ]
+
+    # services:
+    #  redis:
+    #    image: valkey/valkey:8
+    #    ports:
+    #      - 6379:6379
+    #    options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - name: Compute apt cache key
+        id: apt_cache_key
+        run: echo "key=apt-${{ runner.os }}-${ImageOS:-ubuntu}-${ImageVersion:-unknown}-libvips-poppler-utils-v1" >> "$GITHUB_OUTPUT"
+
+      - name: Cache apt packages
+        id: apt_cache
+        uses: actions/cache@v6
+        with:
+          path: /tmp/apt-cache
+          key: ${{ steps.apt_cache_key.outputs.key }}
+
+      - name: Install packages
+        run: |
+          if [ "${{ steps.apt_cache.outputs.cache-hit }}" = "true" ] && ls /tmp/apt-cache/*.deb >/dev/null 2>&1; then
+            sudo dpkg -i /tmp/apt-cache/*.deb || (sudo apt-get update && sudo apt-get install -f --no-install-recommends -y libvips poppler-utils)
+          else
+            sudo apt-get clean
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y -o APT::Keep-Downloaded-Packages=true libvips poppler-utils
+            mkdir -p /tmp/apt-cache
+            if ls /var/cache/apt/archives/*.deb >/dev/null 2>&1; then
+              cp /var/cache/apt/archives/*.deb /tmp/apt-cache/
+            fi
+          fi
+          if ! command -v google-chrome >/dev/null 2>&1; then
+            wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo gpg --dearmor --yes --batch -o /usr/share/keyrings/google-chrome.gpg
+            echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y google-chrome-stable
+          fi
+
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Set up Node
+        if: matrix.shard == 2
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Run Rails, JavaScript, and seed checks
+        run: bin/agent-check --group test --shard ${{ matrix.shard }}/3

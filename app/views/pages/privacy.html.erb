@@ -1,0 +1,22 @@
+<% content_for(:title) { "Your files and privacy — Knowable" } %>
+<% content_for(:description) { "How Knowable uses your course files, what deleting a material removes, and how to ask questions about your data." } %>
+<%= render layout: "pages/landing_page", locals: { title: "Your files and privacy", lead: "Here is how course files are handled in Knowable, and what to expect when you remove them." } do %>
+  <section class="lp-section">
+    <div class="lp-card lp-prose">
+      <h2>What happens when I upload a file?</h2>
+      <p>Your uploaded file is stored with the course in your account. Knowable extracts its text and stores searchable passages so it can use your coursework in search, study plans, and lessons.</p>
+      <p>Text from your materials is processed by external AI services to support search and generate study content. Only upload material you have permission to use, and avoid including sensitive personal information.</p>
+
+      <h2>How do I remove an uploaded file?</h2>
+      <p>Open your course’s materials and delete the file. This removes the material and its extracted passages from your course’s search index. Removal of the stored attachment is handled in the background.</p>
+
+      <h2>Does deleting a file remove everything made from it?</h2>
+      <p>No. Lessons and saved documents already generated from that material are stored separately and may still contain information from it. Deleting the original file does not automatically delete that content.</p>
+      <p>If you need help removing information from generated content, <%= mail_to "hello@updates.knowablestudy.com", "contact us" %>.</p>
+
+      <h2>Questions about storage or AI processing?</h2>
+      <p>For questions about retention, backups, or how AI providers handle submitted text, email <%= mail_to "hello@updates.knowablestudy.com" %>. This page does not promise immediate removal from backups or a fixed retention period for external services.</p>
+    </div>
+    <div class="lp-buttons"><%= link_to "Try a free lesson", sample_lesson_path(topic: "big-o"), class: "btn primary lp-btn-lg" %><%= link_to "Back to Knowable", root_path, class: "btn secondary lp-btn-lg" %></div>
+  </section>
+<% end %>

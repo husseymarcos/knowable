@@ -1,0 +1,7 @@
+#!/usr/bin/env ruby
+require "bundler/setup"
+require_relative "../lib/checks/frontend"
+
+check = Checks::Frontend.new(File.expand_path("..", __dir__))
+abort check.errors.join("\n") unless check.check.empty?
+puts "PASS CSS syntax and frontend structure"

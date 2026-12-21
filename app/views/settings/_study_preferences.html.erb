@@ -1,0 +1,51 @@
+<%# locals: (user:) %>
+<section class="settings-section" id="study-availability" data-settings-nav-target="section">
+  <h2 class="settings-section-label">Study schedule</h2>
+  <%= form_with model: user, url: study_preferences_path, method: :patch,
+                class: "settings-tray study-week-picker",
+                data: { controller: "study-pace", action: "change->study-pace#sync" } do |form| %>
+    <%= form.hidden_field :study_timezone, data: { study_pace_target: "timezone" } %>
+
+    <div class="settings-inspector-row">
+      <div class="settings-row-key">
+        <strong>Daily budget</strong>
+        <span>Target minutes per active study day.</span>
+      </div>
+      <fieldset class="settings-row-val settings-seg" aria-label="Study minutes per day">
+        <% ([15, 30, 45, 60] | [user.study_minutes]).sort.each do |minutes| %>
+          <label class="settings-seg-opt">
+            <%= form.radio_button :study_minutes, minutes, required: true, data: { study_pace_target: "minutes" } %>
+            <span><%= minutes %>m</span>
+          </label>
+        <% end %>
+      </fieldset>
+    </div>
+
+    <div class="settings-inspector-row">
+      <div class="settings-row-key">
+        <strong>Study days</strong>
+        <span>Shared across all your courses. Changes update upcoming sessions.</span>
+      </div>
+      <fieldset class="settings-row-val settings-days study-days-picker" aria-label="Study days">
+        <%= hidden_field_tag "user[study_days][]", "" %>
+        <% [1, 2, 3, 4, 5, 6, 0].each do |index| %>
+          <label class="settings-day-pill" title="<%= Date::DAYNAMES[index] %>">
+            <%= check_box_tag "user[study_days][]", index, user.study_days.include?(index),
+                              id: "study-day-#{index}",
+                              aria: { label: Date::DAYNAMES[index] },
+                              data: { study_pace_target: "day" } %>
+            <span><abbr title="<%= Date::DAYNAMES[index] %>"><%= Date::ABBR_DAYNAMES[index][0, 2] %></abbr></span>
+          </label>
+        <% end %>
+      </fieldset>
+    </div>
+
+    <div class="settings-inspector-row settings-row-summary">
+      <div class="settings-row-key">
+        <strong data-study-pace-target="summary" aria-live="polite"><%= user.study_minutes %> min × <%= pluralize(user.study_days.size, "day") %> = <%= user.study_minutes * user.study_days.size %> min / week</strong>
+        <span>Choose at least one day. You can change your schedule anytime.</span>
+      </div>
+      <%= form.submit "Update my schedule", class: "btn primary" %>
+    </div>
+  <% end %>
+</section>

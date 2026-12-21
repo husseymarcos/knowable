@@ -1,0 +1,34 @@
+<% replies = @featured_lesson.fetch("nova") %>
+<% headings = SampleLesson.document_for(@featured_lesson).sections.map(&:heading) %>
+<section class="lp-section" id="nova" aria-labelledby="nova-h">
+  <div class="lp-grid lp-nova">
+    <div class="lp-nova-copy">
+      <h2 id="nova-h">Nova answers questions inside each lesson</h2>
+      <p>Select a sentence and ask Nova to explain it another way, change an example or walk through a practice question with you.</p>
+      <ul class="checks">
+        <li>Reads the lesson and your course materials</li>
+        <li>Rewrites the explanation you selected</li>
+        <li>Teaches in English or Spanish, per course</li>
+      </ul>
+      <%= link_to "Ask Nova in a free lesson", featured_path, class: "btn secondary lp-btn-lg" %>
+    </div>
+    <div class="lp-card lp-nova-panel">
+      <div class="lp-magma">
+        <p><b><%= @featured_lesson.fetch("title") %></b><span><%= headings.size %> sections</span></p>
+        <ol><% headings.each do |heading| %><li><%= heading %></li><% end %></ol>
+      </div>
+      <div class="lp-replies" aria-live="polite">
+        <% replies.each_with_index do |reply, index| %>
+          <div data-lp-reply="<%= index %>" <%= "hidden" unless index.zero? %>>
+            <p class="lp-bubble"><%= reply.fetch("question") %></p>
+            <div class="lp-answer"><%= image_tag "nova-sprite.webp", alt: "Nova", width: 30, height: 30, loading: "lazy" %><p><%= reply.fetch("answer") %></p></div>
+          </div>
+        <% end %>
+      </div>
+      <div class="lp-asks" role="group" aria-label="Ask Nova a prepared question">
+        <% replies.each_with_index do |reply, index| %><button type="button" class="btn secondary" data-lp-ask="<%= index %>" aria-pressed="<%= index.zero? %>"><%= reply.fetch("question") %></button><% end %>
+      </div>
+      <small>Prepared questions from the sample lesson. In your own lessons you ask in your own words.</small>
+    </div>
+  </div>
+</section>

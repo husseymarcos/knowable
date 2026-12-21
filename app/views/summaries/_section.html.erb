@@ -1,0 +1,7 @@
+<%# locals: (section:, index:, reader: false) %>
+<section id="section-<%= index + 1 %>" aria-labelledby="section-heading-<%= index + 1 %>">
+  <header class="summary-section-head">
+    <%= tag.h2 section.heading, id: "section-heading-#{index + 1}", tabindex: ("-1" if reader), data: (reader ? { summary_reading_target: "heading" } : {}) %>
+  </header>
+  <%= render partial: "summaries/block", collection: section.blocks, as: :block %>
+</section>

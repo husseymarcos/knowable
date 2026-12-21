@@ -1,0 +1,354 @@
+/* Shared tokens */
+/* Knowable Studio: Light (default) & Dark themes, Geist Sans + Geist Mono, 8C tactile depth. */
+:root {
+  color-scheme: light;
+  --font-app: KnowableGeist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: KnowableGeistMono, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-editorial: Georgia, "Times New Roman", serif;
+  --font-sans: KnowableGeist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-size-base: 14px;
+
+  --color-canvas: #f4f4f5;
+  --color-sidebar: #f4f4f5;
+  --color-sidebar-border: #e4e4e7;
+  --color-sidebar-ink: #52525b;
+  --color-sidebar-ink-strong: #09090b;
+  --color-sidebar-muted: #71717a;
+  --color-sidebar-hover: #eaeaed;
+  --color-sidebar-active-bg: linear-gradient(180deg, #ffffff 0%, #f8f8fa 100%);
+  --shadow-sidebar-active:
+    inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(9, 9, 11, 0.06),
+    0 1px 2px rgba(9, 9, 11, 0.08), 0 0 0 1px rgba(9, 9, 11, 0.07);
+  --color-search-bg: #ffffff;
+  --shadow-search:
+    inset 0 1px 2px rgba(9, 9, 11, 0.06), 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(9, 9, 11, 0.09);
+
+  --color-surface: #ffffff;
+  --color-surface-soft: #f4f4f5;
+  --color-surface-hover: #eaeaed;
+  --color-text: #09090b;
+  --color-muted: #71717a;
+  --color-line: #e4e4e7;
+  --color-action: #18181b;
+  --color-action-hover: #27272a;
+  --color-action-ink: #ffffff;
+  --color-focus: #126fc4;
+  --color-lime: #c9f431;
+  --color-lime-ink: #1e2805;
+  /* Soft ink, quiet panels and tints for workspace text, forms and badges. */
+  --color-ink: #1f1f1f;
+  --color-ink-soft: #444444;
+  --color-panel: #fafafa;
+  --color-line-strong: #cccccc;
+  --tint-lime-bg: #fafdf2;
+  --tint-lime-strong: #eef9c7;
+  --tint-lime-ink: #2c3d00;
+  --tint-blue-strong: #eaf4ff;
+  --tint-danger-bg: #fff1f2;
+  --tint-danger-ink: #961c29;
+  --color-danger: #b42332;
+  --color-command-border: rgba(255, 255, 255, 0.5);
+  /* Switch and slider knobs stay white in both themes. */
+  --color-knob: #ffffff;
+
+  /* 8C Full Tactile Studio surfaces */
+  --bg-card: linear-gradient(180deg, #ffffff 0%, #fbfbfc 100%);
+  --shadow-card:
+    inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(9, 9, 11, 0.03),
+    0 1px 2px rgba(9, 9, 11, 0.05), 0 6px 18px -6px rgba(9, 9, 11, 0.06),
+    0 0 0 1px rgba(9, 9, 11, 0.08);
+  --bg-tile: linear-gradient(180deg, #ffffff 0%, #f9f9fb 100%);
+  --shadow-tile:
+    inset 0 1px 0 #ffffff, 0 1px 2px rgba(9, 9, 11, 0.05),
+    0 0 0 1px rgba(9, 9, 11, 0.08);
+
+  --bg-button-primary: linear-gradient(180deg, #2b2b30 0%, #18181b 100%);
+  --bg-button-primary-hover: linear-gradient(180deg, #37373d 0%, #202024 100%);
+  --shadow-button-primary:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.24),
+    inset 0 -2px 1.5px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(9, 9, 11, 0.24),
+    0 0 0 1px rgba(9, 9, 11, 0.85);
+  --shadow-button-primary-hover:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -2px 1.5px rgba(0, 0, 0, 0.55), 0 3px 6px rgba(9, 9, 11, 0.28),
+    0 0 0 1px rgba(9, 9, 11, 0.88);
+  --shadow-button-primary-active:
+    inset 0 2px 3px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(9, 9, 11, 0.88);
+
+  --bg-button-danger: linear-gradient(180deg, #e5484d 0%, #b42332 100%);
+  --bg-button-danger-hover: linear-gradient(180deg, #ec5a5f 0%, #c12a3a 100%);
+  --shadow-button-danger:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.32),
+    inset 0 -2px 1.5px rgba(80, 0, 10, 0.45), 0 2px 4px rgba(180, 35, 50, 0.28),
+    0 0 0 1px #8f1a26;
+  --shadow-button-danger-hover:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.36),
+    inset 0 -2px 1.5px rgba(80, 0, 10, 0.45), 0 3px 8px rgba(180, 35, 50, 0.34),
+    0 0 0 1px #8f1a26;
+  --shadow-button-danger-active:
+    inset 0 2px 3px rgba(60, 0, 8, 0.6), 0 0 0 1px #8f1a26;
+
+  --bg-button-secondary: linear-gradient(180deg, #ffffff 0%, #f1f1f4 100%);
+  --bg-button-secondary-hover: linear-gradient(180deg, #ffffff 0%, #e9e9ee 100%);
+  --shadow-button-secondary:
+    inset 0 1.5px 1px #ffffff, inset 0 -1.5px 1px rgba(9, 9, 11, 0.08),
+    0 1.5px 3px rgba(9, 9, 11, 0.08), 0 0 0 1px rgba(9, 9, 11, 0.11);
+  --shadow-button-secondary-hover:
+    inset 0 1.5px 1px #ffffff, inset 0 -1.5px 1px rgba(9, 9, 11, 0.1),
+    0 2px 5px rgba(9, 9, 11, 0.1), 0 0 0 1px rgba(9, 9, 11, 0.14);
+  --shadow-button-secondary-active:
+    inset 0 2px 3px rgba(9, 9, 11, 0.14), 0 0 0 1px rgba(9, 9, 11, 0.14);
+
+  --bg-nova:
+    radial-gradient(ellipse at 20% 0%, #f54de7 0%, transparent 53%),
+    radial-gradient(ellipse at 44% 85%, #ff484b 0%, transparent 55%),
+    linear-gradient(120deg, #fb65d8, #ff7810 72%, #fa9308);
+
+  --bg-day-selected: linear-gradient(180deg, #2b2b30 0%, #18181b 100%);
+  --color-day-selected-ink: #ffffff;
+  --color-day-selected-muted: #a1a1aa;
+  --shadow-day-selected:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -2px 1px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(9, 9, 11, 0.22),
+    0 0 0 1px rgba(9, 9, 11, 0.85);
+
+  --app-inset: 0px;
+  --sidebar-width: 224px;
+  --sidebar-width-collapsed: 56px;
+  --nova-width: 340px;
+  --motion-press: 0.12s;
+  --motion-ui: 0.15s;
+  /* Motion durations used by interactive readers. */
+  --duration-200: 0.2s;
+  --duration-300: 300ms;
+  --duration-600: 600ms;
+  /* Course colours, the done mark, quiet text and the glossy card used by Today and courses. */
+  --course-hue-violet: #7c5cf0;
+  --course-hue-emerald: #0f9d6b;
+  --course-hue-amber: #c07a00;
+  --course-hue-blue: #1f7fd6;
+  --course-hue-teal: #0d9488;
+  --course-hue-coral: #d9480f;
+  --course-hue-rose: #e11d48;
+  --course-hue-slate: #64748b;
+  --course-hue-1: var(--course-hue-violet);
+  --course-hue-2: var(--course-hue-emerald);
+  --course-hue-3: var(--course-hue-amber);
+  --course-hue-4: var(--course-hue-blue);
+  --color-done: #b4dc1e;
+  --color-quiet: #62626b;
+  --color-exam: #d9480f;
+  --bg-glass: #ffffff;
+  --bg-now: #f4f4f5;
+  --bg-gloss:
+    radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.95), transparent 55%),
+    linear-gradient(135deg, #ffffff 0%, #ffffff 48%, #f0f0f3 100%);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #0c0c0e;
+  --color-sidebar: #0c0c0e;
+  --color-sidebar-border: #1f1f24;
+  --color-sidebar-ink: #a1a1aa;
+  --color-sidebar-ink-strong: #fafafa;
+  --color-sidebar-muted: #71717a;
+  --color-sidebar-hover: #17171b;
+  --color-sidebar-active-bg: linear-gradient(180deg, #27272d 0%, #1d1d22 100%);
+  --shadow-sidebar-active:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --color-search-bg: #141418;
+  --shadow-search:
+    inset 0 1px 2px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  --color-surface: #131316;
+  --color-surface-soft: #1c1c21;
+  --color-surface-hover: #25252b;
+  --color-text: #f4f4f5;
+  --color-muted: #9898a3;
+  --color-line: #26262c;
+  --color-action: #f4f4f5;
+  --color-action-hover: #e4e4e7;
+  --color-action-ink: #09090b;
+  --color-ink: #e4e4e7;
+  --color-ink-soft: #c4c4cc;
+  --color-panel: #19191d;
+  --color-line-strong: #3f3f46;
+  --tint-lime-bg: rgba(201, 244, 49, 0.06);
+  --tint-lime-strong: rgba(201, 244, 49, 0.14);
+  --tint-lime-ink: #d9f27a;
+  --tint-blue-strong: rgba(61, 143, 224, 0.18);
+  --tint-danger-bg: rgba(225, 29, 72, 0.14);
+  --tint-danger-ink: #fda4af;
+  --color-danger: #fb7185;
+  --color-command-border: rgba(255, 255, 255, 0.1);
+
+  --bg-card: linear-gradient(180deg, #1c1c21 0%, #17171b 100%);
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+    0 4px 16px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --bg-tile: linear-gradient(180deg, #202026 0%, #1a1a1f 100%);
+  --shadow-tile:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(255, 255, 255, 0.07);
+
+  --bg-button-primary: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+  --bg-button-primary-hover: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+  --shadow-button-primary:
+    inset 0 1.5px 1px #ffffff, inset 0 -2px 1.5px rgba(9, 9, 11, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.9);
+  --shadow-button-primary-hover:
+    inset 0 1.5px 1px #ffffff, inset 0 -2px 1.5px rgba(9, 9, 11, 0.2),
+    0 3px 10px rgba(0, 0, 0, 0.48), 0 0 0 1px #ffffff;
+  --shadow-button-primary-active:
+    inset 0 2px 3px rgba(9, 9, 11, 0.24), 0 0 0 1px rgba(255, 255, 255, 0.85);
+
+  --bg-button-danger: linear-gradient(180deg, #e5484d 0%, #b42332 100%);
+  --bg-button-danger-hover: linear-gradient(180deg, #ec5a5f 0%, #c12a3a 100%);
+  --shadow-button-danger:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -2px 1.5px rgba(60, 0, 8, 0.5), 0 2px 8px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.22);
+  --shadow-button-danger-hover:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.32),
+    inset 0 -2px 1.5px rgba(60, 0, 8, 0.5), 0 3px 10px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.28);
+  --shadow-button-danger-active:
+    inset 0 2px 3px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.2);
+
+  --bg-button-secondary: linear-gradient(180deg, #28282f 0%, #1f1f24 100%);
+  --bg-button-secondary-hover: linear-gradient(180deg, #31313a 0%, #26262c 100%);
+  --shadow-button-secondary:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1.5px 1px rgba(0, 0, 0, 0.45),
+    0 2px 5px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --shadow-button-secondary-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1.5px 1px rgba(0, 0, 0, 0.45),
+    0 3px 7px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.14);
+  --shadow-button-secondary-active:
+    inset 0 2px 3px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1);
+
+  --bg-day-selected: linear-gradient(180deg, #f4f4f5 0%, #e4e4e7 100%);
+  --color-day-selected-ink: #09090b;
+  --color-day-selected-muted: #52525b;
+  --shadow-day-selected:
+    inset 0 1.5px 1px #ffffff, inset 0 -2px 1px rgba(0, 0, 0, 0.16),
+    0 3px 10px rgba(0, 0, 0, 0.45);
+  --course-hue-violet: #8b7bf7;
+  --course-hue-emerald: #1fa876;
+  --course-hue-amber: #c98a12;
+  --course-hue-blue: #3d8fe0;
+  --course-hue-teal: #2dd4bf;
+  --course-hue-coral: #ff7a45;
+  --course-hue-rose: #fb7185;
+  --course-hue-slate: #94a3b8;
+  --course-hue-1: var(--course-hue-violet);
+  --course-hue-2: var(--course-hue-emerald);
+  --course-hue-3: var(--course-hue-amber);
+  --course-hue-4: var(--course-hue-blue);
+  --color-done: #c9f431;
+  --color-quiet: #a3a3ad;
+  --color-exam: #ff7a45;
+  --bg-glass: #1a1a1f;
+  --bg-now: #25252b;
+  --bg-gloss:
+    radial-gradient(90% 70% at 0% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
+    linear-gradient(135deg, #222228 0%, #19191d 45%, #27272e 100%);
+}
+
+/* Shared defaults */
+/* Built by bin/build-fonts from asset-sources/fonts. */
+@font-face {
+  font-family: KnowableGeist;
+  src: url(geist-sans.woff2) format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: KnowableGeistMono;
+  src: url(geist-mono.woff2) format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: var(--font-app);
+  color: var(--color-text);
+  font-size: var(--font-size-base);
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-text);
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+button {
+  color: inherit;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+h2 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+h3 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+small {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.ui-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex-shrink: 0;
+  font-style: normal;
+}
+.ui-icon::before {
+  content: attr(data-icon);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,22 @@
+<header class="topbar" data-controller="<%= content_for(:topbar_controllers) %>">
+  <div class="crumb">
+    <button type="button" class="icon-button mobile-toggle" id="mobile-menu" aria-label="Open navigation" aria-expanded="false"><%= design_icon "mobile-menu" %></button>
+    <%= yield :topbar_back if content_for?(:topbar_back) %>
+  </div>
+  <div class="top-actions" data-controller="<%= content_for(:topbar_actions_controllers) %>">
+    <%= yield :page_actions if content_for?(:page_actions) %>
+    <% if topbar_options_menu? %>
+      <button type="button" class="btn secondary" id="more" aria-label="Page options" aria-expanded="false" aria-haspopup="menu">•••</button>
+    <% end %>
+    <%= yield :topbar_action_dialogs if content_for?(:topbar_action_dialogs) %>
+  </div>
+  <% if topbar_options_menu? %>
+  <div class="popover" id="options" role="menu" aria-label="Page options" hidden>
+    <%= link_to "Study preferences", settings_path, role: "menuitem", class: "menu-link" %>
+    <%= link_to "View courses", courses_path, role: "menuitem", class: "menu-link" %>
+    <%= yield :topbar_menu_items if content_for?(:topbar_menu_items) %>
+    <%= button_to "Sign out", session_path, method: :delete, role: "menuitem" %>
+  </div>
+  <% end %>
+  <%= yield :topbar_dialogs if content_for?(:topbar_dialogs) %>
+</header>

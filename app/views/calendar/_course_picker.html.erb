@@ -1,0 +1,20 @@
+<%# locals: (courses:, selected: nil, include_all: false, input_name: nil, id: "calendar-course-picker") %>
+<% current = selected || (include_all ? nil : courses.first) %>
+<div class="course-picker" data-controller="calendar-picker" data-action="keydown->calendar-picker#keydown">
+  <button type="button" class="course-picker-trigger" data-calendar-picker-target="trigger" data-action="calendar-picker#toggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="<%= id %>-list">
+    <span class="course-picker-emoji" data-calendar-picker-target="emoji"<% if current %> style="--c: <%= course_hue(current) %>"<% end %> aria-hidden="true"><%= current&.emoji || "📖" %></span>
+    <span class="course-picker-name" data-calendar-picker-target="label"><%= current&.name || "All courses" %></span>
+    <span class="course-picker-chevron" aria-hidden="true"><%= design_icon "chevron" %></span>
+  </button>
+  <% if input_name %><%= hidden_field_tag input_name, current&.id, id: nil, data: { calendar_picker_target: "input" } %><% end %>
+  <ul id="<%= id %>-list" class="course-picker-list" role="listbox" data-calendar-picker-target="list" data-action="click->calendar-picker#choose" aria-label="Course" hidden>
+    <% if include_all %>
+      <li role="option" tabindex="-1" aria-selected="<%= current.nil? %>" data-value="" data-label="All courses" data-emoji="📖"><span class="course-picker-emoji" aria-hidden="true">📖</span><span class="course-picker-option-name">All courses</span><span class="course-picker-check" aria-hidden="true"><%= ui_icon "check", size: 12 %></span></li>
+    <% end %>
+    <% courses.each do |course| %>
+      <li role="option" tabindex="-1" aria-selected="<%= current == course %>" data-value="<%= course.id %>" data-label="<%= course.name %>" data-emoji="<%= course.emoji %>" data-color="<%= course_color(course) %>">
+        <span class="course-picker-emoji" style="--c: <%= course_hue(course) %>" aria-hidden="true"><%= course.emoji %></span><span class="course-picker-option-name"><%= course.name %></span><span class="course-picker-check" aria-hidden="true"><%= ui_icon "check", size: 12 %></span>
+      </li>
+    <% end %>
+  </ul>
+</div>

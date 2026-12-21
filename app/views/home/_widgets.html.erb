@@ -1,0 +1,32 @@
+<%# locals: (day:) %>
+<%# Small tools for the minutes before studying: the weather, a study radio, a slide to lock in, and the day's progress. %>
+<% next_class = day.next_class %>
+<% share = day.minutes.zero? ? 0 : day.minutes_done.fdiv(day.minutes) %>
+<div class="today-widgets" role="group" aria-label="Before you study" data-controller="today-widgets"
+     data-today-widgets-class-at-value="<%= next_class&.last&.iso8601 %>" data-today-widgets-class-name-value="<%= next_class&.first&.name %>">
+  <section class="today-widget widget-weather" aria-label="Weather" data-today-widgets-target="weather">
+    <span class="widget-icon" data-today-widgets-target="weatherIcon" aria-hidden="true"></span>
+    <div><b data-today-widgets-target="weatherNow">Weather</b><small data-today-widgets-target="weatherTip">Checking the forecast…</small></div>
+  </section>
+  <section class="today-widget widget-radio" aria-label="Study radio" data-today-widgets-target="radio">
+    <button type="button" class="widget-round widget-play" data-action="today-widgets#toggleRadio" aria-pressed="false" aria-label="Play study radio" data-today-widgets-target="play"><%= ui_icon "play" %><%= ui_icon "pause" %></button>
+    <div><b data-today-widgets-target="station">Lo-fi</b><small>Study radio · <button type="button" class="widget-link" data-action="today-widgets#nextStation">change</button></small></div>
+  </section>
+  <section class="today-widget widget-lock" aria-label="Lock in" data-today-widgets-target="lock">
+    <div class="widget-slide" data-today-widgets-target="track">
+      <span class="widget-slide-fill" aria-hidden="true"></span>
+      <span class="widget-slide-text" aria-hidden="true"><span class="widget-slide-idle">slide to lock in</span><span class="widget-slide-on">Locked in</span></span>
+      <button type="button" class="widget-knob" role="switch" aria-checked="false" aria-label="Lock in: full screen, screen stays on, and leaving the tab is counted"
+              data-today-widgets-target="knob" data-action="pointerdown->today-widgets#slide keydown->today-widgets#slideKey"><%= ui_icon "lock" %></button>
+    </div>
+    <small class="widget-away" data-today-widgets-target="away"></small>
+  </section>
+  <section class="today-widget widget-progress" aria-label="Progress">
+    <svg class="widget-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" /><% if share.positive? %><circle cx="18" cy="18" r="15" class="widget-ring-done" pathLength="100" stroke-dasharray="<%= (share * 100).round %> 100" /><% end %></svg>
+    <% if day.minutes.zero? %>
+      <div><b><%= day.week_minutes_done %> min this week</b><small>Nothing planned <%= day.date == day.today ? "today" : "this day" %></small></div>
+    <% else %>
+      <div><b><%= day.minutes_done %> of <%= day.minutes %> min</b><small><%= share >= 1 ? "All done" : "#{day.minutes_left} min to go" %></small></div>
+    <% end %>
+  </section>
+</div>

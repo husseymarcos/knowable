@@ -1,0 +1,20 @@
+<%# locals: (nova_message:, lesson:) %>
+<article class="nova-message" id="<%= dom_id(nova_message) %>">
+  <% if nova_message.selected_text.present? %>
+    <blockquote class="nova-message-passage"><%= nova_message.selected_text %></blockquote>
+  <% end %>
+  <div class="nova-bubble nova-bubble--user"><p><%= nova_message.request_text %></p></div>
+  <div class="nova-reply">
+    <%= image_tag "nova-sprite.webp", alt: "", width: 26, height: 26, class: "nova-reply-avatar" %>
+    <div class="nova-bubble nova-bubble--nova">
+      <% if nova_message.ready? %>
+        <p><%= nova_message.answer %></p>
+      <% elsif nova_message.error? %>
+        <p role="alert"><%= nova_message.error_message.presence || nova_text(:nova_request_failed) %></p>
+        <%= button_to nova_text(:retry), retry_lesson_nova_message_path(lesson, nova_message), class: "nova-retry" %>
+      <% else %>
+        <p class="nova-working" role="status"><span class="nova-typing" aria-hidden="true"><i></i><i></i><i></i></span><%= nova_text(:working_on_it) %></p>
+      <% end %>
+    </div>
+  </div>
+</article>

@@ -1,0 +1,12 @@
+physics_notes:
+  course: physics
+  status: ready
+
+compilers_lecture:
+  course: compilers
+  status: pending
+
+failed_physics_notes:
+  course: physics
+  status: error
+  error_message: Failed

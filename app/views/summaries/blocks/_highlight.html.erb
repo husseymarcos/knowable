@@ -1,0 +1,4 @@
+<%# locals: (block:) %>
+<aside class="summary-block summary-highlight">
+  <% block.body.each do |sentence| %><p><%= summary_inline(sentence) %></p><% end %>
+</aside>

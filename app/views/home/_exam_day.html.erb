@@ -1,0 +1,29 @@
+<%# locals: (day:, exams:) %>
+<% exam_course_ids = exams.map(&:course_id) %>
+<% other_sessions = day.sessions.reject { |session| exam_course_ids.include?(session.course_id) } %>
+<section class="exam-day" aria-labelledby="exam-day-plan-title">
+  <header class="exam-day-head">
+    <h2 id="exam-day-plan-title"><%= t("study.exam_period.exam_day_plan_title") %></h2>
+    <p><%= t("study.exam_period.exam_day_plan_body") %></p>
+  </header>
+  <% if other_sessions.any? %>
+    <ul class="exam-day-list">
+      <% other_sessions.each do |session| %>
+        <li class="<%= "is-done" if session.completed? %>">
+          <span class="exam-day-emoji" aria-hidden="true"><%= session.course.emoji %></span>
+          <span class="exam-day-copy">
+            <b><%= session.topic %></b>
+            <small><%= session.course.name %> · <%= session.purpose.capitalize %> · <%= session.minutes %> min<%= " · #{t('study.exam_period.exam_day_done')}" if session.completed? %></small>
+          </span>
+          <% if session.completed? %>
+            <%= button_to t("study.exam_period.exam_day_revisit"), start_study_session_path(session), class: "btn secondary", aria: { label: "#{t('study.exam_period.exam_day_revisit')}: #{session.topic}" } %>
+          <% else %>
+            <%= button_to t("study.exam_period.exam_day_start"), start_study_session_path(session), class: "btn secondary", aria: { label: "#{t('study.exam_period.exam_day_start')}: #{session.topic}" } %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="exam-day-empty"><%= t("study.exam_period.exam_day_plan_empty") %></p>
+  <% end %>
+</section>

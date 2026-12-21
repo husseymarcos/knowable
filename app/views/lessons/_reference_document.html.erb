@@ -1,0 +1,6 @@
+<header class="lesson-masthead">
+  <div class="lesson-context"><span><%= lesson.course.name %></span><span><%= study_text(:reference_sheet) %></span></div>
+  <h1><%= document.title %></h1>
+  <p class="reference-note"><%= study_text(:reference_instructions) %></p>
+</header>
+<div class="study-notes lesson-document"><%= lesson_reader_html(document, lesson: lesson) %></div>

@@ -1,0 +1,4 @@
+<div class="theme-picker<%= " theme-picker--#{local_assigns[:variant]}" if local_assigns[:variant] %>" data-controller="theme" role="group" aria-label="Color theme">
+  <button type="button" class="theme-option" data-theme-target="option" data-theme-value="light" data-action="theme#select" aria-pressed="true"><span class="theme-option-emoji" aria-hidden="true">☀️</span><span class="theme-option-label">Light</span></button>
+  <button type="button" class="theme-option" data-theme-target="option" data-theme-value="dark" data-action="theme#select" aria-pressed="false"><span class="theme-option-emoji" aria-hidden="true">🌙</span><span class="theme-option-label">Dark</span></button>
+</div>

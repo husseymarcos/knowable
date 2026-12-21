@@ -1,0 +1,371 @@
+.icon-button {
+  background: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text);
+}
+
+.icon-button:hover {
+  background: var(--color-surface-soft);
+}
+
+.btn {
+  border: 0;
+  border-radius: 999px;
+  height: 32px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition:
+  background var(--motion-press),
+  box-shadow var(--motion-press),
+  transform 90ms ease;
+}
+
+.btn:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.btn.primary {
+  background: var(--bg-button-primary);
+  color: var(--color-action-ink);
+  box-shadow: var(--shadow-button-primary);
+}
+
+.btn.primary:hover {
+  background: var(--bg-button-primary-hover);
+  box-shadow: var(--shadow-button-primary-hover);
+}
+
+.btn.primary:active {
+  box-shadow: var(--shadow-button-primary-active);
+}
+
+.btn.danger {
+  background: var(--bg-button-danger);
+  color: #ffffff;
+  box-shadow: var(--shadow-button-danger);
+}
+
+.btn.danger:hover {
+  background: var(--bg-button-danger-hover);
+  box-shadow: var(--shadow-button-danger-hover);
+}
+
+.btn.danger:active {
+  box-shadow: var(--shadow-button-danger-active);
+}
+
+.btn.secondary {
+  background: var(--bg-button-secondary);
+  color: var(--color-text);
+  box-shadow: var(--shadow-button-secondary);
+}
+
+.btn.secondary:hover {
+  background: var(--bg-button-secondary-hover);
+  box-shadow: var(--shadow-button-secondary-hover);
+}
+
+.btn.secondary:active {
+  box-shadow: var(--shadow-button-secondary-active);
+}
+
+.btn .icon {
+  width: 15px;
+  height: 15px;
+  font-size: 13px;
+}
+
+.btn.primary .icon {
+  opacity: 0.95;
+}
+
+.btn.split {
+  padding-right: 6px;
+}
+
+.btn.split .split-end {
+  border-left: 1px solid var(--color-line);
+  display: flex;
+  padding: 0 4px 0 8px;
+  margin-left: 2px;
+}
+
+.subtle-link {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--color-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 11px;
+  margin-top: 12px;
+}
+
+.btn-samples {
+  margin-top: 25px;
+  border-top: 1px solid var(--color-line);
+  padding-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-samples small {
+  margin-right: auto;
+  font-size: 10px;
+}
+
+@media (max-width: 900px) {
+  .btn-samples {
+    display: none;
+  }
+}
+
+.action-pill {
+  display: flex;
+  gap: 0;
+  padding: 2px 3px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  box-shadow: 0 2px 6px #00000007;
+}
+
+.action-pill .icon-button {
+  width: 27px;
+  height: 26px;
+  border-radius: 999px;
+  padding: 5px;
+  color: var(--color-ink-soft);
+}
+
+.action-pill .icon-button:active {
+  background: var(--color-surface-soft);
+}
+
+@media (max-width: 640px) {
+  .action-pill {
+    padding: 2px;
+  }
+  .action-pill .icon-button {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.subtle-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+}
+
+.subtle-link:hover {
+  text-decoration: underline;
+}
+
+.subtle-link .detail-icon {
+  width: 13px;
+  height: 13px;
+  flex-basis: 13px;
+}
+
+.action-pill #context-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero .btn {
+  align-self: center;
+}
+
+/* Back links use a distinct round control followed by the destination context. */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.back-link-control {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-button-secondary);
+  color: var(--color-text);
+  box-shadow: var(--shadow-button-secondary);
+  transition:
+  background var(--motion-ui),
+  box-shadow var(--motion-ui);
+}
+
+.back-link-chevron {
+  width: 14px;
+  height: 14px;
+}
+
+.back-link-context-icon,
+.back-link > .icon {
+  display: block;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  opacity: 0.72;
+}
+
+.back-link-context-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.back-link-label {
+  white-space: nowrap;
+}
+
+.back-link:hover {
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.back-link:hover .back-link-control {
+  background: var(--color-panel);
+  border-color: var(--color-line);
+  box-shadow: 0 2px 5px #0000000d;
+}
+
+.back-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+
+.app .content > .back-link,
+.app .hero-copy > .back-link {
+  display: inline-flex;
+  align-items: center;
+  flex-direction: row;
+}
+
+.content > .back-link {
+  margin-top: 10px;
+  font-size: 11px;
+}
+
+.hero-copy > .back-link {
+  margin-bottom: 10px;
+  font-size: 11px;
+}
+
+@scope (body[data-design]) {
+  .button,
+  .auth-layout .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 7px 15px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--bg-button-primary);
+    color: var(--color-action-ink);
+    font: 500 12.5px var(--font-app);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .button.secondary {
+    background: var(--bg-button-secondary);
+    color: var(--color-text);
+  }
+  .button.danger {
+    background: var(--bg-button-danger);
+    color: #ffffff;
+    box-shadow: var(--shadow-button-danger);
+  }
+  .button.full {
+    width: 100%;
+  }
+  .button:hover {
+    filter: brightness(0.92);
+  }
+  .link-button,
+  .text-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .text-link {
+    text-underline-offset: 3px;
+  }
+}
+
+@scope (body[data-design]) {
+  /* Default action buttons share Open course's rounded, softly raised surface. */
+  :is(.btn, .button) {
+    --button-shadow: var(--shadow-button-primary);
+    --button-shadow-hover: var(--shadow-button-primary-hover);
+    --button-shadow-active: var(--shadow-button-primary-active);
+  }
+  :is(.btn, .button).secondary {
+    --button-shadow: var(--shadow-button-secondary);
+    --button-shadow-hover: var(--shadow-button-secondary-hover);
+    --button-shadow-active: var(--shadow-button-secondary-active);
+  }
+  .btn.danger {
+    --button-shadow: var(--shadow-button-danger);
+    --button-shadow-hover: var(--shadow-button-danger-hover);
+    --button-shadow-active: var(--shadow-button-danger-active);
+  }
+  .app .main :is(.btn, .button),
+  .app dialog :is(.btn, .button) {
+    border-radius: 999px;
+    box-shadow: var(--button-shadow);
+    transition:
+    background var(--motion-press),
+    box-shadow var(--motion-press);
+  }
+  .app .main :is(.btn, .button):hover,
+  .app dialog :is(.btn, .button):hover {
+    box-shadow: var(--button-shadow-hover);
+  }
+  .app .main :is(.btn, .button):active,
+  .app dialog :is(.btn, .button):active {
+    box-shadow: var(--button-shadow-active);
+  }
+  .app :is(.btn, .button):disabled {
+    box-shadow: none;
+    opacity: 0.45;
+    cursor: default;
+  }
+}

@@ -1,0 +1,7 @@
+Your week
+
+<% @courses.each do |course| %><%= course.name %> · <%= pluralize(course.ready_summaries_count, "saved document") %> ready
+<% end %>
+Continue your study plan: <%= @url %>
+
+You can turn off weekly recaps in Settings.

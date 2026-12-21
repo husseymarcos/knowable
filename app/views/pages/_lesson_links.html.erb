@@ -1,0 +1,12 @@
+<section class="lp-section" aria-labelledby="lessons-h">
+  <div class="lp-head"><h2 id="lessons-h">See a real lesson before you sign up</h2><p>Complete sample lessons with worked examples, practice and Nova. No account or uploads needed.</p></div>
+  <div class="lp-grid lp-grid--3">
+    <% SampleLesson.all.each do |lesson| %>
+      <article class="lp-card">
+        <p class="lp-label"><%= lesson.fetch("subject") %> <span class="lp-mono"><%= lesson.fetch("duration") %></span></p>
+        <h3><%= link_to lesson.fetch("title"), sample_lesson_path(topic: lesson.fetch("slug")) %></h3>
+        <p><%= lesson.fetch("description") %></p>
+      </article>
+    <% end %>
+  </div>
+</section>

@@ -1,0 +1,34 @@
+<%# locals: (material:, reveal_ids: []) %>
+<% reveal = reveal_ids.include?(material.id) %>
+<% cover = material.thumbnail %>
+<div id="<%= dom_id(material) %>" class="onboarding-material" data-status="<%= material.status %>" <%= 'data-controller="reveal"'.html_safe if reveal %>>
+  <div class="onboarding-material-cover" aria-hidden="true">
+    <% if cover %>
+      <%= image_tag cover, alt: "", loading: "lazy", decoding: "async", class: "onboarding-material-cover-image" %>
+    <% else %>
+      <span class="onboarding-material-cover-fallback"><span><%= material.file_type %></span></span>
+    <% end %>
+    <% if material.in_flight? %><span class="onboarding-material-cover-pulse"></span><% end %>
+  </div>
+  <div class="onboarding-material-body">
+    <span class="onboarding-material-name" title="<%= material.filename %>"><%= material.display_name %></span>
+    <span class="onboarding-material-meta"><%= material.file_type %> · <%= number_to_human_size(material.file.byte_size) %></span>
+    <% if material.ready? %>
+      <span class="onboarding-material-status onboarding-material-status--ready"><%= ui_icon("check", size: 10) %> Ready</span>
+    <% elsif material.needs_attention? %>
+      <div class="onboarding-material-error" role="alert">
+        <span>Couldn’t prepare this file.</span>
+        <% if material.error_message.present? %><small><%= material.error_message %></small><% end %>
+        <span class="onboarding-material-recovery">
+          <%= button_to "Try again", material_retry_path(material, return_to: "onboarding"), class: "link-button text-link" %>
+          <%= button_to "Remove it and continue", material_path(material, return_to: "onboarding"), method: :delete, class: "link-button text-link" %>
+        </span>
+      </div>
+    <% else %>
+      <span class="onboarding-material-status onboarding-material-status--preparing" role="status"><span class="material-loader" aria-hidden="true"></span> Preparing…</span>
+    <% end %>
+  </div>
+  <%= button_to material_path(material, return_to: "onboarding"), method: :delete, class: "onboarding-material-remove", aria: { label: "Remove #{material.filename}" }, title: "Remove #{material.filename}" do %>
+    <%= ui_icon("close") %>
+  <% end %>
+</div>

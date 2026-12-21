@@ -1,0 +1,45 @@
+<%# locals: (calendar:) %>
+<% date = calendar.selected_date %>
+<% events = calendar_day_events(calendar, date) %>
+<aside class="calendar-card calendar-agenda" id="calendar-agenda" aria-label="Agenda for <%= date.strftime('%A, %B %-d') %>">
+  <header class="calendar-agenda-head">
+    <div>
+      <h2><%= date == calendar.today ? "Today" : date.strftime("%A") %></h2>
+      <p><%= date.strftime("%B %-d") %> · <%= pluralize(events.size, "event") %></p>
+    </div>
+    <button type="button" class="btn secondary calendar-agenda-add" data-action="calendar#open" data-calendar-date-value="<%= date.iso8601 %>"><%= ui_icon "add", size: 13 %>Add</button>
+  </header>
+  <% if events.any? %>
+    <ul class="calendar-agenda-list">
+      <% events.each do |event| %>
+        <% record = event[:record] %>
+        <% if event[:kind] == :topic %>
+          <li class="calendar-agenda-item is-topic<%= " is-done" if record.completed? %>">
+            <span class="calendar-agenda-icon" style="--c: <%= course_hue(record.course) %>" aria-hidden="true"><%= record.course.emoji %></span>
+            <div class="calendar-agenda-copy"><b><%= record.topic %></b><small><%= record.course.name %> · <%= record.minutes %> min · <%= record.completed? ? "Completed" : record.purpose.capitalize %></small><% if (original_date = record.original_scheduled_on) && original_date != record.scheduled_on %><small>Originally scheduled for <%= original_date.strftime("%b %-d, %Y") %></small><% end %></div>
+            <%= button_to(record.completed? ? "Revisit" : "Start", start_study_session_path(record), class: "btn secondary calendar-agenda-action") %>
+          </li>
+        <% elsif event[:kind] == :exam %>
+          <li class="calendar-agenda-item is-exam">
+            <span class="calendar-agenda-icon" aria-hidden="true"><%= ui_icon "exam", size: 18 %></span>
+            <div class="calendar-agenda-copy"><b><%= record.title %></b><small><%= record.course.name %> · Exam<% if record.topics.present? %> · <%= truncate(record.topics, length: 60) %><% end %></small></div>
+            <%= link_to "Edit", course_path(record.course, tab: "exams"), class: "btn secondary calendar-agenda-action" %>
+          </li>
+        <% else %>
+          <li class="calendar-agenda-item is-class">
+            <span class="calendar-agenda-icon" style="--c: <%= course_hue(record) %>" aria-hidden="true"><%= record.emoji %></span>
+            <div class="calendar-agenda-copy"><b><%= record.name %> class</b><small><%= record.class_time %> · Every <%= Date::DAYNAMES[date.wday] %></small></div>
+            <%= link_to "Details", course_path(record, tab: "details"), class: "btn secondary calendar-agenda-action" %>
+          </li>
+        <% end %>
+      <% end %>
+    </ul>
+  <% else %>
+    <div class="calendar-agenda-empty">
+      <%= ui_icon "calendar", size: 26 %>
+      <strong>A clear day.</strong>
+      <p>No lessons, exams or classes yet.</p>
+      <button type="button" class="btn secondary" data-action="calendar#open" data-calendar-date-value="<%= date.iso8601 %>"><%= ui_icon "add", size: 13 %>Add event</button>
+    </div>
+  <% end %>
+</aside>

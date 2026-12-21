@@ -1,0 +1,19 @@
+# Machine-readable inventory and byte budgets for agent-facing text.
+# bin/check-agent-context fails when a document is missing, unclassified, or has
+# regrown past its budget. Raise a budget only with the text it pays for.
+documents:
+  AGENTS.md: { role: instruction, budget: 1200 }
+  ARCHITECTURE.md: { role: reference, budget: 9000 }
+  CONTEXT.md: { role: domain, budget: 4500 }
+  DESIGN.md: { role: design, budget: 3600 }
+  PRODUCT.md: { role: product, budget: 2000 }
+  README.md: { role: human, budget: 6500 }
+  test/README.md: { role: reference, budget: 2400 }
+  app/assets/stylesheets/README.md: { role: reference, budget: 3000 }
+  test/fixtures/files/README.md: { role: reference, budget: 1500 }
+  app/assets/images/brands/README.md: { role: reference, budget: 1200 }
+  config/skills/teach/SKILL.md: { role: runtime_skill, budget: 19000 }
+  config/skills/teach/KNOWABLE.md: { role: runtime_skill, budget: 9500 }
+  config/skills/visualize/SKILL.md: { role: runtime_skill, budget: 6000 }
+  config/skills/visualize/KNOWABLE.md: { role: runtime_skill, budget: 3800 }
+  config/skills/matt-pocock/teach/SKILL.md: { role: runtime_skill, budget: 10000 }

@@ -1,0 +1,40 @@
+<%# locals: (course:, overview:) %>
+<%= turbo_frame_tag dom_id(course, :exams) do %>
+<% today = overview.today %>
+<% if (exam = overview.next_exam) %>
+  <% topics = overview.exam_topics(exam) %>
+  <% ready = topics.count(&:completed?) %>
+  <% days = (exam.date - today).to_i %>
+  <section class="exam-countdown" aria-labelledby="exam-countdown-title">
+    <div class="exam-countdown-days">
+      <small>Next exam</small>
+      <h2 id="exam-countdown-title"><%= exam.title %></h2>
+      <strong><%= days %></strong>
+      <span><%= "day".pluralize(days) %> · <%= exam.date.strftime("%A, %b %-d") %></span>
+    </div>
+    <div class="exam-countdown-ready">
+      <div class="progress-ring" role="img" aria-label="<%= ready %> of <%= topics.size %> topics ready" style="--p: <%= topics.any? ? ready * 100 / topics.size : 0 %>">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle cx="60" cy="60" r="50" class="is-done" pathLength="100"/></svg>
+        <div aria-hidden="true"><strong><%= ready %>/<%= topics.size %></strong><small>topics ready</small></div>
+      </div>
+      <p><%= ready == topics.size ? "You’ve covered everything. Practice keeps it fresh." : "#{topics.size - ready} to go. Nova has them scheduled before the exam." %></p>
+    </div>
+    <% if topics.any? %>
+      <ol class="exam-topics">
+        <% topics.each do |session| %>
+          <li class="<%= 'is-done' if session.completed? %>"><span class="tick" aria-hidden="true"><%= ui_icon "check", size: 11 %></span><span><%= truncate(lesson_title(session), length: 90, separator: " ") %></span><small><%= session.completed? ? "Learned" : relative_day(session.scheduled_on, today: today) %></small></li>
+        <% end %>
+      </ol>
+    <% end %>
+  </section>
+<% end %>
+<% others = overview.exams - [ exam ] %>
+<% if others.any? %>
+  <ul class="exam-list">
+    <% others.each do |other| %>
+      <li class="<%= 'is-past' if other.date < today %>"><%= ui_icon "exam", size: 16 %><b><%= other.title %></b><span><%= other.date < today ? "Done" : "In #{pluralize((other.date - today).to_i, 'day')}" %></span><small><%= other.date.strftime("%b %-d") %></small></li>
+    <% end %>
+  </ul>
+<% end %>
+<%= render "learning_paths/exams", overview: overview %>
+<% end %>

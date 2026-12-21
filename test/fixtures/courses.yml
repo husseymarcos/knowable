@@ -1,0 +1,9 @@
+physics:
+  user: ada
+  name: Physics
+  description: Mechanics
+
+compilers:
+  user: grace
+  name: Compilers
+  description: Language implementation

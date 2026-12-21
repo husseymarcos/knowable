@@ -1,0 +1,18 @@
+<%# locals: (prefix:) %>
+<dialog class="folder-notice" data-course-file-picker-target="notice" aria-labelledby="<%= prefix %>-notice-title" aria-describedby="<%= prefix %>-notice-description">
+  <div class="folder-notice-heading">
+    <span class="folder-notice-icon"><%= ui_icon("folder", size: 24) %></span>
+    <button type="button" class="folder-notice-close" data-action="course-file-picker#closeNotice" aria-label="Close file notice" autofocus><%= ui_icon("close", size: 16) %></button>
+  </div>
+  <h2 class="folder-notice-title" id="<%= prefix %>-notice-title" data-course-file-picker-target="noticeTitle"></h2>
+  <p id="<%= prefix %>-notice-description" data-course-file-picker-target="noticeDescription"></p>
+  <%= render "materials/folder_capacity", target: "noticeCapacity" %>
+  <dl class="folder-notice-counts" data-course-file-picker-target="noticeCounts" hidden>
+    <div><dt>Files in this folder</dt><dd data-course-file-picker-target="noticeSelected"></dd></div>
+    <div><dt>Available in your course</dt><dd data-course-file-picker-target="noticeAvailable"></dd></div>
+  </dl>
+  <div class="folder-notice-actions">
+    <button type="button" class="button secondary" data-action="course-file-picker#closeNotice">Go back</button>
+    <button type="button" class="button" data-action="course-file-picker#chooseIndividualFiles">Choose files</button>
+  </div>
+</dialog>

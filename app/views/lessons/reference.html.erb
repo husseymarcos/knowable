@@ -1,0 +1,13 @@
+<% content_for(:lang, @lesson.reading_language) %>
+<% document = @lesson.reference_document %>
+<% content_for(:title, "#{document.title} — Knowable") %>
+<section class="container page lesson-page lesson-studio reference-studio">
+  <nav class="lesson-toolbar">
+    <%= link_to study_text(:lesson), @lesson %>
+    <div class="reference-actions">
+      <%= link_to study_text(:download_reference), reference_lesson_path(@lesson, download: "1"), data: { turbo: false } %>
+      <button type="button" data-controller="print" data-action="print#print"><%= study_text(:print_pdf) %></button>
+    </div>
+  </nav>
+  <%= render "reference_document", lesson: @lesson, document: document %>
+</section>

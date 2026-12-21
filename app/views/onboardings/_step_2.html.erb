@@ -1,0 +1,13 @@
+<%# locals: (onboarding:) %>
+<% course = onboarding.course %>
+<% materials_added = onboarding.materials.any? %>
+<section class="onboarding-step">
+  <h2>Start with one file.</h2>
+  <p>Bring the notes or slides you want to understand first. We’ll use them to prepare lessons for <strong><%= course.name %></strong>.</p>
+
+  <%= render "onboardings/upload", course: course, compact: materials_added %>
+
+  <div id="onboarding_upload_extras"><%= render "onboardings/upload_extras", onboarding: onboarding %></div>
+
+  <%= render "onboardings/coursework", onboarding: onboarding %>
+</section>

@@ -1,0 +1,5 @@
+<%# locals: (block:) %>
+<aside class="summary-block summary-callout <%= block.css_class %>">
+  <h3><%= summary_inline(block.callout_title) %></h3>
+  <% block.body.each do |paragraph| %><p><%= summary_inline(paragraph) %></p><% end %>
+</aside>

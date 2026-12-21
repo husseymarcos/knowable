@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <% @urls.each do |url| %>
+    <url><loc><%= url %></loc><% if (date = PublicSeo.last_modified(url)) %><lastmod><%= date.iso8601 %></lastmod><% end %></url>
+  <% end %>
+</urlset>

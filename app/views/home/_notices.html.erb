@@ -1,0 +1,15 @@
+<%# locals: (day:) %>
+<% day.preparing_courses.each do |course| %>
+  <p class="desk-notice" role="status">Nova is preparing lessons for <%= link_to course.name, course_path(course) %>. They’ll appear here when they’re ready.</p>
+<% end %>
+<% if day.conflicts.any? %>
+  <p class="desk-notice" role="status"><%= pluralize(day.conflicts.size, "topic") %> cannot fit your study availability or exam dates. <%= link_to "Adjust your study time", settings_path %>.</p>
+<% end %>
+<% if day.materials_needing_attention.any? %>
+  <section class="desk-notice desk-attention" aria-labelledby="attention-title">
+    <h2 id="attention-title">Needs attention</h2>
+    <% day.materials_needing_attention.each do |material| %>
+      <div><p><b><%= material.display_name %></b><small><%= material.course.name %> · Coursework <%= material.error? ? "failed" : "is taking longer than expected" %></small></p><%= button_to "Retry", material_retry_path(material), class: "btn secondary" %></div>
+    <% end %>
+  </section>
+<% end %>

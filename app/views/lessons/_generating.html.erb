@@ -1,0 +1,15 @@
+<%# locals: (lesson:) %>
+<section class="lesson-generation" id="lesson-generating-<%= lesson.id %>" aria-labelledby="lesson-generating-title">
+  <div class="lesson-generation-card">
+    <%= nova_image_tag "reading", size: 112, class: "lesson-generation-nova" %>
+    <p class="lesson-generation-course"><span aria-hidden="true"><%= lesson.course.emoji %></span><%= lesson.course.name %></p>
+    <h1 id="lesson-generating-title"><%= lesson.title %></h1>
+    <p class="lesson-generation-status" role="status"><%= study_text(:lesson_generating_status, record: lesson) %></p>
+    <div class="lesson-generation-bar" role="progressbar" aria-label="<%= study_text(:lesson_generating_progress, record: lesson) %>"><i></i></div>
+    <ol class="lesson-generation-steps">
+      <% 4.times do |index| %><li><%= study_text(:"lesson_generating_step_#{index + 1}", record: lesson) %></li><% end %>
+    </ol>
+    <%= link_to study_text(:lesson_generating_leave, record: lesson), home_path, class: "btn secondary" %>
+    <p class="lesson-generation-note"><%= study_text(:lesson_generating_note, record: lesson) %></p>
+  </div>
+</section>

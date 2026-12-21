@@ -1,0 +1,30 @@
+<%# locals: (onboarding:) %>
+<% course = onboarding.course %>
+<% materials = onboarding.materials %>
+<section class="onboarding-step onboarding-ready">
+  <h2>You’re ready to study.</h2>
+  <p>A few focused minutes, on the days that work for you.</p>
+  <details class="onboarding-course-review">
+    <summary><span class="onboarding-course-emoji" aria-hidden="true"><%= course.emoji %></span><span><strong><%= course.name %></strong><small><%= pluralize(materials.size, "source file") %> · <%= course.remote? ? "Remote" : "In person" %></small></span><span class="onboarding-review-label">Review details <%= ui_icon("chevron", size: 12) %></span></summary>
+    <dl>
+      <div><dt>Course</dt><dd><%= course.name %></dd></div>
+      <div><dt>Class format</dt><dd><%= course.remote? ? "Remote" : "In person" %></dd></div>
+      <% if course.meeting_link %><div><dt>Meeting</dt><dd><%= link_to "Join meeting ↗", course.meeting_link, target: "_blank", rel: "noopener noreferrer" %></dd></div><% end %>
+      <div><dt>Sources</dt><dd><%= pluralize(materials.size, "file") %></dd></div>
+      <div><dt>Class days</dt><dd><%= course.class_days.empty? ? "Add later" : course.class_days.map { |day| Date::ABBR_DAYNAMES[day] }.join(", ") %></dd></div>
+      <% if course.class_time.present? %><div><dt>Class time</dt><dd><%= course.class_time %> · Your study timezone</dd></div><% end %>
+    </dl>
+    <%= link_to "Edit course details", onboarding_path(step: 1), class: "text-link" %>
+  </details>
+  <%= form_with model: Current.user, url: onboarding_completion_path, method: :post do |form| %>
+    <div class="onboarding-availability">
+      <h3>Make room for your study plan.</h3>
+      <p>Set your weekly rhythm. We’ll use it to schedule topics across your courses.</p>
+      <%= render "study_preferences/fields", form: form %>
+    </div>
+    <div class="onboarding-actions">
+      <%= link_to "Back", onboarding_path, class: "button secondary" %>
+      <%= form.submit "Start studying", class: "button" %>
+    </div>
+  <% end %>
+</section>

@@ -1,0 +1,5 @@
+<%# locals: (block:) %>
+<div class="summary-block summary-prose">
+  <% if block.title.present? %><h3><%= summary_inline(block.title) %></h3><% end %>
+  <% block.body.each do |paragraph| %><p><%= summary_inline(paragraph) %></p><% end %>
+</div>

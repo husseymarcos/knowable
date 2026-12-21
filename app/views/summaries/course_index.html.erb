@@ -1,0 +1,15 @@
+<% content_for(:title) { "Saved documents — #{@course.name}" } %>
+<section class="container page course-page">
+  <%= course_back_link(@course) %>
+
+  <div class="study-hub">
+    <div class="library-header library-header-with-action">
+      <h1>Saved documents</h1>
+    </div>
+    <div class="summary-grid">
+      <% @summaries.each do |summary| %>
+        <%= render "summary", summary: summary, course: @course %>
+      <% end %>
+    </div>
+  </div>
+</section>

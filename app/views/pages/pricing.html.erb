@@ -1,0 +1,134 @@
+<% content_for(:title) { "Knowable pricing: Free, or Pro at $#{Plan::PRO_MONTHLY_PRICE} a month" } %>
+<% content_for(:description) { "Knowable is free for one course. Pro is $#{Plan::PRO_MONTHLY_PRICE} USD a month for unlimited courses. Both include the daily study plan, short lessons, practice and Nova." } %>
+<% content_for(:head) do %>
+  <%= seo_json_ld_tag(PublicSeo.site_json_ld) %>
+<% end %>
+<%
+  current_plan = Current.user.plan if authenticated?
+  annual_available = annual_billing_available?
+  annual_monthly = Plan::PRO_ANNUAL_PRICE / 12
+  annual_savings_percent = (100 - (Plan::PRO_ANNUAL_PRICE * 100.0 / (Plan::PRO_MONTHLY_PRICE * 12))).round
+
+  faqs = [
+    [ "Can I start for free?", "Yes. Create an account without a credit card. Free includes #{pluralize(Plan::FREE_COURSE_LIMIT, "course")} and up to #{Plan::FREE_MATERIAL_LIMIT} uploaded files, plus your daily study plan, lessons, practice and Nova." ],
+    [ "What changes with Pro?", "You get unlimited courses and up to #{Plan::PRO_MATERIAL_LIMIT} uploaded files per course. Both plans include the same lesson and practice tools." ]
+  ]
+  if annual_available
+    faqs << [ "Is annual billing available?", "Yes. Pro is $#{Plan::PRO_ANNUAL_PRICE} USD a year ($#{annual_monthly} USD a month), or $#{Plan::PRO_MONTHLY_PRICE} USD billed monthly. Choose either once you have an account. Review the price and billing details at checkout before confirming." ]
+  end
+  faqs << [ "What can I upload?", "PDF, DOCX, PPTX, Markdown and text files, each up to #{number_to_human_size(Material::Intake::MAX_SIZE)}. You can also start with a topic alone." ]
+  faqs << [ "Can I take my lessons offline?", "Both plans include lesson downloads. You can also print or download your saved documents as PDFs. Interactive practice stays in the online version." ]
+%>
+<div class="lp lp-page lp-pricing" data-controller="landing">
+  <a class="lp-skip" href="#top">Skip to content</a>
+  <%= render "pages/landing_header", home: false %>
+
+  <main id="top">
+    <section class="lp-hero lp-pricing-hero" aria-labelledby="pricing-title">
+      <% if current_plan %>
+        <p class="lp-chip"><b><%= current_plan.name %></b><%= current_plan.pro? ? "You’re on Pro with room for every course" : "You’re on Free — upgrade anytime for unlimited courses" %></p>
+      <% else %>
+        <p class="lp-chip"><b>1 course free</b>No credit card needed</p>
+      <% end %>
+      <h1 id="pricing-title">Plans for every course you take</h1>
+      <p class="lp-lead">Start with one course for free. Go Pro for your full course load — both include your daily study plan, short lessons, practice and Nova.</p>
+      <% if annual_available && !current_plan&.pro? %>
+        <div class="lp-pricing-toggle" hidden>
+          <div class="lp-segment" role="group" aria-label="Billing period">
+            <button type="button" aria-pressed="true" data-lp-billing="monthly">Monthly</button>
+            <button type="button" aria-pressed="false" data-lp-billing="annual">Annual <span class="lp-lime">Save <%= annual_savings_percent %>%</span></button>
+          </div>
+        </div>
+      <% end %>
+
+      <div class="lp-grid lp-grid--2 lp-plans lp-pricing-plans" aria-label="Knowable plans">
+        <% %i[free pro].each do |tier| %>
+          <% pro = tier == :pro %>
+          <% selected = current_plan && current_plan.tier == tier %>
+          <article class="lp-card lp-plan<%= " is-featured" if pro %>" data-plan-tier="<%= tier %>" aria-labelledby="<%= tier %>-title">
+            <div class="lp-plan-head">
+              <h2 id="<%= tier %>-title"><%= pro ? "Pro" : "Free" %></h2>
+              <% if selected %>
+                <span class="<%= pro ? "lp-lime" : "lp-badge" %>">Your current plan</span>
+              <% elsif pro %>
+                <span class="lp-lime">For your full semester</span>
+              <% end %>
+            </div>
+            <div class="lp-price">
+              <% if pro %>
+                <strong data-lp-price data-monthly="$<%= Plan::PRO_MONTHLY_PRICE %>" data-annual="$<%= annual_monthly %>">$<%= Plan::PRO_MONTHLY_PRICE %></strong>
+                <span data-lp-period data-monthly="USD / month" data-annual="USD / month, billed yearly">USD / month</span>
+              <% else %>
+                <strong>$0</strong>
+                <span>forever</span>
+              <% end %>
+            </div>
+            <p class="lp-plan-summary"><%= plan_summary_line(tier: tier) %></p>
+            <ul class="checks"><% plan_inclusions(tier: tier).each do |inclusion| %><li><%= inclusion %></li><% end %></ul>
+            <div class="lp-plan-actions">
+              <% if !authenticated? %>
+                <%= link_to pro ? "Get started with Pro" : "Start learning for free", signup_path, class: "btn #{pro ? 'primary' : 'secondary'} lp-btn-lg" %>
+                <% if pro %>
+                  <small data-lp-note data-monthly="Create your account, then upgrade to Pro." data-annual="Billed $<%= Plan::PRO_ANNUAL_PRICE %> yearly. Create your account, then upgrade.">Create your account, then upgrade to Pro.</small>
+                <% else %>
+                  <small>No credit card needed.</small>
+                <% end %>
+              <% elsif selected && pro %>
+                <%= button_to "Manage billing", billing_portal_path, class: "btn primary lp-btn-lg", form: { data: { turbo: false } } %>
+                <small>View your billing details or change your plan.</small>
+              <% elsif pro %>
+                <%= button_to "Upgrade monthly", billing_checkout_path(interval: "month"), class: "btn primary lp-btn-lg", form: { data: { turbo: false, lp_billing_action: "monthly" } } %>
+                <% if annual_available %>
+                  <%= button_to "Upgrade annually", billing_checkout_path(interval: "year"), class: "btn primary lp-btn-lg", form: { data: { turbo: false, lp_billing_action: "annual" } } %>
+                <% end %>
+                <small data-lp-note data-monthly="Billed $<%= Plan::PRO_MONTHLY_PRICE %> monthly. Review details at checkout." data-annual="Billed $<%= Plan::PRO_ANNUAL_PRICE %> yearly. Review details at checkout.">Review the price and billing details at checkout.</small>
+              <% else %>
+                <%= link_to "Back to studying", home_path, class: "btn secondary lp-btn-lg" %>
+                <small><%= selected ? "Your free plan. Yours to keep." : "Your Pro plan includes everything here." %></small>
+              <% end %>
+            </div>
+          </article>
+        <% end %>
+      </div>
+
+      <p class="lp-pricing-note"><span class="lp-done" aria-hidden="true"><%= ui_icon "check", size: 11 %></span>Clear lessons, practice and Nova are included in both plans.</p>
+    </section>
+
+    <section class="lp-section" aria-labelledby="included-title">
+      <div class="lp-head">
+        <h2 id="included-title">Included in every plan</h2>
+        <p>More than a pile of notes. A clearer next step, every day.</p>
+      </div>
+      <div class="lp-grid lp-grid--3">
+        <article class="lp-card lp-benefit">
+          <span class="lp-benefit-icon" aria-hidden="true"><%= ui_icon "calendar", size: 20 %></span>
+          <h3>A plan that fits your week</h3>
+          <p>Turn your coursework into short lessons and a daily study path you can make time for.</p>
+        </article>
+        <article class="lp-card lp-benefit">
+          <span class="lp-benefit-icon" aria-hidden="true"><%= ui_icon "sparkles", size: 20 %></span>
+          <h3>A little help from Nova</h3>
+          <p>Ask a question, explore another explanation and practice until the idea clicks.</p>
+        </article>
+        <article class="lp-card lp-benefit">
+          <span class="lp-benefit-icon" aria-hidden="true"><%= ui_icon "file", size: 20 %></span>
+          <h3>Your materials, made clearer</h3>
+          <p>Bring your notes, slides and PDFs. Learn online or download lessons to take with you.</p>
+        </article>
+      </div>
+    </section>
+
+    <%= render "pages/faqs", title: "Questions", note: safe_join([ "Before you pick a plan. Still curious? ", mail_to("hello@updates.knowablestudy.com", "Email support") ]), faqs: faqs %>
+
+    <% unless authenticated? %>
+      <section class="lp-closing" aria-labelledby="close-h">
+        <%= image_tag "nova-sprite.webp", alt: "", width: 72, height: 72, loading: "lazy" %>
+        <h2 id="close-h">Bring one course and start today</h2>
+        <p>One course is free. No credit card needed.</p>
+        <%= link_to "Start my study plan", signup_path, class: "btn secondary lp-btn-lg" %>
+      </section>
+    <% end %>
+  </main>
+
+  <%= render "pages/landing_footer", home: false %>
+</div>

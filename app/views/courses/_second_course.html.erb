@@ -1,0 +1,54 @@
+<% first_course = Current.user.courses.order(:created_at, :id).first %>
+<% annual = annual_billing_available? %>
+<section class="second-course" aria-labelledby="second-course-title" data-controller="billing-interval">
+  <header class="second-course-head">
+    <p class="study-eyebrow">Free includes one course</p>
+    <h1 id="second-course-title">Add a second course with Pro</h1>
+    <p><strong><%= first_course.emoji %> <%= first_course.name %></strong> is your course on Free. Pro makes room for the rest of your semester.</p>
+    <% if annual %>
+      <div class="second-course-interval" role="group" aria-label="Billing">
+        <button type="button" data-billing-interval-target="option" data-interval="month" data-action="billing-interval#choose" aria-pressed="true">Monthly</button>
+        <button type="button" data-billing-interval-target="option" data-interval="year" data-action="billing-interval#choose" aria-pressed="false">Yearly <em>Save <%= ((1 - Plan::PRO_ANNUAL_PRICE.to_f / (Plan::PRO_MONTHLY_PRICE * 12)) * 100).round %>%</em></button>
+      </div>
+    <% end %>
+  </header>
+  <div class="second-course-plans">
+    <article class="second-course-plan" aria-labelledby="second-course-free">
+      <div class="second-course-plan-top"><h2 id="second-course-free">Free</h2><span class="second-course-badge">Your plan</span></div>
+      <p class="second-course-price">$0 <span>forever</span></p>
+      <ul class="second-course-limits">
+        <li><span>1 course</span> <small><%= first_course.name %></small></li>
+        <li>Up to <%= pluralize(Plan::FREE_MATERIAL_LIMIT, "file") %></li>
+        <li><%= Plan::FREE_SUMMARY_LIMIT %> saved documents per course</li>
+        <li>Daily plan, lessons, practice and Nova</li>
+      </ul>
+      <%= link_to "Keep studying #{first_course.name}", course_path(first_course), class: "btn secondary second-course-stay" %>
+    </article>
+    <article class="second-course-plan is-pro" aria-labelledby="second-course-pro">
+      <div class="second-course-plan-top"><h2 id="second-course-pro">Pro</h2><span class="second-course-badge is-lime">For your full semester</span></div>
+      <div data-billing-interval-target="panel" data-interval="month">
+        <p class="second-course-price">$<%= Plan::PRO_MONTHLY_PRICE %> <span>USD / month</span></p>
+      </div>
+      <% if annual %>
+        <div data-billing-interval-target="panel" data-interval="year" hidden>
+          <p class="second-course-price">$<%= Plan::PRO_ANNUAL_PRICE / 12 %> <span>USD / month, $<%= Plan::PRO_ANNUAL_PRICE %> billed yearly</span></p>
+        </div>
+      <% end %>
+      <ul class="second-course-limits">
+        <li><b>Unlimited courses</b></li>
+        <li>Up to <%= Plan::PRO_MATERIAL_LIMIT %> files per course</li>
+        <li>Unlimited saved documents</li>
+        <li>One daily plan across every course</li>
+      </ul>
+      <div data-billing-interval-target="panel" data-interval="month">
+        <%= button_to "Upgrade to Pro", billing_checkout_path(interval: "month"), class: "btn primary", form: { data: { turbo: false } } %>
+      </div>
+      <% if annual %>
+        <div data-billing-interval-target="panel" data-interval="year" hidden>
+          <%= button_to "Upgrade to Pro yearly", billing_checkout_path(interval: "year"), class: "btn primary", form: { data: { turbo: false } } %>
+        </div>
+      <% end %>
+      <small>Cancel anytime. You review the price at checkout.</small>
+    </article>
+  </div>
+</section>

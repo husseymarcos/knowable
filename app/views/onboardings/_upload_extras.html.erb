@@ -1,0 +1,5 @@
+<%# locals: (onboarding:) %>
+<% if onboarding.materials.empty? %>
+  <p class="onboarding-upload-note"><%= ui_icon("courses", size: 16) %>One file is enough to get started. You can add more from your course.</p>
+  <%= render "materials/upload_guidance" %>
+<% end %>

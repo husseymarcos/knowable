@@ -1,0 +1,31 @@
+<%# locals: (calendar:) %>
+<% first_course = calendar.courses.first %>
+<dialog class="calendar-add" data-calendar-target="dialog" data-action="click->calendar#closeOnBackdrop" aria-labelledby="calendar-add-title">
+  <header class="calendar-add-head">
+    <div><h2 id="calendar-add-title">Add event</h2><p data-calendar-target="dateLabel"><%= calendar.selected_date.strftime("%A, %B %-d") %></p></div>
+    <button type="button" class="calendar-add-close" data-action="calendar#close" aria-label="Close"><%= ui_icon "close", size: 16 %></button>
+  </header>
+  <div class="calendar-add-types" role="group" aria-label="Event type">
+    <button type="button" class="is-selected" data-calendar-target="type" data-calendar-kind="exam" data-action="calendar#chooseType" aria-pressed="true"><%= ui_icon "exam", size: 15 %>Exam</button>
+    <button type="button" data-calendar-target="type" data-calendar-kind="class" data-action="calendar#chooseType" aria-pressed="false"><%= ui_icon "school", size: 15 %>Class</button>
+  </div>
+  <div class="calendar-add-panel" data-calendar-target="panel" data-calendar-kind="exam">
+    <%= form_with scope: :exam, url: course_exams_path(first_course), method: :post, class: "calendar-add-form", data: { calendar_url_template: course_exams_path(":course_id"), turbo_frame: "_top" } do |form| %>
+      <%= hidden_field_tag :return_to, "calendar", id: nil %>
+      <%= render "calendar/course_picker", courses: calendar.courses, id: "calendar-exam-course" %>
+      <div class="calendar-field"><%= form.label :title, "Exam name" %><%= form.text_field :title, required: true, maxlength: 100, placeholder: "Midterm", aria: { describedby: "calendar-exam-help" } %></div>
+      <div class="calendar-field"><%= form.label :date, "Date" %><%= form.date_field :date, value: calendar.selected_date, required: true, data: { calendar_target: "date" } %></div>
+      <p id="calendar-exam-help" class="calendar-add-note">Nova moves your lessons to fit. Add scope later on the course page.</p>
+      <%= form.submit "Add exam", class: "btn primary calendar-add-submit" %>
+    <% end %>
+  </div>
+  <div class="calendar-add-panel" data-calendar-target="panel" data-calendar-kind="class" hidden>
+    <%= form_with url: calendar_class_days_path, method: :post, class: "calendar-add-form", data: { turbo_frame: "_top" } do %>
+      <%= render "calendar/course_picker", courses: calendar.courses, id: "calendar-class-course", input_name: "course_id" %>
+      <div class="calendar-field"><%= label_tag :date, "Date", for: "calendar-class-date" %><%= date_field_tag :date, calendar.selected_date, id: "calendar-class-date", required: true, data: { calendar_target: "date", action: "change->calendar#updateClassDay" } %></div>
+      <div class="calendar-field"><%= label_tag :class_time, "Class time" %><%= text_field_tag :class_time, nil, required: true, placeholder: "10:00", inputmode: "numeric", maxlength: 5, pattern: "(?:[01][0-9]|2[0-3]):[0-5][0-9]", title: "Enter a time in 24-hour format, such as 09:30", aria: { describedby: "calendar-class-help" } %></div>
+      <p id="calendar-class-help" class="calendar-add-note">Repeats every <b data-calendar-target="classDay"><%= Date::DAYNAMES[calendar.selected_date.wday] %></b>. A course shares one class time.</p>
+      <%= submit_tag "Add class", class: "btn primary calendar-add-submit" %>
+    <% end %>
+  </div>
+</dialog>

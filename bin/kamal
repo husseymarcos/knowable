@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")/.."
+ruby_version=$(sed 's/^ruby-//' .ruby-version)
+
+if command -v mise >/dev/null 2>&1; then
+  exec mise exec "ruby@$ruby_version" -- bundle exec kamal "$@"
+fi
+
+if [ "$(ruby -e 'print RUBY_VERSION')" != "$ruby_version" ]; then
+  printf 'Activate Ruby %s before running bin/kamal.\n' "$ruby_version" >&2
+  exit 1
+fi
+
+exec bundle exec kamal "$@"

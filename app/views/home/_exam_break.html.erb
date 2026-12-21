@@ -1,0 +1,62 @@
+<%# locals: (period:) %>
+<% outcomes = { "good" => "check_in_good", "okay" => "check_in_okay", "rough" => "check_in_rough" } %>
+<div class="desk-tiles break-stats">
+  <section class="desk-tile break-stat" aria-label="<%= t("study.exam_period.break_exams_taken") %>">
+    <small><%= t("study.exam_period.break_exams_taken") %></small>
+    <strong><%= period.exams_taken %></strong>
+  </section>
+  <section class="desk-tile break-stat" aria-label="<%= t("study.exam_period.break_hours_studied") %>">
+    <small><%= t("study.exam_period.break_hours_studied") %></small>
+    <strong><%= hours_label(period.studied_minutes) %></strong>
+  </section>
+  <section class="desk-tile break-stat" aria-label="<%= t("study.exam_period.break_topics_covered") %>">
+    <small><%= t("study.exam_period.break_topics_covered") %></small>
+    <strong><%= period.topics_covered %></strong>
+  </section>
+</div>
+
+<section class="break-results" aria-labelledby="break-results-title">
+  <h2 id="break-results-title"><%= t("study.exam_period.break_results_title") %></h2>
+  <% exams = period.wrap_up_exams %>
+  <% if exams.any? %>
+    <ul class="break-results-list">
+      <% exams.each do |exam| %>
+        <li class="break-result">
+          <span class="break-result-emoji" aria-hidden="true"><%= exam.course.emoji %></span>
+          <span class="break-result-copy">
+            <b><%= exam.course.name %></b>
+            <small>
+              <time datetime="<%= exam.date.iso8601 %>"><%= exam.date.strftime("%b %-d") %></time>
+              <% retake_date = exam.retake_date %>
+              <% if retake_date %>
+                · <%= t("study.exam_period.break_retake", date: retake_date.strftime("%b %-d")) %>
+              <% end %>
+            </small>
+          </span>
+          <span class="break-result-outcome">
+            <% outcome = exam.wrap_up_outcome %>
+            <% if outcome %>
+              <%= ui_icon "mood-#{outcome}", size: 16 %>
+              <small><%= t("study.exam_period.#{outcomes.fetch(outcome)}") %></small>
+            <% else %>
+              <small class="break-result-quiet"><%= t("study.exam_period.break_no_answer") %></small>
+            <% end %>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="break-results-empty"><%= t("study.exam_period.break_results_empty") %></p>
+  <% end %>
+</section>
+
+<% if period.new_semester_prompt? %>
+  <section class="break-new-semester" aria-labelledby="break-new-semester-title">
+    <%= nova_image_tag "planner", size: 64, loading: "lazy" %>
+    <div>
+      <h2 id="break-new-semester-title"><%= t("study.exam_period.break_new_semester_title") %></h2>
+      <p><%= t("study.exam_period.break_new_semester_body", hours: period.daily_minutes / 60) %></p>
+    </div>
+    <%= link_to t("study.exam_period.break_set_up_courses"), courses_path, class: "btn primary" %>
+  </section>
+<% end %>

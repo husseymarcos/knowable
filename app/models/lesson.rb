@@ -1,0 +1,186 @@
+class Lesson < ApplicationRecord
+  include Generatable
+  self.generation_queue = :background
+  include Localizable
+  belongs_to :study_session
+  belongs_to :current_revision, class_name: "LessonRevision", optional: true
+  before_destroy :clear_current_revision, prepend: true
+  after_update :reindex_current_revision_for_search, if: -> { saved_change_to_title? && current_revision_id.present? }
+  after_update_commit :broadcast_generation_update, if: -> { saved_change_to_status? && ready? }
+  has_many :exercise_reveals, dependent: :destroy
+  has_many :attempts, dependent: :destroy
+  has_many :nova_messages, dependent: :destroy
+  has_many :lesson_revisions, dependent: :destroy
+  enum :status, { pending: "pending", generating: "generating", ready: "ready", error: "error" }, validate: true
+  delegate :course, to: :study_session
+  validates :study_session_id, uniqueness: true
+
+  def shared? = shared_at.present?
+  def share! = update!(share_token: share_token.presence || SecureRandom.base58(32), shared_at: Time.current)
+  def unshare! = update!(shared_at: nil)
+
+  def generate!
+    return if ready?
+
+    run!(:generating) do
+      started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      queue_wait_ms = created_at ? ((Time.current - created_at) * 1000.0).round(1) : nil
+
+      session = StudySession.eager_load(learning_path: { course: :user }).find(study_session_id)
+      association(:study_session).target = session
+      path = session.learning_path
+      notes = path.source_notes
+      course_language = path.course.language
+      assessments = path.course.assessment_context(session)
+      records = learning_context(path.course)
+      context_done_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+      usage = {}
+      result = ActiveSupport::Notifications.subscribed(
+        ->(_name, _start, _finish, _id, payload) { usage[:input_tokens] = payload[:input_tokens]; usage[:output_tokens] = payload[:output_tokens] },
+        "chat.ai_client"
+      ) do
+        Ai::Teaching.lesson(
+          language: course_language,
+          topic: title,
+          notes: notes,
+          assessments: assessments,
+          records: records
+        )
+      end
+      llm_done_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+      timings = publish_lesson!(result, session, path, notes, course_language)
+      finished_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+      log_generation_timings(
+        queue_wait_ms: queue_wait_ms,
+        context_ms: elapsed_ms(started_at, context_done_at),
+        llm_ms: elapsed_ms(context_done_at, llm_done_at),
+        validate_ms: timings[:validate_ms],
+        publish_ms: timings[:publish_ms],
+        total_ms: elapsed_ms(started_at, finished_at),
+        html_bytes: timings[:html_bytes],
+        ref_bytes: timings[:ref_bytes],
+        input_tokens: usage[:input_tokens],
+        output_tokens: usage[:output_tokens]
+      )
+    end
+  end
+
+  def citation_references
+    @citation_references ||= SourceCitations.lookup(course, Array(source_references))
+  end
+
+  def revise_section!(base_revision:, section_index:, html:, reason:)
+    with_lock do
+      raise "This lesson changed while Nova was working. Ask again on the current version." if current_revision_id != base_revision.id
+
+      revised = document.revise_section(section_index, html)
+      record_revision!(html: revised.html, exercises: current_revision.exercises, reason: reason.first(200), previous_revision: current_revision)
+    end
+  end
+
+  def undo!
+    with_lock do
+      previous = current_revision.previous_revision
+      if previous
+        update!(current_revision: previous)
+        LessonSearch.index(previous)
+      end
+    end
+  end
+
+  def document
+    html = current_revision.html
+    if @document.nil? || @document_html != html
+      @document = HtmlDocument.read_persisted(html)
+      @document_html = html.dup.freeze
+    end
+    @document
+  end
+
+  def reference_document
+    html = reference_html
+    if @reference_document.nil? || @reference_document_html != html
+      @reference_document = HtmlDocument.read_persisted(html)
+      @reference_document_html = html.dup.freeze
+    end
+    @reference_document
+  end
+
+  private
+    # The student may have left the waiting card; both the card and the workspace notice update live.
+    def broadcast_generation_update
+      stream = [ course.user, :lesson_updates ]
+      Turbo::StreamsChannel.broadcast_replace_to(stream, target: "lesson-generating-#{id}", partial: "lessons/generation_ready", locals: { lesson: self })
+      Turbo::StreamsChannel.broadcast_replace_to(stream, target: "lesson-ready", partial: "lessons/ready_notice", locals: { lesson: self })
+    end
+
+    def generation_failed!
+      Turbo::StreamsChannel.broadcast_replace_to([ course.user, :lesson_updates ], target: "lesson-generating-#{id}", partial: "lessons/generation_failed", locals: { lesson: self })
+    end
+
+    def publish_lesson!(result, session, path, notes, course_language)
+      validate_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      document = HtmlDocument.new(result.fetch("html"))
+      reference = HtmlDocument.new(result.fetch("reference_html"))
+      doc_html = document.html
+      ref_html = reference.html
+      doc_search_fields = document.search_fields
+      publish_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+      publish! do
+        association(:study_session).target = session
+        revision = lesson_revisions.create!(
+          html: doc_html,
+          exercises: result.fetch("exercises"),
+          reason: "First lesson",
+          search_fields: doc_search_fields
+        )
+        assign_attributes(
+          current_revision: revision,
+          source_notes: notes,
+          source_references: path.source_references,
+          reference_html: ref_html,
+          language: course_language
+        )
+      end
+
+      {
+        validate_ms: elapsed_ms(validate_started_at, publish_started_at),
+        publish_ms: elapsed_ms(publish_started_at, Process.clock_gettime(Process::CLOCK_MONOTONIC)),
+        html_bytes: doc_html.bytesize,
+        ref_bytes: ref_html.bytesize
+      }
+    end
+
+    def elapsed_ms(from, to)
+      ((to - from) * 1000.0).round(2)
+    end
+
+    def log_generation_timings(**fields)
+      metrics = fields.compact.map { |key, value| "#{key}=#{value}" }.join(" ")
+      Rails.logger.info("Lesson#generate! lesson_id=#{id} #{metrics}")
+    end
+
+    def learning_context(target_course = course)
+      records = target_course.learning_records.active.order(id: :desc).limit(30)
+        .pluck(:kind, :insight).reverse.map { |kind, insight| "#{kind}: #{insight}" }.join("\n")
+      [ records, "Teaching preferences: #{target_course.teaching_notes}" ].join("\n")
+    end
+
+    def record_revision!(**attributes)
+      revision = lesson_revisions.create!(**attributes)
+      update!(current_revision: revision)
+      revision
+    end
+
+    def clear_current_revision
+      update_column(:current_revision_id, nil)
+    end
+
+    def reindex_current_revision_for_search
+      LessonRevision.find_by(id: current_revision_id)&.then { LessonSearch.index(_1) }
+    end
+end

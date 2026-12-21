@@ -1,0 +1,1 @@
+<section class="lesson-print-answers"><h2><%= study_text(:answer_key) %></h2><% lesson.current_revision.exercises.each do |exercise| %><h3><%= exercise["question"] %></h3><p><%= exercise["answer"] %></p><% end %></section>

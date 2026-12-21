@@ -1,0 +1,12 @@
+<%# locals: (block:) %>
+<div class="summary-block summary-comparison">
+  <% if block.title.present? %><h3><%= summary_inline(block.title) %></h3><% end %>
+  <dl>
+    <% block.entries.each do |entry| %>
+      <div>
+        <dt><%= summary_inline(entry.label) %></dt>
+        <% entry.cells.each do |side| %><dd><%= summary_inline(side) %></dd><% end %>
+      </div>
+    <% end %>
+  </dl>
+</div>

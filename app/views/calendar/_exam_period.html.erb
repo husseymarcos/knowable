@@ -1,0 +1,121 @@
+<%# locals: (calendar:) %>
+<% period = calendar.exam_period %>
+<% editing = period.present? %>
+<% starts_on = period&.starts_on || calendar.today %>
+<% ends_on = period&.ends_on || calendar.exam_period_default_ends_on %>
+<% break_weeks = period ? (period.break_ends_on - period.ends_on).to_i / 7 : 1 %>
+<% daily_minutes = calendar.default_daily_minutes %>
+
+<dialog class="exam-setup" data-exam-period-target="dialog" data-action="click->exam-period#closeSetupOnBackdrop" aria-labelledby="exam-setup-title">
+  <%= form_with url: exam_period_path, method: editing ? :patch : :post, class: "exam-setup-form", data: { exam_period_target: "form", turbo_frame: "_top" } do %>
+    <header class="exam-setup-head">
+      <div class="exam-setup-progress" data-exam-period-target="progress" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
+      <p class="exam-setup-step" data-exam-period-target="stepLabel"><%= t("study.exam_period.step", step: 1) %></p>
+    </header>
+
+    <section class="exam-setup-panel" data-exam-period-target="panel" data-step="1">
+      <h2 id="exam-setup-title"><%= t("study.exam_period.dates_title") %></h2>
+      <p class="exam-setup-lede"><%= t("study.exam_period.dates_lede") %></p>
+      <div class="exam-setup-dates">
+        <label class="exam-setup-field">
+          <span><%= t("study.exam_period.starts_on") %></span>
+          <%= date_field_tag "exam_period[starts_on]", starts_on, id: "exam-period-starts",
+                required: true, data: { exam_period_target: "starts", action: "change->exam-period#datesChanged" } %>
+        </label>
+        <label class="exam-setup-field">
+          <span><%= t("study.exam_period.ends_on") %></span>
+          <%= date_field_tag "exam_period[ends_on]", ends_on, id: "exam-period-ends",
+                required: true, data: { exam_period_target: "ends", action: "change->exam-period#markEndsTouched" } %>
+          <small><%= t("study.exam_period.ends_hint") %></small>
+        </label>
+        <label class="exam-setup-field">
+          <span><%= t("study.exam_period.break") %></span>
+          <%= select_tag "exam_period[break_weeks]",
+                options_for_select([
+                  [ t("study.exam_period.break_one_week"), 1 ],
+                  [ t("study.exam_period.break_two_weeks"), 2 ],
+                  [ t("study.exam_period.break_none"), 0 ]
+                ], break_weeks), id: "exam-period-break" %>
+        </label>
+      </div>
+    </section>
+
+    <section class="exam-setup-panel" data-exam-period-target="panel" data-step="2" hidden>
+      <h2><%= t("study.exam_period.finals_title") %></h2>
+      <p class="exam-setup-lede"><%= t("study.exam_period.finals_lede") %></p>
+      <div class="exam-finals">
+        <div class="exam-finals-head" aria-hidden="true">
+          <span></span><span></span>
+          <small><%= t("study.exam_period.final_date") %></small>
+          <small><%= t("study.exam_period.has_final") %></small>
+        </div>
+        <% calendar.final_check_rows.each do |row| %>
+          <% course = row[:course] %>
+          <div class="exam-final-row<%= " is-paused" if row[:paused] %><%= " is-missing" if !row[:paused] && row[:date].blank? %>"
+               data-exam-period-target="finalRow" data-course-name="<%= course.name %>">
+            <span class="exam-final-emoji" aria-hidden="true"><%= course.emoji %></span>
+            <div class="exam-final-copy">
+              <b><%= course.name %></b>
+              <small data-exam-period-target="finalStatus"
+                     data-status-from="<%= t("study.exam_period.from_exams") %>"
+                     data-status-missing="<%= t("study.exam_period.add_the_date") %>"
+                     data-status-off="<%= t("study.exam_period.paused_until_break") %>"><%= row[:paused] ? t("study.exam_period.paused_until_break") : (row[:date] ? t("study.exam_period.from_exams") : t("study.exam_period.add_the_date")) %></small>
+            </div>
+            <label class="exam-final-date">
+              <span class="sr-only"><%= t("study.exam_period.final_date_for", course: course.name) %></span>
+              <%= date_field_tag "finals[#{course.id}][date]", row[:date], id: "final-date-#{course.id}",
+                    min: starts_on.iso8601, data: { exam_period_target: "finalDate", action: "change->exam-period#finalDateChanged" } %>
+            </label>
+            <label class="settings-switch">
+              <%= hidden_field_tag "finals[#{course.id}][has_final]", "0", id: nil %>
+              <%= check_box_tag "finals[#{course.id}][has_final]", "1", !row[:paused], id: "final-switch-#{course.id}",
+                    data: { exam_period_target: "finalSwitch", action: "change->exam-period#toggleFinal" },
+                    aria: { label: t("study.exam_period.has_final_for", course: course.name) } %>
+              <span class="settings-switch-track" aria-hidden="true"><span class="settings-switch-thumb"></span></span>
+            </label>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="exam-setup-panel" data-exam-period-target="panel" data-step="3" hidden>
+      <h2><%= t("study.exam_period.hours_title") %></h2>
+      <p class="exam-setup-lede"><%= t("study.exam_period.hours_lede") %></p>
+      <% if calendar.previous_exam_period %>
+        <p class="exam-setup-note"><%= t("study.exam_period.last_time", hours: calendar.previous_exam_period.daily_minutes / 60) %></p>
+      <% end %>
+      <div class="exam-setup-hours" role="radiogroup" aria-label="<%= t("study.exam_period.daily_study_time") %>">
+        <% ExamPeriod::DAILY_MINUTES.each do |minutes| %>
+          <label class="exam-hours-option">
+            <%= radio_button_tag "exam_period[daily_minutes]", minutes, minutes == daily_minutes, id: "exam-daily-#{minutes}" %>
+            <span><%= t("study.exam_period.hours", count: minutes / 60) %></span>
+          </label>
+        <% end %>
+      </div>
+      <p class="exam-setup-note"><%= t("study.exam_period.hours_note") %></p>
+    </section>
+
+    <footer class="exam-setup-foot">
+      <button type="button" class="btn secondary" data-exam-period-target="back" data-action="exam-period#back"><%= t("study.exam_period.cancel") %></button>
+      <button type="button" class="btn primary" data-exam-period-target="next" data-action="exam-period#advance"><%= t("study.exam_period.next") %></button>
+    </footer>
+  <% end %>
+</dialog>
+
+<dialog class="exam-period-menu" data-exam-period-target="menu" data-action="click->exam-period#closeMenuOnBackdrop" aria-labelledby="exam-period-menu-title">
+  <header class="exam-period-menu-head">
+    <h2 id="exam-period-menu-title"><%= t("study.exam_period.name") %></h2>
+    <button type="button" class="exam-period-menu-close" data-action="exam-period#closeMenu" aria-label="<%= t("study.exam_period.close") %>"><%= ui_icon "close", size: 16 %></button>
+  </header>
+  <div class="exam-period-menu-actions">
+    <button type="button" class="exam-period-menu-item" data-action="exam-period#edit"><%= ui_icon "edit", size: 15 %><%= t("study.exam_period.edit_dates") %></button>
+    <%= button_to end_early_exam_period_path, { method: :patch }, { class: "exam-period-menu-item", form_class: "exam-period-menu-form",
+          form: { data: { turbo_frame: "_top" } } } do %>
+      <%= ui_icon "clock", size: 15 %><%= t("study.exam_period.end_early") %>
+    <% end %>
+    <%= button_to exam_period_path, { method: :delete }, { class: "exam-period-menu-item is-danger", form_class: "exam-period-menu-form",
+          form: { data: { turbo_frame: "_top" } }, data: { turbo_confirm: t("study.exam_period.turn_off_confirm") } } do %>
+      <%= ui_icon "trash", size: 15 %><%= t("study.exam_period.turn_off") %>
+    <% end %>
+  </div>
+</dialog>

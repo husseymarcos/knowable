@@ -1,0 +1,7 @@
+<%# locals: (block:) %>
+<div class="summary-block summary-checks">
+  <h3><%= summary_inline(block.callout_title) %></h3>
+  <% block.entries.each do |entry| %>
+    <details><summary><%= summary_inline(entry.label) %></summary><p><%= summary_inline(entry.detail) %></p></details>
+  <% end %>
+</div>

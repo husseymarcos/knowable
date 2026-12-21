@@ -1,0 +1,461 @@
+<% content_for :title, "Knowable Design System" %>
+<% content_for :description, "Development-only reference for Knowable Studio tokens, typography, and UI components." %>
+
+<div class="ds-page">
+  <header class="ds-header">
+    <div class="ds-header-inner">
+      <div class="ds-brand-group">
+        <%= link_to root_path, class: "ds-brand-mark" do %>
+          <%= image_tag "nova-sprite.webp", alt: "" %>
+          <span>Knowable</span>
+        <% end %>
+        <span class="ds-env-pill"><span class="ds-env-dot" aria-hidden="true"></span>Design System · Dev only</span>
+      </div>
+
+      <nav class="ds-nav" aria-label="Design system sections">
+        <a href="#ds-tokens">Tokens</a>
+        <a href="#ds-typography">Typography</a>
+        <a href="#ds-buttons">Buttons</a>
+        <a href="#ds-forms">Forms</a>
+        <a href="#ds-navigation">Navigation</a>
+        <a href="#ds-surfaces">Cards</a>
+        <a href="#ds-study">Study UI</a>
+        <a href="#ds-table">Table</a>
+        <a href="#ds-brand">Brand</a>
+      </nav>
+
+      <div class="ds-theme-switch" data-controller="theme" role="group" aria-label="Color theme">
+        <button type="button" data-theme-target="option" data-theme-value="light" data-action="theme#select">Light</button>
+        <button type="button" data-theme-target="option" data-theme-value="dark" data-action="theme#select">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="ds-main">
+    <section class="ds-intro">
+      <div>
+        <h1>Knowable Studio Design System</h1>
+        <p>Live reference for tokens in <code>base.css</code> and shared primitives across <code>shell.css</code>, <code>components/</code>, and <code>features/</code>. Every component renders side-by-side on the base canvas and inside an elevated surface.</p>
+      </div>
+    </section>
+
+    <div class="ds-column-headers" aria-hidden="true">
+      <span>Component</span>
+      <span>On canvas</span>
+      <span>On surface</span>
+    </div>
+
+    <%# 1. Buttons %>
+    <section id="ds-buttons" class="ds-row">
+      <div class="ds-label">
+        <h2>Buttons</h2>
+        <p>8C tactile beveled pills. One primary action per group; secondary and danger share the same press physics.</p>
+      </div>
+      <div class="ds-cell">
+        <div class="ds-cluster">
+          <button type="button" class="btn primary">Start studying</button>
+          <button type="button" class="btn secondary">Secondary</button>
+          <button type="button" class="btn danger">Delete</button>
+          <button type="button" class="btn primary" disabled>Disabled</button>
+        </div>
+        <div class="ds-cluster">
+          <button type="button" class="btn secondary split">
+            <span>Export</span>
+            <span class="split-end" aria-hidden="true">▾</span>
+          </button>
+          <span class="action-pill">
+            <button type="button" class="icon-button" aria-label="Search">⌕</button>
+            <button type="button" class="icon-button" aria-label="Edit">✎</button>
+            <button type="button" class="icon-button" aria-label="More">⋯</button>
+          </span>
+          <a href="#ds-buttons" class="back-link">
+            <span class="back-link-control" aria-hidden="true">←</span>
+            <span class="back-link-label">Courses</span>
+          </a>
+        </div>
+      </div>
+      <div class="ds-surface-box">
+        <div class="ds-cluster">
+          <button type="button" class="btn primary">Start studying</button>
+          <button type="button" class="btn secondary">Secondary</button>
+          <button type="button" class="btn danger">Delete</button>
+          <button type="button" class="btn primary" disabled>Disabled</button>
+        </div>
+        <div class="ds-cluster">
+          <button type="button" class="btn secondary split">
+            <span>Export</span>
+            <span class="split-end" aria-hidden="true">▾</span>
+          </button>
+          <span class="action-pill">
+            <button type="button" class="icon-button" aria-label="Search">⌕</button>
+            <button type="button" class="icon-button" aria-label="Edit">✎</button>
+            <button type="button" class="icon-button" aria-label="More">⋯</button>
+          </span>
+          <a href="#ds-buttons" class="back-link">
+            <span class="back-link-control" aria-hidden="true">←</span>
+            <span class="back-link-label">Courses</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <%# 2. Pagination %>
+    <section class="ds-row">
+      <div class="ds-label">
+        <h2>Pagination</h2>
+        <p>Compact tabular-numeral steps with the secondary tactile pill marking the active page.</p>
+      </div>
+      <% 2.times do |col| %>
+        <div class="<%= col == 0 ? 'ds-cell' : 'ds-surface-box' %>">
+          <div class="ds-pagination-stack">
+            <nav class="ds-pagination" aria-label="Pagination sample <%= col + 1 %>">
+              <button type="button" class="ds-page-item">1</button>
+              <button type="button" class="ds-page-item">2</button>
+              <button type="button" class="ds-page-item is-current" aria-current="page">3</button>
+              <button type="button" class="ds-page-item">4</button>
+              <span class="ds-page-item" aria-hidden="true">…</span>
+              <button type="button" class="ds-page-item">24</button>
+              <button type="button" class="ds-page-item">Next</button>
+            </nav>
+            <nav class="ds-pagination" aria-label="Compact pagination sample <%= col + 1 %>">
+              <button type="button" class="ds-page-item">1</button>
+              <button type="button" class="ds-page-item is-current" aria-current="page">2</button>
+              <button type="button" class="ds-page-item">Next</button>
+            </nav>
+          </div>
+        </div>
+      <% end %>
+    </section>
+
+    <%# 3. DropdownMenu %>
+    <section class="ds-row">
+      <div class="ds-label">
+        <h2>DropdownMenu</h2>
+        <p>Click to inspect the floating menu surface, hover row, hairline divider, and danger item.</p>
+      </div>
+      <% 2.times do |col| %>
+        <div class="<%= col == 0 ? 'ds-cell' : 'ds-surface-box' %>">
+          <details class="ds-menu">
+            <summary class="btn secondary">Open a menu</summary>
+            <div class="ds-menu-panel" role="menu">
+              <button type="button" class="ds-menu-item" role="menuitem"><span>Rename course</span><small>R</small></button>
+              <button type="button" class="ds-menu-item" role="menuitem"><span>Upload materials</span><small>U</small></button>
+              <button type="button" class="ds-menu-item" role="menuitem"><span>Share lesson</span></button>
+              <div class="ds-menu-sep" role="separator"></div>
+              <button type="button" class="ds-menu-item ds-menu-item--danger" role="menuitem"><span>Remove course</span></button>
+            </div>
+          </details>
+        </div>
+      <% end %>
+    </section>
+
+    <%# 4. Card & Tiles %>
+    <section id="ds-surfaces" class="ds-row">
+      <div class="ds-label">
+        <h2>Card</h2>
+        <p>One group of content with an 8C top-lit bevel. Never nest a card inside another card.</p>
+      </div>
+      <% 2.times do |col| %>
+        <div class="<%= col == 0 ? 'ds-cell' : 'ds-surface-box' %>">
+          <article class="ds-card">
+            <h3>A card</h3>
+            <p>One group of content with a border and subtle top highlight. Never inside another card.</p>
+            <div class="ds-card-actions">
+              <button type="button" class="btn secondary">Action</button>
+            </div>
+          </article>
+        </div>
+      <% end %>
+    </section>
+
+    <%# 5. Sidebar items %>
+    <section id="ds-navigation" class="ds-row">
+      <div class="ds-label">
+        <h2>Sidebar items</h2>
+        <p>Active state uses the tactile light/dark raised pill; inactive items stay quiet until hover.</p>
+      </div>
+      <% 2.times do |col| %>
+        <div class="<%= col == 0 ? 'ds-cell' : 'ds-surface-box' %>">
+          <div class="ds-search-box">
+            <span aria-hidden="true">⌕</span>
+            <input type="text" placeholder="Search courses & lessons…" aria-label="Search sample <%= col + 1 %>">
+          </div>
+          <nav class="ds-sidebar-list" aria-label="Sidebar sample <%= col + 1 %>">
+            <a href="#ds-navigation" class="ds-nav-item is-active" aria-current="page">
+              <span aria-hidden="true">☀</span>
+              <span>Today</span>
+              <span class="ds-nav-count">3</span>
+            </a>
+            <a href="#ds-navigation" class="ds-nav-item">
+              <span aria-hidden="true">◫</span>
+              <span>Courses</span>
+              <span class="ds-nav-count">4</span>
+            </a>
+            <a href="#ds-navigation" class="ds-nav-item">
+              <span aria-hidden="true">◷</span>
+              <span>Calendar</span>
+            </a>
+          </nav>
+        </div>
+      <% end %>
+    </section>
+
+    <%# 6. Forms & Inputs %>
+    <section id="ds-forms" class="ds-row">
+      <div class="ds-label">
+        <h2>Form controls</h2>
+        <p>Inputs, selects, checkboxes, range sliders, study-day toggles, and danger callouts.</p>
+      </div>
+      <% 2.times do |col| %>
+        <div class="<%= col == 0 ? 'ds-cell' : 'ds-surface-box' %>">
+          <div class="ds-form-grid">
+            <input type="text" class="ds-input" value="Linear Algebra" aria-label="Course name <%= col + 1 %>">
+            <select class="ds-select" aria-label="Study pace <%= col + 1 %>">
+              <option>Steady — 30 min / day</option>
+              <option>Intensive — 60 min / day</option>
+              <option>Light — 15 min / day</option>
+            </select>
+            <textarea class="ds-textarea" placeholder="Optional exam notes…" aria-label="Exam notes <%= col + 1 %>"></textarea>
+            <div class="ds-check-row">
+              <label><input type="checkbox" checked> Include practice</label>
+              <label><input type="radio" name="ds-radio-<%= col %>" checked> Daily</label>
+              <label><input type="radio" name="ds-radio-<%= col %>"> Exam mode</label>
+            </div>
+            <input type="range" min="1" max="10" value="6" aria-label="Range sample <%= col + 1 %>">
+            <div class="callout" role="alert">Upload at least one syllabus or slide deck to generate a study plan.</div>
+          </div>
+        </div>
+      <% end %>
+    </section>
+
+    <%# 7. Dialogs & Badges %>
+    <section class="ds-row">
+      <div class="ds-label">
+        <h2>Dialogs &amp; status</h2>
+        <p>Modal anatomy, status pills, done marks, and the lime up-next badge.</p>
+      </div>
+      <% 2.times do |col| %>
+        <div class="<%= col == 0 ? 'ds-cell' : 'ds-surface-box' %>">
+          <div class="ds-cluster">
+            <span class="ds-up-next">Up next</span>
+            <span class="check" aria-hidden="true">✓</span>
+            <span class="ds-status-pill"><span class="ds-status-dot ds-status-dot--active"></span>On track</span>
+            <span class="ds-status-pill"><span class="ds-status-dot ds-status-dot--warning"></span>Exam soon</span>
+            <span class="ds-status-pill"><span class="ds-status-dot ds-status-dot--critical"></span>Overdue</span>
+          </div>
+          <div class="ds-dialog-preview">
+            <div class="ds-dialog-head">
+              <span>Add an exam</span>
+              <span class="icon-button" aria-hidden="true">✕</span>
+            </div>
+            <div class="ds-dialog-body">
+              Adding an exam date reshapes your remaining study plan so every topic lands before test day.
+            </div>
+            <div class="ds-dialog-foot">
+              <button type="button" class="btn secondary">Cancel</button>
+              <button type="button" class="btn primary">Save exam</button>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </section>
+
+    <%# 8. Table (Full-width, matching the reference layout) %>
+    <section id="ds-table" class="ds-row ds-row--wide">
+      <div class="ds-label">
+        <h2>Table</h2>
+        <p>Full-width bordered data table with status indicators, progress bars, and row actions.</p>
+      </div>
+      <div class="ds-table-wrap">
+        <table class="ds-table">
+          <thead>
+            <tr>
+              <th>Course</th>
+              <th>Status</th>
+              <th>Progress</th>
+              <th class="ds-table-actions">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @sample_table_rows.each do |row| %>
+              <tr>
+                <td class="ds-table-name"><%= row[:name] %></td>
+                <td>
+                  <span class="ds-status-pill">
+                    <span class="ds-status-dot ds-status-dot--<%= row[:status] %>"></span>
+                    <%= row[:label] %>
+                  </span>
+                </td>
+                <td>
+                  <div class="ds-progress-track" aria-label="<%= row[:share] %>% complete">
+                    <div class="ds-progress-fill <%= 'ds-progress-fill--done' if row[:share] == 100 %>" style="width: <%= row[:share] %>%"></div>
+                  </div>
+                </td>
+                <td class="ds-table-actions">
+                  <button type="button" class="btn secondary"><%= row[:action] %></button>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <%# 9. Study UI: Tiles, Week strip & Elevation %>
+    <section id="ds-study" class="ds-row">
+      <div class="ds-label">
+        <h2>Study surfaces</h2>
+        <p>Tactile tiles, glossy cards, selected day tiles, and the 7-day week strip used on Today and Calendar.</p>
+      </div>
+      <div class="ds-cell">
+        <div class="ds-tile-pair">
+          <div class="ds-tile">
+            <strong>Tile</strong>
+            <small>--bg-tile / --shadow-tile</small>
+          </div>
+          <div class="ds-tile ds-tile--gloss">
+            <strong>Gloss</strong>
+            <small>--bg-gloss</small>
+          </div>
+          <div class="ds-tile ds-tile--selected">
+            <strong>Selected day</strong>
+            <small>--bg-day-selected</small>
+          </div>
+        </div>
+      </div>
+      <div class="ds-surface-box">
+        <div class="ds-week-strip">
+          <% [
+            { day: "Mon", num: 1, done: true },
+            { day: "Tue", num: 2, done: true },
+            { day: "Wed", num: 3, selected: true },
+            { day: "Thu", num: 4 },
+            { day: "Fri", num: 5 },
+            { day: "Sat", num: 6 },
+            { day: "Sun", num: 7 }
+          ].each do |item| %>
+            <div class="ds-day-tile <%= 'is-selected' if item[:selected] %>">
+              <span><%= item[:day] %></span>
+              <strong><%= item[:num] %></strong>
+              <% if item[:done] %>
+                <span class="ds-day-done" aria-label="Completed">✓</span>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </section>
+
+    <%# 10. Typography %>
+    <section id="ds-typography" class="ds-row ds-row--wide">
+      <div class="ds-label">
+        <h2>Typography</h2>
+        <p>Locally bundled Geist Sans (<code>--font-app</code>) and Geist Mono (<code>--font-mono</code>) served via Propshaft.</p>
+      </div>
+      <div class="ds-surface-box">
+        <div class="ds-type-list">
+          <div class="ds-type-row">
+            <span class="ds-type-meta">h1 · 25px / 600</span>
+            <h1>Bring your coursework. Know what to study today.</h1>
+          </div>
+          <div class="ds-type-row">
+            <span class="ds-type-meta">h2 · 15px / 600</span>
+            <h2>Scheduled topics and reviews grounded in your lectures</h2>
+          </div>
+          <div class="ds-type-row">
+            <span class="ds-type-meta">h3 · 14px / 600</span>
+            <h3>Asymptotic Notation &amp; Recurrence Relations</h3>
+          </div>
+          <div class="ds-type-row">
+            <span class="ds-type-meta">body · 14px / 400</span>
+            <p>Each lesson breaks down your professor&rsquo;s slides into clear explanations, worked examples, and active recall with Nova.</p>
+          </div>
+          <div class="ds-type-row">
+            <span class="ds-type-meta">small · 11.5px / muted</span>
+            <small>No account or uploads needed · Updated 2 minutes ago</small>
+          </div>
+          <div class="ds-type-row">
+            <span class="ds-type-meta">mono · Geist Mono</span>
+            <code class="ds-mono-sample">T(n) = 2T(n/2) + O(n) → O(n log n)</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <%# 11. Color Tokens %>
+    <section id="ds-tokens" class="ds-row ds-row--wide">
+      <div class="ds-label">
+        <h2>Color tokens</h2>
+        <p>All colors come from <code>base.css</code> and switch automatically between Light and Dark themes. Never hardcode raw hex neutrals.</p>
+      </div>
+
+      <div class="ds-stack">
+        <h3>Surfaces</h3>
+        <div class="ds-swatch-grid">
+          <% @surface_tokens.each do |token| %>
+            <div class="ds-swatch">
+              <div class="ds-swatch-chip" style="background: var(<%= token[:name] %>)"></div>
+              <span class="ds-swatch-name"><%= token[:name] %></span>
+              <span class="ds-swatch-role"><%= token[:role] %></span>
+            </div>
+          <% end %>
+        </div>
+
+        <h3>Ink &amp; lines</h3>
+        <div class="ds-swatch-grid">
+          <% @text_and_line_tokens.each do |token| %>
+            <div class="ds-swatch">
+              <div class="ds-swatch-chip" style="background: var(<%= token[:name] %>)"></div>
+              <span class="ds-swatch-name"><%= token[:name] %></span>
+              <span class="ds-swatch-role"><%= token[:role] %></span>
+            </div>
+          <% end %>
+        </div>
+
+        <h3>Accents &amp; semantic</h3>
+        <div class="ds-swatch-grid">
+          <% @accent_tokens.each do |token| %>
+            <div class="ds-swatch">
+              <div class="ds-swatch-chip" style="background: var(<%= token[:name] %>)"></div>
+              <span class="ds-swatch-name"><%= token[:name] %></span>
+              <span class="ds-swatch-role"><%= token[:role] %></span>
+            </div>
+          <% end %>
+        </div>
+
+        <h3>Course hues</h3>
+        <div class="ds-swatch-grid">
+          <% @course_hues.each do |hue| %>
+            <div class="ds-swatch">
+              <div class="ds-swatch-chip" style="background: var(--course-hue-<%= hue %>)"></div>
+              <span class="ds-swatch-name">--course-hue-<%= hue %></span>
+              <span class="ds-swatch-role"><%= hue.capitalize %></span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </section>
+
+    <%# 12. Brand & Nova %>
+    <section id="ds-brand" class="ds-row ds-row--wide">
+      <div class="ds-label">
+        <h2>Brand &amp; Nova</h2>
+        <p>Pixel-art Nova rendered through <code>nova_image_tag(..., pixelated: true)</code> and the Nova gradient token (<code>--bg-nova</code>).</p>
+      </div>
+      <div class="ds-brand-grid">
+        <% @nova_poses.each do |pose| %>
+          <div class="ds-nova-card">
+            <%= nova_image_tag pose, size: 72, pixelated: true, loading: "lazy" %>
+            <strong><%= pose.capitalize %></strong>
+            <small><code>nova_image_tag "<%= pose %>"</code></small>
+          </div>
+        <% end %>
+        <div class="ds-nova-card">
+          <div class="ds-nova-gradient" aria-hidden="true"></div>
+          <strong>Nova gradient</strong>
+          <small><code>--bg-nova</code></small>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>

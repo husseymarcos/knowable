@@ -1,0 +1,119 @@
+/* Focus blocks: started from a lesson, a dial timer, a lock that keeps the student in the lesson and lo-fi music. */
+:root { --focus-focus: #9bc41a; --focus-break: #4c9df0; --focus-well: #ececef; --focus-soft: #62626b; --focus-face: linear-gradient(180deg, #ffffff, #f3f3f5); --focus-bezel: linear-gradient(160deg, #ffffff, #dcdce1); }
+html[data-theme="dark"] { --focus-focus: #c9f431; --focus-break: #62b0ff; --focus-well: #2d2d34; --focus-soft: #a3a3ad; --focus-face: linear-gradient(180deg, #26262c, #18181c); --focus-bezel: linear-gradient(160deg, #3c3c45, #17171b); }
+
+/* The dial: a kitchen timer, one turn is an hour */
+.focus-dial { position: relative; width: 100%; max-width: 168px; aspect-ratio: 1; margin: 0 auto; border-radius: 50%; background: var(--focus-bezel); box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.6), inset 0 -3px 5px rgba(9, 9, 11, 0.1), 0 1px 2px rgba(9, 9, 11, 0.12), 0 12px 26px -12px rgba(9, 9, 11, 0.28), 0 0 0 1px rgba(9, 9, 11, 0.1); cursor: grab; touch-action: none; user-select: none; }
+html[data-theme="dark"] .focus-dial { box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.16), inset 0 -3px 5px rgba(0, 0, 0, 0.5), 0 12px 26px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.07); }
+.focus-dial:active { cursor: grabbing; }
+.focus-dial[aria-disabled="true"] { cursor: default; }
+.focus-dial:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 5px; }
+.focus-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.focus-ticks line { stroke: var(--focus-soft); stroke-width: 1.4; stroke-linecap: round; opacity: 0.5; }
+.focus-ticks .is-five { stroke-width: 2.2; opacity: 0.95; }
+.focus-track, .focus-arc { fill: none; stroke-width: 15; }
+.focus-track { stroke: var(--focus-well); }
+.focus-arc { stroke: var(--focus-focus); stroke-linecap: round; transition: stroke 0.4s; }
+[data-mode="break"] .focus-arc { stroke: var(--focus-break); }
+.focus-knob { transform-origin: 120px 120px; }
+.focus-knob circle { fill: #fff; filter: drop-shadow(0 2px 3px rgba(9, 9, 11, 0.4)); }
+.focus-knob .is-dot { fill: #18181b; filter: none; }
+.focus-face { position: absolute; inset: 25%; display: grid; place-content: center; justify-items: center; border-radius: 50%; background: var(--focus-face); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 2px 8px rgba(9, 9, 11, 0.12), 0 0 0 1px rgba(9, 9, 11, 0.06); color: var(--color-text); pointer-events: none; }
+.focus-face strong { font-size: 24px; font-weight: 600; letter-spacing: -0.045em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.focus-face small { font-size: 11px; color: var(--focus-soft); white-space: nowrap; }
+
+/* Volume */
+.focus-volume { display: flex; flex: 1; min-width: 0; }
+.focus-volume input { --p: 70%; appearance: none; width: 100%; height: 20px; margin: 0; background: none; cursor: pointer; }
+.focus-volume input::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: linear-gradient(90deg, var(--color-text) var(--p), var(--focus-well) var(--p)); }
+.focus-volume input::-moz-range-track { height: 4px; border-radius: 99px; background: linear-gradient(90deg, var(--color-text) var(--p), var(--focus-well) var(--p)); }
+.focus-volume input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--color-knob); box-shadow: 0 1px 3px rgba(9, 9, 11, 0.4), 0 0 0 0.5px rgba(9, 9, 11, 0.15); }
+.focus-volume input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--color-knob); box-shadow: 0 1px 3px rgba(9, 9, 11, 0.4); }
+.focus-volume input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 99px; }
+.focus-music-row { display: flex; align-items: center; gap: 12px; }
+.focus-music-row .focus-switch { flex: none; }
+.focus-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--focus-focus); }
+[data-mode="break"] .focus-dot { background: var(--focus-break); }
+.is-running .focus-dot { animation: focus-breathe 4s ease-in-out infinite; }
+@keyframes focus-breathe { 50% { opacity: 0.35; } }
+
+
+/* Start, in the lesson's side column */
+.focus-start { display: grid; gap: 14px; }
+.focus-start[hidden] { display: none; }
+.focus-start h3 { margin: 0; }
+.focus-lengths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border-radius: 10px; background: var(--focus-well); }
+.focus-lengths button { height: 30px; border: 0; border-radius: 8px; background: none; color: var(--focus-soft); font-size: 12.5px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.focus-lengths [aria-pressed="true"] { background: var(--bg-card); color: var(--color-text); font-weight: 600; box-shadow: 0 1px 2px rgba(9, 9, 11, 0.14), 0 0 0 0.5px rgba(9, 9, 11, 0.08); }
+.focus-switch { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.focus-switch input { appearance: none; flex: none; position: relative; width: 30px; height: 18px; margin: 1px 0 0; border-radius: 99px; background: var(--focus-well); box-shadow: inset 0 0 0 1px rgba(9, 9, 11, 0.08); cursor: pointer; transition: background 0.2s; }
+.focus-switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--color-knob); box-shadow: 0 1px 2px rgba(9, 9, 11, 0.3); transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.4, 1); }
+.focus-switch input:checked { background: var(--color-text); }
+.focus-switch input:checked::after { transform: translateX(12px); }
+html[data-theme="dark"] .focus-switch input:checked::after { background: #18181b; }
+.focus-switch input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.focus-switch span { display: grid; gap: 1px; font-size: 13px; line-height: 1.35; }
+.focus-switch b { font-weight: 500; }
+.detail-sidebar .focus-switch small { font-size: 12px; color: var(--focus-soft); }
+.focus-go { width: 100%; }
+
+/* Focus mode: the lesson and one small pill. The rest of the app steps back. */
+#app[data-focus-state="focus"] :is(.sidebar, .topbar, #lesson-context, .mobile-dock) { display: none !important; }
+#app[data-focus-state="focus"] { grid-template-columns: minmax(0, 1fr); }
+#app[data-focus-state="focus"] > .main { grid-column: 1 / -1; padding-top: 72px; }
+#app[data-focus-state="focus"] #lesson { display: block; }
+#app[data-focus-state="focus"] #lesson .dialog-body { max-width: 720px; margin: 0 auto; }
+
+.focus-bar { position: fixed; z-index: 30; inset: 0 0 auto; display: grid; justify-items: center; gap: 8px; padding-top: 14px; pointer-events: none; }
+.focus-bar[hidden] { display: none; }
+.focus-line { position: absolute; inset: 0 0 auto; height: 2px; background: var(--focus-focus); transform: scaleX(0); transform-origin: left; transition: transform 0.25s linear; }
+[data-mode="break"] .focus-line { background: var(--focus-break); }
+.focus-pill { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 6px 0 16px; border-radius: 99px; background: var(--bg-card); box-shadow: var(--shadow-card), 0 10px 28px -12px rgba(9, 9, 11, 0.35); color: var(--color-text); pointer-events: auto; }
+.focus-pill strong, .focus-mini strong { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.focus-pill small, .focus-mini small { font-size: 12.5px; color: var(--focus-soft); white-space: nowrap; }
+.focus-pill .focus-actions { margin-left: 4px; }
+.focus-pill .focus-volume { flex: none; width: 72px; margin: 0 6px 0 2px; }
+.focus-actions { display: flex; align-items: center; gap: 2px; }
+.focus-bar:not([data-mode="break"]) .focus-when-break, .focus-bar[data-mode="break"] .focus-when-focus, .focus-bar.is-locked .focus-when-free { display: none !important; }
+
+/* Wide screens: the dial sits beside the lesson instead of the pill */
+.focus-side { display: none; }
+@media (min-width: 1180px) {
+  .focus-pill { display: none; }
+  .focus-side { position: fixed; top: 50%; right: max(32px, calc((100vw - 720px) / 4 - 90px)); display: grid; justify-items: center; gap: 14px; width: 180px; transform: translateY(-50%); pointer-events: auto; }
+  .focus-side .focus-dial { max-width: 180px; }
+  .focus-side-music { display: flex; align-items: center; gap: 6px; width: 100%; }
+}
+.focus-pill .btn { height: 32px; padding: 0 14px; font-size: 13px; }
+.focus-icon, .focus-text { height: 32px; border: 0; border-radius: 99px; background: none; color: var(--focus-soft); font-size: 13px; cursor: pointer; }
+.focus-icon { width: 32px; }
+.focus-text { padding: 0 12px; }
+.focus-icon:hover, .focus-text:hover { background: var(--focus-well); color: var(--color-text); }
+.focus-icon[aria-pressed="false"] { opacity: 0.45; }
+.focus-note { margin: 0; padding: 6px 12px; border-radius: 99px; background: var(--color-text); color: var(--color-surface); font-size: 12.5px; opacity: 0; transform: translateY(-4px); transition: opacity 0.25s, transform 0.25s; }
+.focus-noted .focus-note { opacity: 1; transform: none; }
+
+/* Asked to leave while staying */
+.focus-stay { width: min(380px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 20px; background: var(--bg-card); box-shadow: var(--shadow-card), 0 24px 60px -20px rgba(9, 9, 11, 0.45); color: var(--color-text); }
+.focus-stay::backdrop { background: rgba(9, 9, 11, 0.3); backdrop-filter: blur(3px); }
+.focus-stay h2 { margin: 0 0 6px; font-size: 18px; }
+.focus-stay p { margin: 0 0 18px; color: var(--focus-soft); font-size: 14px; line-height: 1.45; }
+.focus-stay div { display: grid; gap: 8px; }
+.focus-hold { position: relative; overflow: hidden; isolation: isolate; }
+.focus-hold::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(220, 70, 60, 0.18); transform: scaleX(0); transform-origin: left; }
+.focus-hold.is-holding::before { transform: scaleX(1); transition: transform 1.5s linear; }
+
+/* Elsewhere in the app */
+.focus-mini { position: fixed; z-index: 24; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 16px; border-radius: 99px; background: var(--bg-card); box-shadow: var(--shadow-card), 0 10px 28px -12px rgba(9, 9, 11, 0.35); color: var(--color-text); text-decoration: none; }
+.focus-mini[hidden] { display: none; }
+.focus-mini span { font-size: 13px; font-weight: 500; }
+
+@media (max-width: 720px) {
+  .focus-pill small, .focus-pill .focus-volume { display: none; }
+  .focus-mini { right: 16px; bottom: 84px; }
+  #app[data-focus-state="focus"] > .main { padding-top: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-running .focus-dot { animation: none; }
+  .focus-hold.is-holding::before { transition-duration: 0s; }
+}

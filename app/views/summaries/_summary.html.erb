@@ -1,0 +1,16 @@
+<%# locals: (summary:, course: nil) %>
+<article class="summary-card" id="<%= dom_id(summary) %>">
+  <%= link_to summary.ready? ? summary_path(summary) : course_path(summary.course), class: "summary-card-link" do %>
+    <span class="summary-card-label"><%= summary.status.humanize %></span>
+    <h3><%= summary.title.presence || summary.extra_request.presence || "Saved document" %></h3>
+    <% if summary.preview.present? %>
+      <p><%= truncate(summary.preview, length: 120) %></p>
+    <% end %>
+  <% end %>
+  <div class="summary-card-actions">
+    <% if summary.ready? %>
+      <%= link_to "Read document", summary_path(summary), class: "summary-card-open" %>
+    <% end %>
+    <%= render "summaries/actions", summary: summary %>
+  </div>
+</article>

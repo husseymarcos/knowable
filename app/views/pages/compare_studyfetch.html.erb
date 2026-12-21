@@ -1,0 +1,65 @@
+<%
+  updated_on = PublicSeo.page_for(request.path).updated_on
+  files = "PDF, PPTX, DOCX, Markdown and text, up to #{number_to_human_size(Material::Intake::MAX_SIZE)} each. Text only"
+  free = "#{pluralize(Plan::FREE_COURSE_LIMIT, "course")}, up to #{Plan::FREE_MATERIAL_LIMIT} files, no credit card"
+  paid = "$#{Plan::PRO_MONTHLY_PRICE} USD a month: unlimited courses, up to #{Plan::PRO_MATERIAL_LIMIT} files each"
+  rows = [
+    [ "Best for", "Knowing what to study today and learning it", "Choosing from many study tools" ],
+    [ "Study plan", "A daily plan built from your files, sized to your study days and minutes", "A personalized schedule around your materials and deadlines" ],
+    [ "Missed days", "Unfinished topics move to your next study days", "Not described on its homepage" ],
+    [ "Exam date", "Optional; add it any time and the remaining plan is reshaped", "Plans around deadlines" ],
+    [ "Study material", "Short lessons with practice and feedback, and Nova", "Notes, flashcards, quizzes, practice tests, games, audio recaps and an AI tutor" ],
+    [ "Lecture recording", "No", "Yes" ],
+    [ "Files", files, "PDFs, PowerPoints, videos and slides" ],
+    [ "Apps", "Web, including phone browsers", "Web and iOS" ],
+    [ "Free plan", free, "Yes; see its site for current limits" ],
+    [ "Paid plan", paid, "See its site for the current price" ]
+  ]
+  faqs = [
+    [ "Is Knowable an alternative to StudyFetch?", "Yes, for planning and lessons from your own coursework. It does not replace StudyFetch for flashcards, games or lecture recording." ],
+    [ "Can both read PowerPoint files?", "Yes. Knowable reads the text in PPTX files. StudyFetch lists PowerPoint uploads on its homepage." ],
+    [ "Does Knowable read images and diagrams?", "No. Knowable reads the text in your files. It does not read images or scanned pages." ]
+  ]
+  lead = "Use StudyFetch if you want many ways to work through your slides: flashcards, quizzes, games, lecture recording and an AI tutor. Use Knowable if you want one daily plan that says what to study and teaches each topic in a short lesson."
+%>
+<% content_for(:title) { "Knowable vs StudyFetch for Lecture Slides, 2026" } %>
+<% content_for(:description) { "StudyFetch is a broad study toolkit. Knowable is one daily plan of short lessons from your coursework. Compare planning, files, limits and price." } %>
+<% content_for(:head) do %>
+  <%= seo_json_ld_tag(PublicSeo.coursework_page_json_ld(path: request.path, description: content_for(:description), faqs: faqs)) %>
+<% end %>
+<%= render layout: "pages/landing_page", locals: { title: "Knowable vs StudyFetch for studying from lecture slides", lead: lead, cta: true } do %>
+  <section class="lp-section" aria-labelledby="table-h">
+    <div class="lp-head"><h2 id="table-h">Side by side</h2><p>Written by Knowable. StudyFetch details checked against the pages linked below on <time datetime="<%= updated_on.iso8601 %>"><%= updated_on.strftime("%B %-d, %Y") %></time>.</p></div>
+    <%= render "pages/comparison_table", other: "StudyFetch", rows: rows %>
+  </section>
+
+  <section class="lp-section" aria-labelledby="choose-h">
+    <div class="lp-head"><h2 id="choose-h">Which one to choose</h2></div>
+    <div class="lp-grid lp-grid--2">
+      <article class="lp-card lp-choice is-ours">
+        <h3>Choose Knowable if</h3>
+        <ul class="checks">
+          <li>You want today’s topics chosen for you.</li>
+          <li>You want to read a short lesson, answer a question and move on.</li>
+          <li>One course and the free limits above are enough to start.</li>
+        </ul>
+      </article>
+      <article class="lp-card lp-choice">
+        <h3>Choose StudyFetch if</h3>
+        <ul class="checks">
+          <li>You want flashcards, games or full practice tests.</li>
+          <li>You want to record lectures and get notes.</li>
+          <li>You want an iPhone app.</li>
+        </ul>
+      </article>
+    </div>
+    <div class="lp-card lp-prose"><h3>How to test both</h3><p>Upload the same lecture to both free plans, ideally one with formulas. Check that each covers the whole lecture, gets the definitions right and asks questions like your exams do.</p></div>
+  </section>
+
+  <%= render "pages/faqs", title: "Questions", faqs: faqs %>
+
+  <p class="lp-source lp-sources">Sources:
+    <%= link_to "StudyFetch", "https://www.studyfetch.com/", rel: "noopener" %>
+    <%= link_to "Knowable pricing", pricing_path %>
+  </p>
+<% end %>

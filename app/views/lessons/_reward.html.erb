@@ -1,0 +1,26 @@
+<%# locals: (reward:) %>
+<dialog class="lesson-reward" data-lesson-progress-target="reward" aria-labelledby="lesson-reward-title">
+  <div class="lesson-reward-card">
+    <div class="lesson-reward-confetti" data-lesson-progress-target="confetti" aria-hidden="true"></div>
+    <%= nova_image_tag "celebrate", size: 128 %>
+    <span class="lesson-reward-eyebrow"><%= study_text(:today_complete) %></span>
+    <h2 id="lesson-reward-title"><%= study_text(:reward_title, count: reward.lessons) %></h2>
+    <p><%= study_text(:reward_body, minutes: reward.minutes) %></p>
+    <div class="lesson-reward-stats">
+      <div><strong><%= reward.lessons %></strong><small><%= study_text(:lessons) %></small></div>
+      <div><strong><%= reward.minutes %></strong><small><%= study_text(:minutes) %></small></div>
+      <div><strong>+<%= reward.xp %></strong><small>XP</small></div>
+    </div>
+    <% initials = study_text(:weekday_initials) %>
+    <div class="lesson-reward-week" role="img" aria-label="<%= study_text(:days_studied_this_week) %>">
+      <% reward.week.each_with_index do |date, index| %>
+        <span class="<%= "is-studied" if reward.studied_on.include?(date) %>"><%= initials[index] %></span>
+      <% end %>
+    </div>
+    <p class="lesson-reward-week-note"><%= study_text(:studied_days, count: reward.studied_on.size) %></p>
+    <div class="lesson-reward-actions">
+      <button type="button" class="btn secondary" data-action="lesson-progress#closeReward"><%= study_text(:keep_reading) %></button>
+      <%= link_to study_text(:back_to_today), home_path, class: "btn primary", data: { turbo_frame: "_top" } %>
+    </div>
+  </div>
+</dialog>

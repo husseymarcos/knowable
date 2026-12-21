@@ -1,0 +1,37 @@
+/.bundle
+/.env*
+/.kamal/secrets-common
+/.kamal/secrets.*
+!/.kamal/secrets
+/config/master.key
+/coverage
+/log/*
+/node_modules
+/storage/*
+!/log/.keep
+!/storage/.keep
+/public/assets
+/vendor/bundle
+.byebug_history
+.DS_Store
+.impeccable/
+.idea
+solo.yml
+
+# Ignore key files for decrypting credentials and more.
+/config/credentials/*.key
+/config/credentials/*.bak
+.env
+
+# Local founder research.
+/founder/
+
+# Generated local artifacts.
+/tmp/
+/output/
+/.playwright-cli/
+/.ruby-lsp/
+/video/
+
+# Design skill run state and its headless Chrome profile
+/.taste-skill/

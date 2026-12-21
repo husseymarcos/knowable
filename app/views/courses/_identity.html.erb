@@ -1,0 +1,62 @@
+<%# locals: (course:, overview:) %>
+<% progress = overview.progress %>
+<% current_color = course_color(course) %>
+<aside class="course-identity" id="course-context" aria-label="Course details" data-controller="course-style" data-course-style-hue-value="<%= course_hue(course) %>">
+  <div class="course-identity-head">
+    <div class="course-overview-emoji-control" data-controller="emoji-picker" data-action="resize@window->emoji-picker#position scroll@window->emoji-picker#position:capture">
+      <button type="button" class="cover-emoji course-overview-emoji" data-emoji-picker-target="trigger" popovertarget="course-emoji-picker" aria-label="Change course emoji"><%= course.emoji %></button>
+      <div id="course-emoji-picker" class="course-emoji-picker" data-emoji-picker-target="picker" data-action="toggle->emoji-picker#position" popover aria-label="Course emoji">
+        <%= form_with model: course do |form| %>
+          <%= hidden_field_tag :return_to, "course", id: nil %>
+          <%= hidden_field_tag :inline_update, "1", id: nil %>
+          <div class="course-emoji-options">
+            <% Course::EMOJIS.each do |emoji, name| %>
+              <button type="submit" name="course[emoji]" value="<%= emoji %>" aria-label="<%= name %>" aria-pressed="<%= course.emoji == emoji %>"><%= emoji %></button>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    <div class="course-color-control" data-controller="emoji-picker" data-action="resize@window->emoji-picker#position scroll@window->emoji-picker#position:capture">
+      <button type="button" class="course-color-trigger" data-emoji-picker-target="trigger" popovertarget="course-color-picker" aria-label="Change course color" title="Change color">
+        <span class="course-color-dot" aria-hidden="true"></span>
+      </button>
+      <div id="course-color-picker" class="course-emoji-picker course-color-picker" data-emoji-picker-target="picker" data-action="toggle->emoji-picker#position" popover aria-label="Course color">
+        <%= form_with model: course do |form| %>
+          <%= hidden_field_tag :return_to, "course", id: nil %>
+          <%= hidden_field_tag :inline_update, "1", id: nil %>
+          <div class="course-color-options">
+            <% Course::COLORS.each do |key, name| %>
+              <button type="submit" name="course[color]" value="<%= key %>" class="course-color-swatch" style="--swatch: var(--course-hue-<%= key %>)" aria-label="<%= name %>" title="<%= name %>" aria-pressed="<%= current_color == key %>"></button>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+  <h1><%= course.name %></h1>
+  <% if course.description.present? %><p><%= course.description %></p><% end %>
+  <div class="progress-ring" role="img" aria-label="<%= progress.completed %> of <%= progress.total %> lessons done" style="--p: <%= progress.percent %>">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle cx="60" cy="60" r="50" class="is-done" pathLength="100"/></svg>
+    <div aria-hidden="true"><strong><%= progress.completed %></strong><small>of <%= pluralize(progress.total, "lesson") %></small></div>
+  </div>
+  <% if progress.total.positive? %><div class="course-nova"><%= nova_image_tag nova_pose(done: progress.all_completed?), size: 60 %><p><%= nova_course_line(progress) %></p></div><% end %>
+  <dl class="course-facts">
+    <% exam = overview.exam_period_active? ? overview.exam_period_exam : overview.next_exam %>
+    <% if exam %>
+      <% pace = overview.exam_period_pace(exam) %>
+      <div>
+        <dt><%= exam.title %></dt>
+        <dd>
+          <%= days_until(exam.date, today: overview.today).upcase_first %>, <%= exam.date.strftime("%b %-d") %>
+          <% if pace %><span class="exam-pace exam-pace--<%= pace %>"><%= t("study.exam_period.pace.#{pace}") %></span><% end %>
+        </dd>
+      </div>
+    <% end %>
+    <% if overview.exam_period_paused? %>
+      <div class="course-period-paused"><dt><%= t("study.exam_period.name") %></dt><dd><%= t("study.exam_period.paused_until_break") %></dd></div>
+    <% end %>
+    <div><dt>Time left</dt><dd><%= progress.minutes_remaining %> min</dd></div>
+    <% if (class_at = overview.next_class_at) %><div><dt>Next class</dt><dd><%= relative_day(class_at.to_date, today: overview.today) %>, <%= class_at.strftime("%-I:%M %p") %></dd></div><% end %>
+  </dl>
+</aside>

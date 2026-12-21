@@ -1,0 +1,22 @@
+<%# locals: (actions:, dismissed_count: 0, date: nil) %>
+<% if actions.any? %>
+  <section class="desk-todo" id="next-actions" aria-labelledby="next-actions-title">
+    <h2 id="next-actions-title">Things to do</h2>
+    <ul>
+      <% actions.each do |action| %>
+        <li>
+          <p><b><%= next_action_title(action) %></b><small><%= next_action_detail(action) %></small></p>
+          <div class="desk-todo-actions">
+            <% if action.dismissible? %>
+              <%= button_to "Not now", dismissal_path(course_id: action.course.id, kind: action.kind, date: date), class: "desk-todo-dismiss", aria: { label: "Not now: #{next_action_title(action)}, #{action.course.name}" } %>
+            <% end %>
+            <%= next_action_button(action) %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+    <% if dismissed_count.positive? %>
+      <div class="desk-todo-foot"><span><%= pluralize(dismissed_count, "row") %> hidden for a week</span><%= button_to "Undo", dismissal_path(date: date), method: :delete, class: "desk-todo-undo", aria: { label: "Undo hiding to-do rows" } %></div>
+    <% end %>
+  </section>
+<% end %>

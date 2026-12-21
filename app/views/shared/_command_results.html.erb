@@ -1,0 +1,36 @@
+<% if lessons.any? %>
+  <div role="group" aria-label="Lessons">
+    <div class="command-group" aria-hidden="true"><span><%= search.query.blank? ? "Recent lessons" : "Lessons" %></span><span><%= lessons.size %></span></div>
+    <% lessons.each do |match| %>
+      <%= link_to lesson_path(match.lesson, anchor: match.anchor), class: "command-result command-lesson", role: "option", tabindex: -1 do %>
+        <span class="command-mark" aria-hidden="true"><%= ui_icon "file", size: 19 %></span>
+        <span class="command-copy"><small class="command-context"><%= match.lesson.course.emoji %> <%= match.lesson.course.name %> <span>· <%= match.lesson.study_session.minutes %> min</span></small><strong><%= match.lesson.title %></strong><% if match.excerpt %><span class="command-excerpt"><%= match.excerpt %></span><% end %></span>
+        <span class="command-enter" aria-hidden="true">↵</span>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
+<% if courses.any? %>
+  <div role="group" aria-label="Courses">
+    <div class="command-group" aria-hidden="true"><span>Your courses</span><span><%= courses.size %></span></div>
+    <% courses.each do |course| %>
+      <%= link_to course_path(course), class: "command-result", role: "option", tabindex: -1 do %>
+        <span class="command-mark command-course-mark" aria-hidden="true"><%= course.emoji %></span><span class="command-copy"><strong><%= course.name %></strong><small>Course</small></span><span class="command-enter" aria-hidden="true">↵</span>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
+<% pages = [["Today", home_path, "home"], ["Courses", courses_path, "courses"], ["Calendar", calendar_path, "calendar"], ["Settings", settings_path, "settings"]].select { |name, _, _| search.matches?(name) } %>
+<% if pages.any? %>
+  <div role="group" aria-label="Go to">
+    <div class="command-group" aria-hidden="true"><span>Go to</span></div>
+    <% pages.each do |name, path, icon| %>
+      <%= link_to path, class: "command-result command-page", role: "option", tabindex: -1 do %>
+        <span class="command-mark" aria-hidden="true"><%= ui_icon icon, size: 18 %></span><span class="command-copy"><strong><%= name %></strong></span><span class="command-type">Page</span><span class="command-enter" aria-hidden="true">↵</span>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
+<% if lessons.empty? && courses.empty? && pages.empty? %>
+  <div class="command-empty"><%= ui_icon "search", size: 28 %><strong>No matches for “<%= search.query %>”</strong><p>Try a topic, a key term, or a shorter phrase from your lessons.</p></div>
+<% end %>

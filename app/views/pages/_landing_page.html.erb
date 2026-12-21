@@ -1,0 +1,28 @@
+<%# Page frame shared by the public content pages; the landing page owns its own hero and closing. %>
+<div class="lp lp-page" data-controller="landing">
+  <a class="lp-skip" href="#top">Skip to content</a>
+  <%= render "pages/landing_header", home: false %>
+  <main id="top">
+    <section class="lp-hero" aria-labelledby="hero-h">
+      <h1 id="hero-h"><%= title %></h1>
+      <p class="lp-lead"><%= lead %></p>
+      <% if local_assigns[:cta] %>
+        <div class="lp-buttons">
+          <%= link_to "Start my study plan", signup_path, class: "btn primary lp-btn-lg" %>
+          <%= link_to "Try a free lesson", sample_lesson_path(topic: SampleLesson.featured.fetch("slug")), class: "btn secondary lp-btn-lg" %>
+        </div>
+      <% end %>
+      <% if local_assigns[:hint] %><p class="lp-hint"><%= hint %></p><% end %>
+    </section>
+    <%= yield %>
+    <% if local_assigns[:cta] %>
+      <section class="lp-closing" aria-labelledby="close-h">
+        <%= image_tag "nova-sprite.webp", alt: "", width: 72, height: 72, loading: "lazy" %>
+        <h2 id="close-h">Bring one course and start today</h2>
+        <p>One course is free. No credit card needed.</p>
+        <%= link_to "Start my study plan", signup_path, class: "btn secondary lp-btn-lg" %>
+      </section>
+    <% end %>
+  </main>
+  <%= render "pages/landing_footer", home: false %>
+</div>

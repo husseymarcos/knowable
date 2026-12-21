@@ -1,0 +1,75 @@
+<%# locals: (calendar:) %>
+<% month_param = calendar.month.strftime("%Y-%m") %>
+<% period = calendar.exam_period %>
+<section class="calendar-card calendar-month-card" aria-label="Month calendar">
+  <header class="calendar-card-head">
+    <div class="calendar-month-nav">
+      <h2 id="calendar-month"><%= calendar.month.strftime("%B %Y") %></h2>
+      <nav class="calendar-month-arrows" aria-label="Calendar months">
+        <%= link_to calendar_path(**calendar_filter_params, month: calendar.month.prev_month.strftime("%Y-%m")), class: "calendar-arrow previous", aria: { label: "Previous month" }, data: { turbo_frame: "calendar-board" } do %><%= design_icon "chevron-left" %><% end %>
+        <%= link_to calendar_path(**calendar_filter_params, month: calendar.month.next_month.strftime("%Y-%m")), class: "calendar-arrow next", aria: { label: "Next month" }, data: { turbo_frame: "calendar-board" } do %><%= design_icon "chevron-right" %><% end %>
+      </nav>
+      <%= link_to "Today", calendar_path(**calendar_filter_params), class: "calendar-today-link", data: { turbo_frame: "calendar-board" } %>
+    </div>
+    <div class="calendar-controls">
+      <nav class="calendar-type-filter" aria-label="Calendar event types">
+        <% [[nil, "All events"], ["topics", "Lessons"], ["exams", "Exams"], ["classes", "Classes"]].each do |value, label| %>
+          <%= link_to label, calendar_path(**calendar_filter_params, month: month_param, date: calendar.selected_date.iso8601, event_type: value), class: ("selected" if calendar.event_type == value), aria: { current: ("page" if calendar.event_type == value) }, data: { turbo_frame: "calendar-board" } %>
+        <% end %>
+      </nav>
+      <%= form_with url: calendar_path, method: :get, class: "calendar-filter-form", data: { controller: "calendar-filter", action: "change->calendar-filter#submit" } do |form| %>
+        <%= form.hidden_field :month, value: month_param %>
+        <%= form.hidden_field :date, id: nil, value: calendar.selected_date.iso8601 %>
+        <%= form.hidden_field :event_type, value: calendar.event_type if calendar.event_type %>
+        <%= render "calendar/course_picker", courses: calendar.courses, selected: calendar.filter_course, include_all: true, input_name: "course_id", id: "calendar-filter-course" %>
+      <% end %>
+    </div>
+  </header>
+  <table class="calendar-grid" aria-labelledby="calendar-month">
+    <thead><tr><% %w[Monday Tuesday Wednesday Thursday Friday Saturday Sunday].each do |day| %><th class="calendar-weekday" scope="col"><abbr title="<%= day %>"><%= day.first(3) %></abbr></th><% end %></tr></thead>
+    <tbody>
+      <% calendar.days.each_slice(7) do |week| %>
+        <tr>
+          <% week.each do |date| %>
+            <% events = calendar_day_events(calendar, date) %>
+            <% day_path = calendar_path(**calendar_filter_params, month: date.strftime("%Y-%m"), date: date.iso8601) %>
+            <% in_exam = period.present? && period.during_exam_period?(date) %>
+            <% in_break = period.present? && period.during_break?(date) %>
+            <% band_start = in_exam ? (date == period.starts_on || date.wday == 1) : (in_break ? (date == period.ends_on || date.wday == 1) : false) %>
+            <td class="<%= class_names("calendar-day", "is-other-month": date.month != calendar.month.month, "is-today": date == calendar.today, "is-selected": date == calendar.selected_date, "is-exam-period": in_exam, "is-break-band": in_break, "is-band-start": band_start) %>">
+              <%= link_to day_path, class: "calendar-day-number", data: { turbo_frame: "calendar-board" }, aria: { label: "#{date.strftime('%A, %B %-d')}, #{pluralize(events.size, 'event')}" } do %><%= tag.time date.day, datetime: date.iso8601, aria: { current: ("date" if date == calendar.today) } %><% end %>
+              <% if band_start %>
+                <button type="button" class="calendar-band-label <%= in_break ? "is-break" : "is-exam" %>" data-action="exam-period#openMenu">
+                  <%= in_break ? t("study.exam_period.break") : t("study.exam_period.name") %>
+                </button>
+              <% end %>
+              <span class="calendar-day-events">
+                <% events.first(2).each do |event| %>
+                  <% record = event[:record] %>
+                  <% if event[:kind] == :topic %>
+                    <%= link_to "#{day_path}#calendar-agenda", class: class_names("calendar-chip", "is-topic", "is-done": record.completed?), title: record.topic, data: { turbo_frame: "calendar-board" }, aria: { label: record.topic } do %><span class="calendar-chip-icon" aria-hidden="true"><%= record.course.emoji %></span><span class="calendar-chip-title"><%= record.topic %></span><% end %>
+                  <% elsif event[:kind] == :exam %>
+                    <%= link_to "#{day_path}#calendar-agenda", class: "calendar-chip is-exam", title: record.title, data: { turbo_frame: "calendar-board" }, aria: { label: record.title } do %><span class="calendar-chip-icon" aria-hidden="true"><%= ui_icon "exam", size: 11 %></span><span class="calendar-chip-title"><%= record.title %></span><% end %>
+                  <% else %>
+                    <%= link_to "#{day_path}#calendar-agenda", class: "calendar-chip is-class", title: "#{record.name} class at #{record.class_time}", data: { turbo_frame: "calendar-board" }, aria: { label: "#{record.name} class at #{record.class_time}" } do %><span class="calendar-chip-icon" aria-hidden="true"><%= ui_icon "school", size: 11 %></span><span class="calendar-chip-title"><%= record.name %></span><% end %>
+                  <% end %>
+                <% end %>
+                <% if events.size > 2 %><span class="calendar-more">+<%= events.size - 2 %><span class="calendar-more-label"> more</span></span><% end %>
+              </span>
+              <button type="button" class="calendar-day-add" data-action="calendar#open" data-calendar-date-value="<%= date.iso8601 %>" aria-label="Add event on <%= date.strftime('%b %-d') %>"><%= ui_icon "add", size: 12 %></button>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <div class="calendar-legend">
+    <span><span class="calendar-legend-mark is-topic"></span>Lesson</span>
+    <span><span class="calendar-legend-mark is-exam"></span>Exam</span>
+    <span><span class="calendar-legend-mark is-class"></span>Class</span>
+    <% if period %>
+      <span><span class="calendar-legend-mark is-exam-period"></span><%= t("study.exam_period.name") %></span>
+      <span><span class="calendar-legend-mark is-break-band"></span><%= t("study.exam_period.break") %></span>
+    <% end %>
+  </div>
+</section>

@@ -1,0 +1,34 @@
+<% content_for(:title, "Courses — Knowable") %>
+<div class="content desk courses-directory">
+  <% if @courses.any? %>
+    <% left = @progress.each_value.sum(&:remaining) %>
+    <% minutes = @progress.each_value.sum(&:minutes_remaining) %>
+    <header class="desk-head">
+      <%= nova_image_tag "reading", size: 76, class: "desk-nova" %>
+      <div><h1>Your courses</h1><p><%= left.positive? ? "#{pluralize(left, 'lesson')} left, about #{minutes} minutes in all." : "Every planned lesson is done." %></p></div>
+      <% if Current.user.can_create_course? %>
+        <%= link_to new_course_path, class: "btn secondary", id: "new-course-button" do %><%= ui_icon "add", size: 14 %>New course<% end %>
+      <% elsif !Current.user.pro? %>
+        <%= link_to "Add another course", new_course_path, class: "btn secondary", id: "new-course-button" %>
+      <% end %>
+    </header>
+    <div class="course-shelf" id="courses-view">
+      <% @courses.each do |course| %>
+        <% progress = @progress.fetch(course) %>
+        <% total, done, upcoming, exam = progress.total, progress.completed, progress.next_session, progress.next_exam %>
+        <%= link_to course_path(course), class: "course-tile", style: "--hue: #{course_hue(course)}; --p: #{total.positive? ? done * 100 / total : 0}", aria: { label: "Open #{course.name}" } do %>
+          <span class="course-tile-top">
+            <span class="cover-emoji course-emoji" aria-hidden="true"><%= course.emoji %></span>
+            <span class="course-tile-ring" role="img" aria-label="<%= done %> of <%= total %> lessons done"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle cx="60" cy="60" r="50" pathLength="100" class="is-done"/></svg><em aria-hidden="true"><%= done %>/<%= total %></em></span>
+          </span>
+          <h2><%= course.name %></h2>
+          <small><%= course_tile_status(progress) %></small>
+          <span class="course-tile-foot"><span><%= exam ? "#{exam.title} #{days_until(exam.date)}" : "No exam date yet" %></span><span><%= relative_day(upcoming.scheduled_on) if upcoming&.scheduled_on %></span></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <header class="desk-head"><%= nova_image_tag "reading", size: 76, class: "desk-nova" %><div><h1>Courses</h1><p>Bring your notes. Nova builds your study plan.</p></div></header>
+    <%= render "shared/course_welcome", title: "Your first course starts here.", description: "Bring your notes. Build your study plan.", action_label: "Add my first course", destination: new_course_path %>
+  <% end %>
+</div>

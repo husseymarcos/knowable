@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <style>
+      .email-wrapper {
+        background: #f4f4f5;
+      }
+
+      .email-container {
+        width: 100%;
+        max-width: 560px;
+      }
+
+      .email-header {
+        padding: 20px 28px;
+        background: #ffffff;
+        border: 1px solid #e4e4e7;
+        border-bottom: 1px solid #e4e4e7;
+        border-radius: 16px 16px 0 0;
+      }
+
+      .email-brand {
+        color: #09090b;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+
+      .email-logo {
+        padding-right: 10px;
+      }
+
+      .email-logo img {
+        display: block;
+        border: 0;
+        border-radius: 8px;
+      }
+
+      .email-body {
+        padding: 36px 28px;
+        background: #ffffff;
+        border: 1px solid #e4e4e7;
+        border-top: 0;
+        border-radius: 0 0 16px 16px;
+      }
+
+      .email-title {
+        margin: 0 0 14px;
+        color: #09090b;
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+      }
+
+      .email-message {
+        margin: 0 0 26px;
+        color: #52525b;
+        font-size: 15px;
+        line-height: 1.6;
+      }
+
+      .email-button-wrapper {
+        border-radius: 999px;
+        background: #18181b;
+      }
+
+      .email-button {
+        display: inline-block;
+        padding: 12px 22px;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1;
+        text-decoration: none;
+      }
+
+      .email-note {
+        margin-top: 26px;
+        padding: 14px 16px;
+        background: #f4f4f5;
+        border: 1px solid #e4e4e7;
+        border-radius: 10px;
+        color: #52525b;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.5;
+      }
+
+      .email-footer {
+        padding: 18px 8px 0;
+        color: #71717a;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+    </style>
+    <title></title>
+  </head>
+
+  <body style="margin: 0; padding: 0; background: #f4f4f5; color: #09090b; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-wrapper">
+      <tr>
+        <td align="center" style="padding: 32px 16px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-container">
+            <tr>
+              <td class="email-header">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td class="email-logo"><%= image_tag "#{root_url}logo.png", alt: "", width: 28, height: 28 %></td>
+                    <td class="email-brand">Knowable</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="email-body">
+                <%= yield %>
+              </td>
+            </tr>
+            <% if content_for?(:email_footer) %>
+              <tr>
+                <td class="email-footer"><%= yield :email_footer %></td>
+              </tr>
+            <% end %>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

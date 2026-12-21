@@ -1,0 +1,51 @@
+<%= form_with model: course, class: "course-setup-form", data: { controller: ("course-setup" if course.new_record?) }, html: { multipart: true } do |form| %>
+  <%= hidden_field_tag :return_to, return_to, id: nil if local_assigns[:return_to].present? %>
+  <% if course.errors.any? %>
+    <div class="callout" role="alert"><%= course.errors.full_messages.to_sentence %></div>
+  <% end %>
+
+  <% if course.persisted? %>
+    <div class="course-form-heading">
+      <strong>Course details</strong>
+    </div>
+  <% end %>
+  <% if course.new_record? %><nav class="setup-steps" aria-label="Course setup"><% %w[Details Materials Schedule].each_with_index do |label, index| %><button type="button" class="setup-step" data-course-setup-target="step" data-action="course-setup#go" data-step="<%= index %>"><b><%= index + 1 %></b><%= label %></button><% end %></nav><% end %>
+  <div class="course-form-columns setup-card" data-course-setup-target="panel">
+    <div class="course-form-details">
+      <div class="field course-name-field">
+        <%= form.label :name, "What are you studying?" %>
+        <%= form.text_field :name, required: true, autofocus: true, placeholder: "e.g. Physics II" %>
+      </div>
+      <fieldset class="field course-language-picker">
+        <legend>Course language</legend>
+        <div class="course-language-options">
+          <% Course::LANGUAGES.each do |label, value| %>
+            <label class="course-language-option">
+              <%= form.radio_button :language, value, required: true %>
+              <span><%= label %></span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+      <%= render "courses/meeting_fields", form: form %>
+    </div>
+  </div>
+  <% if course.new_record? %>
+  <div class="setup-card" data-course-setup-target="panel"><h2>Course materials</h2><p class="support">Start with a few notes, slides, or readings.</p>
+  <div class="field material-field" data-controller="course-file-picker" <%= tag.attributes(material_intake_picker_data(course)) %>>
+    <%= render "materials/file_picker", form: form, prefix: "course", submit: false %>
+    <div class="selected-files" aria-live="polite"><p data-course-file-picker-target="emptyState">No files selected yet.</p><ul data-course-file-picker-target="list"></ul></div>
+  </div>
+  <%= render "materials/upload_guidance" %>
+  </div>
+  <% end %>
+  <div class="course-form-schedule setup-card" data-course-setup-target="panel">
+      <h2>Your class rhythm</h2>
+      <%= render "courses/class_days", form: form %>
+  </div>
+
+  <div class="course-setup-actions setup-footer">
+    <% if course.new_record? %><button type="button" class="btn secondary" data-course-setup-target="back" data-action="course-setup#back">Back</button><button type="button" class="btn primary" data-course-setup-target="next" data-action="course-setup#next">Continue</button><% end %>
+    <%= form.submit course.persisted? ? "Save changes" : "Create course", class: "btn primary", data: { course_setup_target: "submit" } %>
+  </div>
+<% end %>

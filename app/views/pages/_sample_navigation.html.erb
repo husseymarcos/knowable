@@ -1,0 +1,13 @@
+<aside class="sidebar" aria-label="Sample lessons">
+  <div class="brand"><%= link_to root_path, class: "brand-logo", aria: { label: "Knowable home" } do %><%= image_tag "nova-sprite.webp", class: "brand-sprite", alt: "" %><span aria-hidden="true">Knowable</span><% end %></div>
+  <%= link_to root_path(anchor: "try-a-lesson"), class: "nav-item" do %><%= ui_icon "home", size: 16 %><span class="nav-label">Back to Knowable</span><% end %>
+  <p class="section-label">Explore a lesson</p>
+  <nav class="course-nav" aria-label="Free sample topics">
+    <% @sample_lessons.each do |lesson| %>
+      <%= link_to sample_lesson_path(topic: lesson.fetch("slug")), class: ["nav-item", ("active" if lesson == @sample_lesson)], aria: { current: ("page" if lesson == @sample_lesson) }, data: { tooltip: lesson.fetch("title") } do %>
+        <span class="sidebar-course-emoji" aria-hidden="true"><%= lesson.fetch("symbol") %></span><span class="nav-label"><%= lesson.fetch("title") %></span>
+      <% end %>
+    <% end %>
+  </nav>
+  <div class="sidebar-bottom sample-sidebar-bottom"><p>A little of what’s inside.<br>Your own coursework comes next.</p><%= link_to "Start my free study plan", signup_path, class: "button sample-signup" %><%= link_to "Already studying? Log in", login_path, class: "nav-item" %></div>
+</aside>

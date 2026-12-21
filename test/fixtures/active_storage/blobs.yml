@@ -1,0 +1,2 @@
+physics_notes_file: <%= ActiveStorage::FixtureSet.blob filename: "notes.txt", content_type: "text/plain" %>
+compilers_lecture_file: <%= ActiveStorage::FixtureSet.blob filename: "notes.txt", content_type: "text/plain" %>

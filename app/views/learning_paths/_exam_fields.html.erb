@@ -1,0 +1,6 @@
+<div class="exam-field"><%= form.label :title, "Exam name" %><%= form.text_field :title, required: true, maxlength: 100, placeholder: "Midterm", autofocus: local_assigns[:autofocus] %></div>
+<div class="exam-field"><%= form.label :date, "Exam date" %><%= form.date_field :date, required: true %></div>
+<details class="exam-scope"><summary>Scope <span>optional</span></summary>
+  <div class="exam-field"><%= form.label :topics, "Class instructions about scope" %><%= form.text_area :topics, rows: 2, maxlength: 2000 %></div>
+  <fieldset><legend>Assessed topics (leave unchecked for all topics)</legend><% (@course.learning_path&.milestones || []).each_with_index do |item, index| %><label class="study-check"><%= check_box_tag "exam[positions][]", index, form.object.positions.include?(index), id: form.field_id(:positions, index) %><%= item["title"] %></label><% end %></fieldset>
+</details>

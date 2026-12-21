@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="<%= @lesson.reading_language %>">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><%= @lesson.title %> — <%= study_text(:reference_sheet) %></title><style><%= Rails.root.join("app/assets/stylesheets/lesson_print.css").read.html_safe %></style></head>
+<body><main class="lesson-studio reference-studio"><%= render "reference_document", lesson: @lesson, document: @lesson.reference_document %></main></body>
+</html>

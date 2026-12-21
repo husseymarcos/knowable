@@ -1,0 +1,12 @@
+<h1 class="email-title">Confirm your email</h1>
+<p class="email-message">Hi <%= @user.name.presence || "there" %>, thanks for joining Knowable. Confirm your email to activate your account and start studying with your course material.</p>
+<table role="presentation" cellspacing="0" cellpadding="0" border="0">
+  <tr>
+    <td class="email-button-wrapper"><%= link_to "Confirm email address", @url, class: "email-button" %></td>
+  </tr>
+</table>
+<div class="email-note">This secure link expires in 15 minutes and can only be used once.</div>
+
+<% content_for :email_footer do %>
+  If you didn't create a Knowable account, you can safely ignore this email.
+<% end %>

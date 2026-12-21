@@ -1,0 +1,52 @@
+<%# locals: (lesson:, practice:, next_session: nil) %>
+<% tasks = practice.tasks(active_index: params[:exercise_index]) %>
+<section class="lesson-practice" id="practice" aria-labelledby="practice-title">
+  <header class="lesson-practice-heading"><p class="lesson-label"><%= study_text(:your_turn) %></p><h2 id="practice-title"><%= study_text(:make_the_idea_stick) %></h2><p><%= study_text(:practice_instructions) %></p><span><%= study_text(:practice_questions, count: tasks.size) %></span></header>
+  <% tasks.each do |task| %>
+    <% exercise = task.exercise; index = task.index; latest = task.latest; follow_up = task.follow_up? %>
+    <details class="practice-task" name="lesson-practice" id="exercise-<%= index %>" <%= "open" if task.active %>>
+      <summary><span class="practice-number"><%= "%02d" % (index + 1) %></span><div><h3><%= exercise["question"] %></h3><small><%= latest&.ready? ? study_text(:feedback_ready) : study_text(:try_it_in_your_own_words) %></small></div></summary>
+      <div class="practice-task-body">
+        <% if latest %><%= render "feedback", attempt: latest, lesson: lesson %><% end %>
+        <% if follow_up %><p class="practice-follow-up"><strong><%= study_text(:one_more_check) %></strong> <%= latest.follow_up["question"] %></p><% end %>
+        <% unless latest&.in_flight? %>
+        <%= form_with scope: :attempt, url: lesson_attempts_path(lesson) do |form| %>
+          <%= form.hidden_field :exercise_index, id: nil, value: index %><%= form.hidden_field :submission_token, id: nil, value: SecureRandom.uuid %>
+          <% if follow_up %><%= form.hidden_field :previous_attempt_id, value: latest.id %><% end %>
+          <%= form.label :response_text, study_text(:your_answer), for: "response-#{index}" %>
+          <%= form.text_area :response_text, id: "response-#{index}", rows: 3, required: true, maxlength: 4000, placeholder: study_text(:explain_your_thinking), value: (latest&.response_text unless follow_up || latest&.previous_attempt_id) %>
+          <div class="practice-submit"><%= form.submit study_text(follow_up ? :answer_follow_up : :get_feedback), class: "button" %><small><%= study_text(:nova_checks_your_reasoning) %></small></div>
+        <% end %>
+        <% end %>
+        <% if latest&.ready? && latest.outcome == "correct" && index + 1 < tasks.size %><%= link_to study_text(:next_question), lesson_path(lesson, exercise_index: index + 1, anchor: "exercise-#{index + 1}"), class: "button secondary" %><% end %>
+        <% if task.revealed %>
+          <div class="practice-explanation"><strong><%= study_text(:answer_and_reasoning) %></strong><p><%= exercise["answer"] %></p><small><%= study_text(:revealed_answer_notice) %></small></div>
+        <% else %>
+          <%= button_to study_text(:compare_with_the_explanation), reveal_lesson_path(lesson, exercise_index: index), class: "link-button" %>
+        <% end %>
+        <% if task.history.any? %><details class="practice-history"><summary><%= study_text(:earlier_responses) %></summary><% task.history.each do |attempt| %><%= render "feedback", attempt: attempt, lesson: lesson %><% end %></details><% end %>
+      </div>
+    </details>
+  <% end %>
+  <% earlier_attempts = practice.earlier_attempts %>
+  <% if earlier_attempts.any? %><details class="practice-history"><summary><%= study_text(:practice_from_earlier_lesson_versions) %></summary><% earlier_attempts.each do |attempt| %><%= render "feedback", attempt: attempt, lesson: lesson %><% end %></details><% end %>
+  <footer class="lesson-completion"><div><strong><%= study_text(:a_small_step_forward) %></strong><p><%= study_text(:completion_explanation) %></p></div>
+    <% if lesson.study_session.completed? %>
+      <div class="lesson-completed">
+        <span class="lesson-completed-badge"><%= study_text(:session_completed) %></span>
+        <div class="lesson-completed-actions">
+          <% if (next_session = local_assigns[:next_session]) %>
+            <% if next_session.lesson_card %>
+              <%= link_to "#{study_text(:next_lesson)} →", lesson_path(next_session.lesson_card), class: "btn primary", data: { turbo_frame: "_top" } %>
+            <% else %>
+              <%= button_to "#{study_text(:next_lesson)} →", start_study_session_path(next_session), class: "btn primary", data: { turbo_frame: "_top" } %>
+            <% end %>
+          <% end %>
+          <%= link_to study_text(:back_to_today), home_path, class: "btn secondary", data: { turbo_frame: "_top" } %>
+        </div>
+      </div>
+    <% else %>
+      <%= button_to study_text(:complete_this_study_session), study_session_path(lesson.study_session, study_session: { completed: "1" }, return_to: "lesson"), method: :patch, class: "button", data: { turbo_frame: "_top" } %>
+    <% end %>
+  </footer>
+</section>

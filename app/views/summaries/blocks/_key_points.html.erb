@@ -1,0 +1,10 @@
+<%# locals: (block:) %>
+<div class="summary-block summary-key-points">
+  <% if block.title.present? %><h3><%= summary_inline(block.title) %></h3><% end %>
+  <% if block.key_points.lead %><p class="summary-list-lead"><%= summary_inline(block.key_points.lead) %></p><% end %>
+  <ul>
+    <% block.key_points.items.each do |point| %>
+      <li><strong><%= summary_inline(point[:label]) %></strong><% if point[:detail].present? %> <p><%= summary_inline(point[:detail]) %></p><% end %></li>
+    <% end %>
+  </ul>
+</div>

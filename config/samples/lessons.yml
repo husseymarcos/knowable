@@ -1,0 +1,125 @@
+- slug: big-o
+  subject: Computer science
+  title: Make sense of Big O
+  description: Two loops. Two very different amounts of work.
+  seo_title: "Big O Notation Explained: O(n) vs O(n²) Loops + Practice | Knowable"
+  seo_description: "Learn Big O notation with worked Python loop examples, an O(n) vs O(n²) comparison table, an interactive 3D growth lab, and practice questions—no account needed."
+  symbol: "{ }"
+  duration: 4 min
+  reference:
+    - term: O(n) · One full pass
+      meaning: n items need n fixed-work operations. Doubling n doubles the work.
+    - term: O(n²) · Every pair
+      meaning: n outer iterations × n inner iterations. Doubling n quadruples the work.
+    - term: Separate passes
+      meaning: Add their work. n + n = 2n grows linearly, so its usual tight growth class is O(n).
+    - term: Count operations
+      meaning: Big O describes an upper bound on growth, not seconds on a particular computer.
+  nova:
+    - question: Explain it more simply
+      answer: "Think of a class list. Reading each name once takes n checks. Comparing every name with every other name takes n × n checks. Big O helps describe how that work grows when the class gets bigger."
+    - question: Why does doubling n mean four times the work?
+      answer: "In the every-pair example, doubling n makes the outer loop run twice as often AND the inner loop run twice as often. Together that is 2 × 2 = 4 times the comparisons. With 20 names you make 400 comparisons; with 40, you make 1,600. Try Nested loops in the 3D explorer to see it."
+    - question: Are two loops always O(n²)?
+      answer: "No. Two separate full passes do n + n = 2n operations, so doubling n only doubles the work. The growth is linear. Our nested example does n × n operations because the full inner loop runs for every outer iteration. Count how often the work happens, rather than counting loops in the code."
+    - question: Give me a hint for the practice
+      answer: "For the first question, ask whether the second pass happens once or once for EVERY item in the first pass. For the second question, write the comparison count as n × n, then replace n with the new number of names."
+  html: |
+    <article>
+      <header><h1>Make sense of Big O</h1><p>Learn to count how an algorithm's work scales, tell a single pass from a nested loop, and explain why constant factors drop out.</p></header>
+      <section><h2>Count the work, not the seconds</h2><p>Imagine checking every name on a class list. With 10 names, you check 10 entries. With 100 names, you check 100. The amount of work grows in direct proportion to the list size.</p><p>In computer science, timing code in seconds is unreliable because a faster laptop gives a smaller number for the exact same algorithm. Big O solves that by counting how the number of basic operations grows as the input size <code>n</code> gets large.</p><aside class="lesson-callout lesson-callout--jargon"><p><strong>Plain English for "asymptotic upper bound":</strong> Big O asks what shape the growth curve has once <code>n</code> is huge. It ignores machine speed and small fixed overhead so you can compare two algorithms fairly.</p></aside><aside class="lesson-callout lesson-callout--insight"><p><strong>The idea to keep:</strong> Ask what happens to the total number of operations when you double the input size <code>n</code>.</p></aside></section>
+      <section><h2>One full pass: O(n)</h2><pre><code>for name in names:
+        print(name)</code></pre><p>For a list of <code>n</code> names, the loop body runs once per item. If each <code>print</code> takes a fixed amount of work, the total work is <code>c × n</code> for some constant <code>c</code>.</p><figure class="lesson-formula"><pre><code>Work(n) = c × n  →  O(n)</code></pre><dl><dt>n</dt><dd>The size of the input (here, the number of names in the list).</dd><dt>c</dt><dd>The fixed cost of one iteration (independent of <code>n</code>).</dd><dt>O(n)</dt><dd>Linear growth: doubling <code>n</code> doubles the total work.</dd></dl><figcaption>Constant multipliers like <code>c</code> change the slope, not the linear shape of growth.</figcaption></figure></section>
+      <section><h2>Every pair: O(n²)</h2><div class="lesson-example"><h3>Worked walkthrough: comparing every pair of names</h3><pre><code>for first in names:
+        for second in names:
+            compare(first, second)</code></pre><ol class="lesson-steps"><li><strong>Count the outer loop.</strong> The outer loop picks <code>first</code> once for each of the <code>n</code> names.</li><li><strong>Count the inner loop per outer step.</strong> For every single choice of <code>first</code>, the inner loop walks through all <code>n</code> names again.</li><li><strong>Multiply, do not add.</strong> Because the full inner loop runs for each outer iteration, the total comparisons are <code>n × n = n²</code>.</li><li><strong>Test what doubling does.</strong> Double <code>n</code> from 20 to 40: both loops double, so work becomes <code>2 × 2 = 4</code> times larger (400 jumps to 1,600).</li></ol></div><table><caption>Number of operations as the list grows</caption><thead><tr><th scope="col">Names (n)</th><th scope="col">One pass O(n)</th><th scope="col">Every pair O(n²)</th></tr></thead><tbody><tr><th scope="row">10</th><td>10</td><td>100</td></tr><tr><th scope="row">20</th><td>20</td><td>400</td></tr><tr><th scope="row">100</th><td>100</td><td>10,000</td></tr></tbody></table></section>
+      <section><h2>Two loops do not always mean O(n²)</h2><p>Students often see two <code>for</code> loops in a function and immediately guess <code>O(n²)</code>. Whether you add or multiply depends entirely on whether one loop sits <em>inside</em> the other.</p><details class="lesson-check"><summary>Pause and predict: what is the growth class of two separate full passes over the same list?</summary><p><strong>O(n), not O(n²).</strong> The first pass does <code>n</code> operations and the second pass does another <code>n</code> operations, for <code>n + n = 2n</code> total. Doubling <code>n</code> still only doubles the work, so the growth is linear.</p></details><aside class="lesson-callout lesson-callout--trap"><p><strong>Common exam trap:</strong> Counting the number of loops instead of how they compose. Sequential loops <em>add</em> (<code>n + n = 2n → O(n)</code>); nested loops <em>multiply</em> (<code>n × n = n² → O(n²)</code>). Also note that a tighter notation for exact growth is <code>Θ(n)</code>, while Big O denotes an upper bound.</p></aside></section>
+    </article>
+  exercises:
+    - question: A program scans a list of n names twice, in two separate loops. What is its growth class?
+      answer: O(n). There are 2n checks, so doubling the list doubles the work. The passes are separate, not nested.
+      choices: ["O(1)", "O(n)", "O(n²)"]
+      correct: "O(n)"
+      hint: Does the second pass run once, or once for every item in the first pass?
+    - question: The every-pair example makes 400 comparisons for 20 names. How many comparisons does it make for 40 names?
+      answer: 1,600 comparisons. The two loops each run 40 times, so 40 × 40 = 1,600. Doubling the input quadruples the work.
+- slug: force-diagrams
+  subject: Physics
+  title: Draw force diagrams
+  description: Find the forces on a book. Leave the motion out.
+  seo_title: "How to Draw Free-Body Force Diagrams: Worked Example + Practice | Knowable"
+  seo_description: "Learn to draw free-body force diagrams step by step: identify weight and normal force, check net force at rest, avoid third-law mistakes, and practice free."
+  symbol: "↓ ↑"
+  duration: 3 min
+  reference:
+    - term: Choose the object
+      meaning: Include only external forces acting on that one object.
+    - term: Weight and normal force
+      meaning: Earth pulls the book down. The horizontal table pushes it up.
+    - term: At rest in this example
+      meaning: Zero acceleration means zero net force. N − mg = 0, so N = mg.
+    - term: Third-law pairs
+      meaning: The two partner forces act on different objects.
+  nova:
+    - question: Explain it more simply
+      answer: "Focus on the book. Earth pulls it down and the table pushes it up. The book stays at rest because these forces balance. Being still does not mean the forces disappear."
+    - question: Why isn’t there a force of rest?
+      answer: "A force comes from an interaction, such as Earth's gravity or contact with the table. Rest describes motion, not another interaction. Draw the actual pushes and pulls, then use zero acceleration to check that they balance."
+    - question: Are weight and normal force a third-law pair?
+      answer: "No. They both act on the book. A third-law pair acts on two different objects. The partner of the table pushing the book up is the book pushing the table down."
+    - question: Give me a hint for the practice
+      answer: "Name an interaction and ask which object receives its force. If it acts on the table rather than the book, it belongs in the table's diagram."
+  html: |
+    <article>
+      <header><h1>Draw force diagrams</h1><p>Isolate one object, identify every external push or pull acting on it, and connect the diagram to Newton's second law.</p></header>
+      <section><h2>Choose one object first</h2><p>A free-body diagram isolates <strong>one</strong> object from the rest of the universe and shows only the external forces acting <em>on</em> that object. Start by choosing the book and sketching it as a simple dot or box.</p><aside class="lesson-callout lesson-callout--insight"><p><strong>The core rule:</strong> Every arrow you draw must come from a real physical interaction pulling or pushing on the chosen object.</p></aside></section>
+      <section><h2>Find the interactions</h2><p>Ask two questions: what touches the book, and what pulls on it from a distance? Earth pulls the book downward through gravity (its weight, <code>mg</code>). The horizontal table pushes the book upward through direct contact.</p><aside class="lesson-callout lesson-callout--jargon"><p><strong>Why it is called the "normal" force:</strong> In geometry, <em>normal</em> means perpendicular. The table's contact push acts straight out at a 90° angle to the surface, not because the force is "ordinary."</p></aside><figure class="lesson-diagram"><pre>       ↑ Normal force, N (table pushing up)
+       ■ Book
+       ↓ Weight, mg (Earth pulling down)</pre><figcaption>For a book at rest with only these two vertical forces, the two arrows have equal length.</figcaption></figure></section>
+      <section><h2>Use the motion to compare forces</h2><div class="lesson-example"><h3>Worked check: why N equals mg here</h3><ol class="lesson-steps"><li><strong>Read the motion.</strong> The book stays at rest on the table, so its acceleration is <code>a = 0</code>.</li><li><strong>Apply Newton's second law.</strong> Net force equals mass times acceleration, so <code>F_net = ma = 0</code>.</li><li><strong>Pick a positive direction.</strong> Taking upward as positive gives <code>N − mg = 0</code>.</li><li><strong>Solve for the contact force.</strong> Rearranging gives <code>N = mg</code>: both forces are still present and cancel out.</li></ol></div><figure class="lesson-formula"><pre><code>F_net = N − mg = ma = 0  →  N = mg</code></pre><dl><dt>N</dt><dd>Normal force from the table pushing upward (in newtons).</dd><dt>m</dt><dd>Mass of the book (in kilograms).</dd><dt>g</dt><dd>Gravitational field strength near Earth's surface (≈ 9.8 m/s²).</dd><dt>a</dt><dd>Acceleration of the book (zero because it stays at rest).</dd></dl><figcaption>Zero net force means the forces balance, not that the forces vanish.</figcaption></figure></section>
+      <section><h2>Two traps that cost exam points</h2><details class="lesson-check"><summary>Pause and predict: are the book's weight and the table's normal force a Newton's third-law pair?</summary><p><strong>No.</strong> Both forces act on the <em>same</em> object (the book). A Newton's third-law pair always acts on two <em>different</em> objects. The third-law partner to the table pushing up on the book is the book pushing down on the table, which belongs in the table's diagram, not the book's.</p></details><aside class="lesson-callout lesson-callout--trap"><p><strong>Do not invent a "force of rest":</strong> Being still describes the book's motion (<code>a = 0</code>), not a separate physical interaction. Draw only real interactions, then use the motion to check how they balance.</p></aside></section>
+    </article>
+  exercises:
+    - question: A book rests on a horizontal table with no other pushes or pulls. Name the two forces on the book and their directions.
+      answer: Earth's gravitational force (weight) acts downward. The table's normal force acts upward. With no acceleration and no other vertical forces, their magnitudes are equal.
+    - question: Should the downward force the book exerts on the table appear in the book's free-body diagram?
+      answer: No. That force acts on the table. The book's diagram includes only forces acting on the book, not forces the book exerts on another object.
+- slug: chain-rule
+  subject: Calculus
+  title: Unpack the chain rule
+  description: Differentiate a function inside another function.
+  seo_title: "Chain Rule in Calculus Explained: Step-by-Step Examples + Practice | Knowable"
+  seo_description: "Learn how to differentiate composite functions with the chain rule f′(g(x))·g′(x), worked examples, common mistakes to avoid, and free practice questions."
+  symbol: "f′(x)"
+  duration: 4 min
+  reference:
+    - term: Identify the layers
+      meaning: In f(g(x)), g is the inner function and f is the outer function.
+    - term: Chain rule
+      meaning: Differentiate the outside, keep the inside, then multiply by the inner derivative.
+    - term: Formula
+      meaning: The derivative of f(g(x)) is f′(g(x)) × g′(x).
+    - term: Check the example
+      meaning: The derivative of (3x + 1)² is 2(3x + 1) × 3 = 6(3x + 1).
+  nova:
+    - question: Explain it more simply
+      answer: "Imagine two machines. The first turns x into 3x + 1. The second squares that result. To find how fast the final output changes, multiply the rate of the second machine by the rate of the first. That is why both derivatives appear."
+    - question: How do I spot the inner function?
+      answer: "Ask what you calculate before the final operation. In (3x + 1)² you calculate 3x + 1 before squaring, so 3x + 1 is the inner function. Temporarily replace it with u: the outside becomes u²."
+    - question: Why multiply by the inner derivative?
+      answer: "The outer derivative measures change with respect to its input u. But u itself changes with x. Multiplying by the inner derivative accounts for that change. In our example, u = 3x + 1 changes three times as fast as x, giving the extra factor of 3."
+    - question: Give me a hint for the practice
+      answer: "Replace the expression inside the power with u. Differentiate the power of u, put the original expression back, then multiply by its derivative with respect to x. Check that the inner derivative appears in your final answer."
+  html: |
+    <article>
+      <header><h1>Unpack the chain rule</h1><p>Differentiate a function nested inside another function by tracking how rates of change multiply across layers.</p></header>
+      <section><h2>A function inside a function</h2><p>In <code>(3x + 1)²</code>, you perform two operations in sequence: first compute <code>3x + 1</code>, then square the result. That gives two nested layers: the inner function <code>g(x) = 3x + 1</code> and the outer function <code>f(u) = u²</code>.</p><aside class="lesson-callout lesson-callout--jargon"><p><strong>Plain English for "composite function":</strong> A composite function <code>f(g(x))</code> is just two machines wired in series. The output of machine <code>g</code> feeds straight into the input of machine <code>f</code>.</p></aside><figure class="lesson-formula"><pre><code>d/dx [ f(g(x)) ] = f′(g(x)) × g′(x)</code></pre><dl><dt>g(x)</dt><dd>The inner function you evaluate first.</dd><dt>f(u)</dt><dd>The outer function applied to the inner result.</dd><dt>f′(g(x))</dt><dd>How fast the outer output changes per unit change in the inner value.</dd><dt>g′(x)</dt><dd>How fast the inner value itself changes as <code>x</code> moves.</dd></dl><figcaption>Rates multiply in series: if the inner value moves 3× as fast as x, the final output moves 3× as fast too.</figcaption></figure></section>
+      <section><h2>Take it one layer at a time</h2><div class="lesson-example"><h3>Worked example: differentiate (3x + 1)²</h3><ol class="lesson-steps"><li><strong>Name the inner layer.</strong> Let <code>u = 3x + 1</code> so the outer expression becomes <code>u²</code>.</li><li><strong>Differentiate the outside.</strong> The derivative of <code>u²</code> with respect to <code>u</code> is <code>2u</code>.</li><li><strong>Put the inside back unchanged.</strong> Replacing <code>u</code> gives <code>2(3x + 1)</code>.</li><li><strong>Multiply by the inner derivative.</strong> The derivative of <code>3x + 1</code> is <code>3</code>, so <code>2(3x + 1) × 3 = 6(3x + 1)</code>.</li></ol></div></section>
+      <section><h2>Check it another way</h2><p>Expand <code>(3x + 1)²</code> into <code>9x² + 6x + 1</code>. Differentiating term by term gives <code>18x + 6</code>, which factors to <code>6(3x + 1)</code>—the exact same result.</p><details class="lesson-check"><summary>Pause and predict: what if the expression were (3x + 1)⁵⁰?</summary><p>Expanding <code>(3x + 1)⁵⁰</code> would take 51 terms, whereas the chain rule finishes in one line: <code>50(3x + 1)⁴⁹ × 3 = 150(3x + 1)⁴⁹</code>. That is why the chain rule exists.</p></details></section>
+      <section><h2>The easy-to-miss step</h2><aside class="lesson-callout lesson-callout--trap"><p><strong>Most common mistake:</strong> Stopping at <code>2(3x + 1)</code> and forgetting the inner derivative. Because <code>3x + 1</code> changes three times as fast as <code>x</code>, omitting <code>× 3</code> makes your derivative off by a factor of 3.</p></aside></section>
+    </article>
+  exercises:
+    - question: What is the derivative of (2x + 5)³? Identify the inner derivative before simplifying.
+      answer: The outer derivative gives 3(2x + 5)². The inner derivative is 2. Multiply to get 6(2x + 5)².
+    - question: Someone says the derivative of (x² + 1)² is 2(x² + 1). Which step did they miss?
+      answer: They missed multiplying by the inner derivative, 2x. The complete derivative is 2(x² + 1) × 2x = 4x(x² + 1).

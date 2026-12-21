@@ -1,0 +1,478 @@
+<article>
+  <h1>Big O and Algorithm Growth: Bounds, Cases, and Common Patterns</h1>
+
+  <section>
+    <h2>What this topic is about</h2>
+    <p>
+      Algorithm analysis describes how the work done by an algorithm grows as input size grows.
+      In this course material, let <strong>n</strong> be the input size and <strong>T(n)</strong> be the number of elementary operations performed.
+      The main idea is not to measure wall-clock time directly, but to compare growth rates under a stated computation model.
+    </p>
+    <p>
+      Under the assumptions in <em>big-o-source.txt</em>, array indexing, arithmetic on fixed-size values, and each call to <code>process(item)</code>
+      count as constant work. This assumption is important: if the computation model changes, the operation count may change too.
+    </p>
+    <p>
+      A key caution from the source is that an operation count is <strong>not</strong> a measurement in milliseconds.
+      Actual execution time also depends on hardware, implementation, data representation, and input characteristics.
+    </p>
+  </section>
+
+  <section>
+    <h2>Core terminology</h2>
+    <dl>
+      <dt><strong>Asymptotic analysis</strong></dt>
+      <dd>Studying how running time or space usage grows for large input sizes, ignoring finite initial irregularities.</dd>
+
+      <dt><strong>Big O</strong></dt>
+      <dd>An asymptotic upper bound on growth.</dd>
+
+      <dt><strong>Theta</strong> (<strong>Θ</strong>)</dt>
+      <dd>A tight asymptotic bound: both an upper and a lower bound of the same growth class.</dd>
+
+      <dt><strong>Omega</strong> (<strong>Ω</strong>)</dt>
+      <dd>An asymptotic lower bound on growth.</dd>
+
+      <dt><strong>Auxiliary space</strong></dt>
+      <dd>Extra memory used by an algorithm, excluding the input storage unless stated otherwise.</dd>
+
+      <dt><strong>Best case / average case / worst case</strong></dt>
+      <dd>Different input scenarios that may lead to different time or space costs. These cases must be stated explicitly.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Big O, Theta, and Omega</h2>
+
+    <h3>Formal meaning</h3>
+    <p>
+      The source defines these bounds using constants and a threshold <strong>n<sub>0</sub></strong>.
+      The threshold allows us to ignore a finite initial range of inputs and focus on large-scale growth.
+    </p>
+
+    <table>
+      <caption>Asymptotic bound definitions from the source</caption>
+      <thead>
+        <tr>
+          <th scope="col">Notation</th>
+          <th scope="col">Meaning</th>
+          <th scope="col">Formal condition</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>O(g(n))</strong></td>
+          <td>Upper bound</td>
+          <td>There exist positive constants <code>c</code> and <code>n<sub>0</sub></code> such that <code>0 ≤ T(n) ≤ c g(n)</code> for every <code>n ≥ n<sub>0</sub></code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Θ(g(n))</strong></td>
+          <td>Tight bound</td>
+          <td>There exist positive constants <code>c<sub>1</sub></code>, <code>c<sub>2</sub></code>, and <code>n<sub>0</sub></code> such that <code>c<sub>1</sub>g(n) ≤ T(n) ≤ c<sub>2</sub>g(n)</code> for every <code>n ≥ n<sub>0</sub></code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Ω(g(n))</strong></td>
+          <td>Lower bound</td>
+          <td>There exist positive constants <code>c</code> and <code>n<sub>0</sub></code> such that <code>T(n) ≥ c g(n)</code> for every <code>n ≥ n<sub>0</sub></code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Why the threshold matters</h3>
+    <p>
+      The constants and threshold mean that asymptotic notation ignores small-input irregularities.
+      This is useful because the long-run growth pattern matters more than a few early values.
+      However, the source stresses that constants still matter for finite inputs, so asymptotic notation is not a reason to ignore actual measurements.
+    </p>
+
+    <h3>Loose versus tight descriptions</h3>
+    <p>
+      A function can belong to more than one Big O class.
+      For example, a linear function may belong to both <strong>O(n)</strong> and <strong>O(n<sup>2</sup>)</strong>.
+      The tighter statement is <strong>Θ(n)</strong>, because it captures the true growth class more precisely.
+    </p>
+  </section>
+
+  <section>
+    <h2>Source-grounded numerical example: <code>T(n) = 3n + 2</code></h2>
+    <p>
+      The source gives <code>T(n) = 3n + 2</code> as an example of a linear function.
+      For <code>n ≥ 1</code>, we can show:
+    </p>
+    <pre><code>3n + 2 ≤ 5n</code></pre>
+    <p>
+      so <code>c = 5</code> and <code>n<sub>0</sub> = 1</code> establish <strong>O(n)</strong>.
+      It is also at least <code>3n</code>, which establishes <strong>Θ(n)</strong>.
+    </p>
+    <p>
+      The lesson here is that positive constant factors and lower-order terms do not change the asymptotic growth class.
+      For a polynomial, the highest-degree nonzero term controls asymptotic growth.
+    </p>
+  </section>
+
+  <section>
+    <h2>Common growth classes and how to recognize them</h2>
+
+    <table>
+      <caption>Typical tight growth classes under the source’s constant-cost assumptions</caption>
+      <thead>
+        <tr>
+          <th scope="col">Pattern</th>
+          <th scope="col">Growth class</th>
+          <th scope="col">Interpretation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Array indexing</td>
+          <td>Θ(1)</td>
+          <td>Constant work under the stated model.</td>
+        </tr>
+        <tr>
+          <td>Repeatedly halving a positive search interval</td>
+          <td>Θ(log n)</td>
+          <td>The number of steps grows slowly because the candidate set shrinks by a factor of about 2 each time.</td>
+        </tr>
+        <tr>
+          <td>Visiting all <code>n</code> items</td>
+          <td>Θ(n)</td>
+          <td>Work grows proportionally to input size.</td>
+        </tr>
+        <tr>
+          <td>Standard merge sort</td>
+          <td>Θ(n log n)</td>
+          <td>Recursive splitting creates logarithmic levels, and each level does linear total work.</td>
+        </tr>
+        <tr>
+          <td>Two full nested loops each running <code>n</code> times</td>
+          <td>Θ(n<sup>2</sup>)</td>
+          <td>Work multiplies across nesting.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      Logarithm bases greater than one differ only by a constant factor, so base-2 logarithms and natural logarithms have the same asymptotic class.
+    </p>
+  </section>
+
+  <section>
+    <h2>Worked code analysis</h2>
+
+    <h3>One full loop</h3>
+    <p>
+      Consider the source’s example:
+    </p>
+    <pre><code>for item in items:
+    process(item)</code></pre>
+    <p>
+      Under the constant-work assumption for <code>process(item)</code>, the loop performs one constant-cost action per item.
+      Since it runs once for each of the <code>n</code> items, the total work is <strong>Θ(n)</strong>.
+    </p>
+
+    <h3>Two consecutive full loops</h3>
+    <p>
+      If we run one full loop and then another full loop:
+    </p>
+    <pre><code>for item in items:
+    process(item)
+
+for item in items:
+    process(item)</code></pre>
+    <p>
+      the total work is <code>n + n = 2n</code> calls to <code>process</code>.
+      This remains <strong>Θ(n)</strong>.
+      The key point is that consecutive work adds; it does not multiply.
+    </p>
+
+    <h3>Two full nested loops</h3>
+    <p>
+      By contrast, this nested pattern:
+    </p>
+    <pre><code>for i in range(n):
+    for j in range(n):
+        process((i, j))</code></pre>
+    <p>
+      performs <code>n × n</code> calls, so the work is <strong>Θ(n<sup>2</sup>)</strong>.
+      Here, nesting causes multiplication because the inner loop runs once for each outer-loop iteration.
+    </p>
+
+    <h3>Triangular loop</h3>
+    <p>
+      The source also gives a triangular loop pattern where <code>j</code> runs from <code>0</code> to <code>i - 1</code>.
+      The total number of calls is:
+    </p>
+    <pre><code>0 + 1 + 2 + ... + (n - 1) = n(n - 1)/2</code></pre>
+    <p>
+      This is still <strong>Θ(n<sup>2</sup>)</strong>.
+      The important lesson is that a loop inside another loop does not automatically mean quadratic growth;
+      the exact number of inner iterations matters.
+    </p>
+
+    <h3>When nesting does not create quadratic growth</h3>
+    <p>
+      If an inner loop always runs five times, then its total work is <strong>Θ(n)</strong>, not <strong>Θ(n<sup>2</sup>)</strong>.
+      The outer loop repeats a constant amount of inner work, so the overall work stays linear.
+    </p>
+  </section>
+
+  <section>
+    <h2>Binary search</h2>
+
+    <h3>Prerequisites and mechanism</h3>
+    <p>
+      Binary search requires a <strong>sorted random-access sequence</strong>.
+      Each comparison discards roughly half of the remaining candidates.
+      That is why it has logarithmic growth: the candidate set shrinks geometrically.
+    </p>
+
+    <h4>Illustrative halving figure</h4>
+    <figure>
+      <pre><code>Size 16  →  8  →  4  →  2  →  1</code></pre>
+      <figcaption>Each step removes about half the remaining search interval.</figcaption>
+    </figure>
+
+    <p>
+      The source notes that an interval of size 16 can shrink through sizes 16, 8, 4, 2, and 1.
+      A typical implementation then performs one final comparison, so the exact number of comparisons depends on the stopping condition.
+    </p>
+
+    <h3>Time complexity</h3>
+    <p>
+      Under the source’s constant-cost assumptions for comparisons and index access, worst-case time is <strong>Θ(log n)</strong>.
+      Best-case time is <strong>Θ(1)</strong> when the first midpoint matches.
+    </p>
+
+    <h3>Important caveat</h3>
+    <p>
+      The standard <strong>O(log n)</strong> search claim excludes the cost of initially sorting an unsorted input.
+      So binary search is only logarithmic on the search phase itself, not on the entire process of preparing an unsorted array for searching.
+    </p>
+
+    <h3>Space usage</h3>
+    <p>
+      Iterative binary search uses <strong>Θ(1)</strong> auxiliary space.
+      This is a separate claim from time complexity and should be reported separately.
+    </p>
+  </section>
+
+  <section>
+    <h2>Merge sort</h2>
+
+    <h3>How it works</h3>
+    <p>
+      Merge sort repeatedly splits an input into two halves, recursively sorts both halves, and then merges the results.
+      The source emphasizes two key facts:
+    </p>
+    <ul>
+      <li>Merging <code>n</code> total items takes <strong>Θ(n)</strong> work.</li>
+      <li>There are <strong>Θ(log n)</strong> levels of splitting and merging.</li>
+    </ul>
+
+    <h4>Illustrative level figure</h4>
+    <figure>
+      <pre><code>Level 0:          n items total
+Level 1:      n/2 + n/2 = n items total
+Level 2:   n/4 + n/4 + n/4 + n/4 = n items total
+...
+Level log n: many small subproblems, still n items total</code></pre>
+      <figcaption>Each level does linear total merge work, and the number of levels grows logarithmically.</figcaption>
+    </figure>
+
+    <p>
+      Because each level has <strong>Θ(n)</strong> total work and there are <strong>Θ(log n)</strong> levels, the standard implementation runs in <strong>Θ(n log n)</strong> time.
+    </p>
+
+    <h3>Space usage</h3>
+    <p>
+      A typical array-based implementation uses <strong>Θ(n)</strong> auxiliary storage for merging.
+      Its recursion stack uses <strong>Θ(log n)</strong> additional space.
+      Time and auxiliary space should be reported separately.
+    </p>
+
+    <p>
+      Input storage is normally excluded from auxiliary-space analysis unless stated otherwise.
+    </p>
+  </section>
+
+  <section>
+    <h2>How to analyze an algorithm systematically</h2>
+    <ol>
+      <li>Define <strong>n</strong> clearly.</li>
+      <li>Choose the case being analyzed: best, average, or worst.</li>
+      <li>State the elementary-operation cost assumptions.</li>
+      <li>Count repetitions of the key operations.</li>
+      <li>Add consecutive work; multiply repeated nested work.</li>
+      <li>Simplify to the dominant growth term.</li>
+      <li>Check auxiliary space separately.</li>
+      <li>Check prerequisites such as sortedness or random access.</li>
+    </ol>
+    <p>
+      This workflow helps avoid common mistakes such as confusing linear and quadratic nesting,
+      or forgetting that a method like binary search depends on an already sorted input.
+    </p>
+  </section>
+
+  <section>
+    <h2>Numerical comparisons of growth</h2>
+    <p>
+      The source provides illustrative values for selected functions at <code>n = 8</code>, <code>16</code>, and <code>32</code>.
+      These numbers compare functions, not actual program runtimes.
+    </p>
+
+    <table>
+      <caption>Illustrative operation counts from the source</caption>
+      <thead>
+        <tr>
+          <th scope="col">Function</th>
+          <th scope="col">n = 8</th>
+          <th scope="col">n = 16</th>
+          <th scope="col">n = 32</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>1</code></td>
+          <td>1</td>
+          <td>1</td>
+          <td>1</td>
+        </tr>
+        <tr>
+          <td><code>log<sub>2</sub>(n)</code></td>
+          <td>3</td>
+          <td>4</td>
+          <td>5</td>
+        </tr>
+        <tr>
+          <td><code>n</code></td>
+          <td>8</td>
+          <td>16</td>
+          <td>32</td>
+        </tr>
+        <tr>
+          <td><code>n log<sub>2</sub>(n)</code></td>
+          <td>24</td>
+          <td>64</td>
+          <td>160</td>
+        </tr>
+        <tr>
+          <td><code>n<sup>2</sup></code></td>
+          <td>64</td>
+          <td>256</td>
+          <td>1024</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      These values show the qualitative differences in growth:
+      doubling <code>n</code> doubles <code>n</code>, quadruples <code>n<sup>2</sup></code>, and increases <code>log<sub>2</sub>(n)</code> by one.
+    </p>
+  </section>
+
+  <section>
+    <h2>Common misconceptions</h2>
+    <ul>
+      <li>
+        <strong>Misconception:</strong> Big O tells you the exact runtime.
+        <br>
+        <strong>Correction:</strong> Big O is an asymptotic upper bound on growth, not an exact time in milliseconds.
+      </li>
+      <li>
+        <strong>Misconception:</strong> If an algorithm is <code>O(n<sup>2</sup>)</code>, it must be quadratic in every meaningful sense.
+        <br>
+        <strong>Correction:</strong> <code>O(n<sup>2</sup>)</code> may be a correct but loose upper bound for a linear algorithm. Tightness matters.
+      </li>
+      <li>
+        <strong>Misconception:</strong> A loop inside a loop is always quadratic.
+        <br>
+        <strong>Correction:</strong> The inner loop’s iteration count may be constant or triangular, so the total may be linear or quadratic depending on the pattern.
+      </li>
+      <li>
+        <strong>Misconception:</strong> Binary search works on any array.
+        <br>
+        <strong>Correction:</strong> It requires a sorted random-access sequence.
+      </li>
+      <li>
+        <strong>Misconception:</strong> Asymptotic notation makes constants irrelevant in practice.
+        <br>
+        <strong>Correction:</strong> Constants still matter for finite input sizes, so actual measurements remain important.
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Concise terminology glossary</h2>
+    <dl>
+      <dt><strong>Dominant term</strong></dt>
+      <dd>The term that controls asymptotic growth in a sum or polynomial.</dd>
+
+      <dt><strong>Lower-order term</strong></dt>
+      <dd>A term whose growth becomes negligible compared with the dominant term as <code>n</code> becomes large.</dd>
+
+      <dt><strong>Random-access sequence</strong></dt>
+      <dd>A data structure that supports direct access to positions by index, which binary search needs.</dd>
+
+      <dt><strong>Auxiliary storage</strong></dt>
+      <dd>Extra memory used during execution, excluding the input unless otherwise stated.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Self-check questions</h2>
+
+    <details>
+      <summary>What is the tight growth class of <code>3n + 2</code> under the source’s assumptions?</summary>
+      <p>
+        <strong>Answer:</strong> <code>Θ(n)</code>.
+        <br>
+        <strong>Explanation:</strong> The source shows that for <code>n ≥ 1</code>, <code>3n + 2 ≤ 5n</code>, so it is <code>O(n)</code>.
+        It is also at least <code>3n</code>, so it is <code>Θ(n)</code>.
+      </p>
+    </details>
+
+    <details>
+      <summary>Why do two consecutive full loops remain linear rather than becoming quadratic?</summary>
+      <p>
+        <strong>Answer:</strong> Their work adds rather than multiplies.
+        <br>
+        <strong>Explanation:</strong> Each loop performs <code>n</code> calls, so the total is <code>n + n = 2n</code>, which is <code>Θ(n)</code>.
+        Quadratic growth appears when one loop is nested inside another in a way that multiplies the iteration counts.
+      </p>
+    </details>
+
+    <details>
+      <summary>Why is a triangular loop still quadratic?</summary>
+      <p>
+        <strong>Answer:</strong> Its total work is <code>0 + 1 + ... + (n - 1) = n(n - 1)/2</code>.
+        <br>
+        <strong>Explanation:</strong> That expression grows proportionally to <code>n<sup>2</sup></code>, so the loop is <code>Θ(n<sup>2</sup>)</code>.
+      </p>
+    </details>
+
+    <details>
+      <summary>What are the time and auxiliary-space costs of iterative binary search under the source assumptions?</summary>
+      <p>
+        <strong>Answer:</strong> Worst-case time is <code>Θ(log n)</code> and auxiliary space is <code>Θ(1)</code>.
+        <br>
+        <strong>Explanation:</strong> Each comparison discards about half the remaining interval, and the iterative version uses constant extra memory.
+      </p>
+    </details>
+
+    <details>
+      <summary>Why does Big O not by itself specify best, average, or worst case?</summary>
+      <p>
+        <strong>Answer:</strong> Because Big O is only an upper bound on growth.
+        <br>
+        <strong>Explanation:</strong> The source states that these bounds do not independently specify best, average, or worst case, so you must always say which case you are analyzing.
+      </p>
+    </details>
+  </section>
+
+  <footer>
+    <p><strong>Sources used:</strong></p>
+    <ul>
+      <li><em>big-o-source.txt</em> — “Algorithm analysis: growth, bounds, and common patterns”</li>
+    </ul>
+  </footer>
+</article>

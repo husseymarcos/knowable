@@ -1,0 +1,15 @@
+<h1 class="email-title">Your week</h1>
+<p class="email-message">
+  <% @courses.each do |course| %>
+    <strong><%= course.name %></strong> · <%= pluralize(course.ready_summaries_count, "saved document") %> ready<br>
+  <% end %>
+</p>
+<table role="presentation" cellspacing="0" cellpadding="0" border="0">
+  <tr>
+    <td class="email-button-wrapper"><%= link_to "Continue your study plan", @url, class: "email-button" %></td>
+  </tr>
+</table>
+
+<% content_for :email_footer do %>
+  You can turn off weekly recaps in Settings.
+<% end %>

@@ -1,0 +1,16 @@
+<% content_for(:title) { "Saved documents — Knowable" } %>
+<section class="library-page container page">
+  <header class="library-header">
+    <h1>Saved documents</h1>
+  </header>
+
+  <section class="<%= "dashboard-panel library-empty-panel" if @summaries.empty? %>" aria-label="Saved documents">
+    <% if @summaries.any? %>
+      <div class="summary-library-grid">
+        <%= render partial: "summaries/library_card", collection: @summaries, as: :summary %>
+      </div>
+    <% else %>
+      <%= render "summaries/empty_state", course: @course %>
+    <% end %>
+  </section>
+</section>

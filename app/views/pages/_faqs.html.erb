@@ -1,0 +1,8 @@
+<section class="lp-section" id="questions" aria-labelledby="questions-h">
+  <div class="lp-head"><h2 id="questions-h"><%= title %></h2><% if local_assigns[:note] %><p><%= note %></p><% end %></div>
+  <div class="lp-card lp-faq">
+    <% faqs.each do |question, answer| %>
+      <div class="faq__item"><h3><%= question %></h3><p><%= answer %></p></div>
+    <% end %>
+  </div>
+</section>

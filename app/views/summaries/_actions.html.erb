@@ -1,0 +1,21 @@
+<%# locals: (summary:, reading: false) %>
+<div class="summary-actions">
+  <button type="button" class="button small" popovertarget="<%= dom_id(summary, :actions) %>"><%= study_text(:actions, record: summary) %> <%= ui_icon "chevron", size: 14 %></button>
+  <div id="<%= dom_id(summary, :actions) %>" class="summary-actions-menu" popover>
+    <% if summary.ready? %>
+      <%= link_to study_text(:download_pdf, record: summary), summary_download_path(summary), data: { turbo: false } %>
+      <% if summary.shared? %>
+        <button type="button" data-controller="copy" data-copy-text-value="<%= share_url(summary.share_token) %>" data-action="copy#copy"><%= study_text(:copy_share_link, record: summary) %></button>
+        <%= button_to study_text(:stop_sharing, record: summary), summary_share_path(summary), method: :delete %>
+      <% else %>
+        <%= button_to study_text(:share_link, record: summary), summary_share_path(summary), data: { controller: "copy", copy_text_value: share_url(summary.share_token), action: "copy#copyAndSubmit" } %>
+      <% end %>
+      <% if reading %>
+        <button type="button" data-controller="print" data-action="print#print"><%= study_text(:print, record: summary) %></button>
+      <% else %>
+        <%= link_to study_text(:print, record: summary), summary_path(summary, print: true), data: { turbo: false } %>
+      <% end %>
+    <% end %>
+    <button type="button" class="summary-actions-delete" data-action="dialog#open" aria-haspopup="dialog"><%= study_text(:delete_summary, record: summary) %></button>
+  </div>
+</div>

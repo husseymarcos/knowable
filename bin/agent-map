@@ -1,0 +1,33 @@
+#!/usr/bin/env ruby
+require "yaml"
+
+root = File.expand_path("..", __dir__)
+manifest_path = File.join(root, "config/surfaces.yml")
+manifest = YAML.load_file(manifest_path)
+surfaces = manifest.fetch("surfaces")
+
+if ARGV.delete("--check")
+  missing = surfaces.flat_map do |surface|
+    (surface.fetch("start", []) + surface.fetch("browser", [])).filter_map do |label, path|
+      "#{surface.fetch("change")}: missing #{label}: #{path}" unless File.exist?(File.join(root, path))
+    end
+  end
+  abort missing.join("\n") unless missing.empty?
+  puts "PASS Surface map"
+  exit
+end
+
+query = ARGV.join(" ").strip.downcase
+rows = surfaces.select do |surface|
+  query.empty? || [ surface.fetch("change"), surface.fetch("notes", ""), surface.fetch("start", []), surface.fetch("browser", []) ].join(" ").downcase.include?(query)
+end
+
+puts "| Change | Start here | Related browser behavior |"
+puts "| --- | --- | --- |"
+rows.each do |surface|
+  start = surface.fetch("start", []).map { |label, path| "[#{label}](#{path})" }.join(", ")
+  browser = surface.fetch("browser", []).map { |label, path| "[#{label}](#{path})" }.join(", ")
+  notes = surface.fetch("notes", "")
+  browser = [ browser, notes ].reject(&:empty?).join(" ")
+  puts "| #{surface.fetch("change")} | #{start} | #{browser} |"
+end

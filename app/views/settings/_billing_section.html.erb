@@ -1,0 +1,23 @@
+<%# locals: (user:) %>
+<% plan = user.plan %>
+<section class="settings-section" id="billing" data-settings-nav-target="section">
+  <h2 class="settings-section-label">Plan &amp; Billing</h2>
+  <div class="settings-tray">
+    <div class="settings-inspector-row">
+      <div class="settings-row-key">
+        <div class="settings-plan-title">
+          <strong><%= plan.name %> plan</strong>
+          <span class="settings-plan-pill <%= plan.free? ? 'is-free' : 'is-pro' %>"><%= plan.free? ? "Current" : "Pro" %></span>
+        </div>
+        <span><%= plan.free? ? "One course, with up to #{plan.limit_for(:materials)} files." : "Unlimited courses, with up to #{plan.limit_for(:materials)} files in each." %></span>
+      </div>
+      <div class="settings-row-val">
+        <% if user.pay_subscriptions.active.exists? %>
+          <%= button_to "Manage billing", billing_portal_path, class: "btn secondary", form: { data: { turbo: false } } %>
+        <% else %>
+          <%= link_to "Explore Pro", pricing_path, class: "btn settings-upgrade" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</section>

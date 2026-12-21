@@ -1,0 +1,9 @@
+<% content_for(:lang, @summary.reading_language) %>
+<% content_for(:title) { "#{@summary.title} — study document on Knowable" } %>
+<% content_for(:description) { "A saved study document for #{@summary.course.name} — read it on Knowable or start a study plan from your coursework." } %>
+<main class="summary-page" data-controller="summary-reading">
+  <%= render "summaries/document", summary: @summary, reader: true %>
+  <section class="summary-share-cta">
+    <%= link_to study_text(:make_your_own_summary, record: @summary), signup_path, class: "button" %>
+  </section>
+</main>

@@ -1,0 +1,66 @@
+<%
+  updated_on = PublicSeo.page_for(request.path).updated_on
+  files = "PDF, PPTX, DOCX, Markdown and text, up to #{number_to_human_size(Material::Intake::MAX_SIZE)} each. Text only"
+  free = "#{pluralize(Plan::FREE_COURSE_LIMIT, "course")}, up to #{Plan::FREE_MATERIAL_LIMIT} files, no credit card"
+  paid = "$#{Plan::PRO_MONTHLY_PRICE} USD a month: unlimited courses, up to #{Plan::PRO_MATERIAL_LIMIT} files each"
+  rows = [
+    [ "Best for", "Knowing what to study today and learning it", "Asking questions across many sources" ],
+    [ "Study plan", "A daily plan built from your files, sized to your study days and minutes", "You can ask for a plan in chat; the help pages listed below describe no daily schedule" ],
+    [ "Missed days", "Unfinished topics move to your next study days", "You would ask for a new plan" ],
+    [ "Exam date", "Optional; add it any time and the remaining plan is reshaped", "You can mention it in chat" ],
+    [ "Study material", "Short lessons with practice and feedback, and Nova", "Chat, reports, flashcards, quizzes, audio and video overviews" ],
+    [ "Files", files, "PDF, PPTX, DOCX, text, CSV, images, audio, web pages and YouTube, up to 200 MB or 500,000 words each" ],
+    [ "Free plan", free, "100 notebooks, 50 sources per notebook; usage limits apply" ],
+    [ "Paid plan", paid, "Through Google AI plans" ]
+  ]
+  faqs = [
+    [ "Is Gemini Notebook the same as NotebookLM?", "Yes. Google renamed NotebookLM to Gemini Notebook in July 2026." ],
+    [ "Can Gemini Notebook make a study plan?", "You can ask for one in chat. Knowable keeps the plan, moves unfinished topics and adds reviews as you study. Google also offers study notebooks in the Gemini app, which give lessons based on a diagnostic quiz." ],
+    [ "Does Knowable read images and diagrams?", "No. Knowable reads the text in your files. It does not read images or scanned pages." ]
+  ]
+  lead = "Use Gemini Notebook (formerly NotebookLM) to ask questions about your course files and make quizzes and flashcards from them. Use Knowable if you want those files turned into a plan that says what to study each day, with a short lesson and practice for each topic."
+%>
+<% content_for(:title) { "Knowable vs Gemini Notebook (formerly NotebookLM) for Exams, 2026" } %>
+<% content_for(:description) { "Gemini Notebook answers questions about your sources. Knowable schedules what to study each day and teaches it. Compare planning, files, limits and price." } %>
+<% content_for(:head) do %>
+  <%= seo_json_ld_tag(PublicSeo.coursework_page_json_ld(path: request.path, description: content_for(:description), faqs: faqs)) %>
+<% end %>
+<%= render layout: "pages/landing_page", locals: { title: "Knowable vs Gemini Notebook for exam study", lead: lead, cta: true } do %>
+  <section class="lp-section" aria-labelledby="table-h">
+    <div class="lp-head"><h2 id="table-h">Side by side</h2><p>Written by Knowable. Gemini Notebook details checked against the pages linked below on <time datetime="<%= updated_on.iso8601 %>"><%= updated_on.strftime("%B %-d, %Y") %></time>.</p></div>
+    <%= render "pages/comparison_table", other: "Gemini Notebook", rows: rows %>
+  </section>
+
+  <section class="lp-section" aria-labelledby="choose-h">
+    <div class="lp-head"><h2 id="choose-h">Which one to choose</h2></div>
+    <div class="lp-grid lp-grid--2">
+      <article class="lp-card lp-choice is-ours">
+        <h3>Choose Knowable if</h3>
+        <ul class="checks">
+          <li>You do not know where to start, or you keep falling behind.</li>
+          <li>You want to answer a question before seeing the explanation.</li>
+          <li>You study several courses and want one list for today.</li>
+        </ul>
+      </article>
+      <article class="lp-card lp-choice">
+        <h3>Choose Gemini Notebook if</h3>
+        <ul class="checks">
+          <li>You want to question many sources at once for free.</li>
+          <li>Your material is audio, video or images.</li>
+          <li>You want flashcards, quizzes or audio overviews.</li>
+        </ul>
+      </article>
+    </div>
+    <div class="lp-card lp-prose"><h3>How to test both</h3><p>Upload one unit to each. In Gemini Notebook, take a quiz. In Knowable, do the first day of the plan. Check both against your notes, especially formulas and diagrams. You can use both: Knowable for the plan, Gemini Notebook for questions across every source.</p></div>
+  </section>
+
+  <%= render "pages/faqs", title: "Questions", faqs: faqs %>
+
+  <p class="lp-source lp-sources">Sources:
+    <%= link_to "Gemini Notebook plans and limits", "https://support.google.com/gemininotebook/answer/16213268?hl=en", rel: "noopener" %>
+    <%= link_to "Gemini Notebook source types", "https://support.google.com/gemininotebook/answer/16215270?hl=en", rel: "noopener" %>
+    <%= link_to "NotebookLM is now Gemini Notebook", "https://blog.google/innovation-and-ai/products/gemini-notebook/notebooklm-gemini-notebook/", rel: "noopener" %>
+    <%= link_to "Study notebooks in the Gemini app", "https://blog.google/innovation-and-ai/products/gemini-app/gemini-study-notebooks/", rel: "noopener" %>
+    <%= link_to "Knowable pricing", pricing_path %>
+  </p>
+<% end %>

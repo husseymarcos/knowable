@@ -1,0 +1,15 @@
+<%# locals: (block:) %>
+<figure class="summary-block summary-table">
+  <% if block.title.present? %><h3><%= summary_inline(block.title) %></h3><% end %>
+  <table>
+    <% if block.columns.any? %><thead><tr><% block.columns.each do |column| %><th scope="col"><%= summary_inline(column) %></th><% end %></tr></thead><% end %>
+    <tbody>
+      <% block.entries.each do |entry| %>
+        <tr>
+          <th scope="row"><%= summary_inline(entry.label) %></th>
+          <% entry.cells.each do |cell| %><td><%= summary_inline(cell) %></td><% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</figure>

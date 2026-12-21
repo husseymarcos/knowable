@@ -1,0 +1,13 @@
+<% document = @lesson.document %>
+<!doctype html><html lang="<%= @lesson.reading_language %>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><%= @lesson.title %></title><style><%= Rails.root.join("app/assets/stylesheets/lesson_print.css").read.html_safe %></style></head><body>
+<main class="lesson-studio lesson-standalone">
+  <nav class="lesson-toolbar"><a href="<%= lesson_url(@lesson) %>">Knowable</a><span><%= study_text(:saved_lesson) %></span></nav>
+  <%= render "lessons/masthead", lesson: @lesson, document: document %>
+  <div class="lesson-reading">
+    <div class="study-notes lesson-document" id="explanation"><%= lesson_reader_html(document, lesson: @lesson) %></div>
+    <%= render "lessons/self_practice", lesson: @lesson %>
+    <%= render "lessons/reference_sheet", lesson: @lesson, standalone: true %>
+    <%= render "lessons/print_answers", lesson: @lesson %>
+    <footer class="lesson-export-footer"><%= study_text(:open) %> <a href="<%= lesson_url(@lesson) %>">Knowable</a> <%= study_text(:to_ask_nova_and_save_your_progress) %></footer>
+  </div>
+</main></body></html>

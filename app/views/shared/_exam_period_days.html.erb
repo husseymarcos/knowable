@@ -1,0 +1,13 @@
+<%# locals: (period:, today:, compact: false, exams: nil) %>
+<% finals = exams || period.exams %>
+<% exam_dates = finals.map(&:date) %>
+<% exam_titles = finals.group_by(&:date) %>
+<div class="exam-days<%= " is-compact" if compact %>" role="img"
+     aria-label="<%= t("study.exam_period.days_label", starts: period.starts_on.strftime("%b %-d"), ends: period.ends_on.strftime("%b %-d"), break_ends: period.break_ends_on.strftime("%b %-d")) %>">
+  <% (period.starts_on...period.break_ends_on).each do |date| %>
+    <% if date == period.ends_on %><span class="exam-days-gap" aria-hidden="true"></span><% end %>
+    <% titles = exam_titles[date]&.map(&:title) %>
+    <i class="<%= class_names("is-past": date < today, "is-today": date == today, "is-exam": exam_dates.include?(date), "is-break": date >= period.ends_on) %>"
+       title="<%= date.strftime("%a %b %-d") %><%= " · #{titles.join(', ')}" if titles.present? %><%= " · Break" if date >= period.ends_on %>"></i>
+  <% end %>
+</div>

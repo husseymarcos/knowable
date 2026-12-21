@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Disallow: /home
+Disallow: /calendar
+Disallow: /search
+Disallow: /onboarding
+Disallow: /courses
+Disallow: /lessons
+Disallow: /materials
+Disallow: /summaries
+Disallow: /study_sessions
+Disallow: /settings
+Disallow: /billing
+Disallow: /password_reset
+Disallow: /magic_links
+Sitemap: https://knowablestudy.com/sitemap.xml

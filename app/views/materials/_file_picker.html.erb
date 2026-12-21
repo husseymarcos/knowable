@@ -1,0 +1,32 @@
+<%# locals: (form:, prefix:, submit: true, compact: false) %>
+<div class="coursework-picker<%= " coursework-picker--compact" if compact %>">
+  <% if compact %><p class="coursework-picker-compact-label"><%= ui_icon("add", size: 12) %>Add more files</p><% end %>
+  <div class="coursework-picker-intro">
+    <%= ui_icon("upload", css_class: "coursework-picker-icon") %>
+    <div>
+      <strong>Add course materials</strong>
+      <p>Upload notes, slides, readings, or a whole study folder.</p>
+    </div>
+  </div>
+  <div class="coursework-picker-actions">
+    <label class="button coursework-picker-control" for="<%= prefix %>-files">
+      Choose files
+      <%= form.file_field :files, multiple: true, name: "files[]", id: "#{prefix}-files", accept: Material::Intake.accept_attribute, class: "material-input", aria: { describedby: "#{prefix}-file-help" }, data: { course_file_picker_target: "input", action: "change->course-file-picker##{submit ? 'submit' : 'display'}" } %>
+    </label>
+    <label class="button secondary coursework-picker-control" for="<%= prefix %>-folder" data-course-file-picker-target="folderTrigger">
+      <%= ui_icon("folder") %>
+      Choose folder
+      <%# Safari's native picker cannot select directories with an accept filter. Intake filters the selected files. %>
+      <%= form.file_field :files, multiple: true, name: "files[]", id: "#{prefix}-folder", webkitdirectory: true, class: "material-input", aria: { describedby: "#{prefix}-folder-help #{prefix}-file-help" }, data: { course_file_picker_target: "folderInput", action: "change->course-file-picker##{submit ? 'submitFolder' : 'displayFolder'}" } %>
+    </label>
+  </div>
+  <% if submit %>
+    <div class="coursework-picker-selection" data-course-file-picker-target="selection" aria-live="polite" hidden>
+      <p class="coursework-picker-uploading" data-course-file-picker-target="status"></p>
+      <ul class="selected-files" data-course-file-picker-target="list"></ul>
+    </div>
+  <% end %>
+  <p class="coursework-picker-formats" id="<%= prefix %>-file-help">PDF, DOCX, PPTX, Markdown or text. Up to 20 MB per file.</p>
+  <p class="coursework-picker-folder-help" id="<%= prefix %>-folder-help">Folders include supported files from all subfolders. You’ll review the file count before uploading.</p>
+</div>
+<%= render "materials/folder_review", prefix: prefix, submit: submit %>

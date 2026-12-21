@@ -1,0 +1,39 @@
+<%# locals: (day:, period:, light: false) %>
+<% today = day.today %>
+<% tile_exams = light ? period.exams.reject { |exam| exam.date == day.date } : period.exams %>
+<% if tile_exams.any? %>
+  <div class="desk-tiles exam-tiles">
+    <% tile_exams.each do |exam| %>
+      <% pace = exam.pace(today, period.starts_on) %>
+      <section class="desk-tile exam-tile" aria-label="<%= t("study.exam_period.exam_tile_label", course: exam.course.name, date: exam.date.strftime("%b %-d")) %>">
+        <small><span aria-hidden="true"><%= exam.course.emoji %></span> <%= exam.course.name %></small>
+        <strong><time datetime="<%= exam.date.iso8601 %>"><%= exam.date.strftime("%b %-d") %></time></strong>
+        <b><%= exam.date.strftime("%A") %> · <%= exam_timing(exam, today: today) %></b>
+        <small><%= t("study.exam_period.topics_covered", done: exam.topics_done, total: exam.topics_total) %></small>
+        <span class="exam-pace is-<%= pace.to_s.dasherize %>"><%= exam_pace_label(pace) %></span>
+      </section>
+    <% end %>
+  </div>
+<% end %>
+<div class="desk-tiles exam-study">
+  <section class="desk-tile" aria-label="<%= t("study.exam_period.today_study") %>">
+    <small><%= t("study.exam_period.today_study") %></small>
+    <strong><%= hours_label(day.minutes) %></strong>
+    <small><%= t("study.exam_period.today_study_detail", count: day.sessions.size, hours: period.daily_minutes / 60) %></small>
+  </section>
+  <section class="desk-tile" aria-label="<%= t("study.exam_period.studied_so_far") %>">
+    <small><%= t("study.exam_period.studied_so_far") %></small>
+    <strong><%= hours_label(period.studied_minutes) %></strong>
+    <small><%= t("study.exam_period.studied_since", date: period.starts_on.strftime("%b %-d")) %></small>
+  </section>
+  <section class="desk-tile desk-tile--wide" aria-label="<%= t("study.exam_period.two_weeks") %>">
+    <%= render "home/fortnight", days: day.fortnight, today: today, exams: period.exams %>
+  </section>
+</div>
+<% paused = period.paused_courses %>
+<% if paused.any? %>
+  <p class="desk-paused">
+    <span><%= t("study.exam_period.paused_until_break") %>:</span>
+    <% paused.each_with_index do |course, index| %><%= ", " if index.positive? %><span class="desk-paused-course"><span aria-hidden="true"><%= course.emoji %></span> <%= course.name %></span><% end %>
+  </p>
+<% end %>

@@ -1,0 +1,11 @@
+<% content_for(:title) { "#{@summary.title} — Knowable sample" } %>
+<% content_for(:description) { "Explore a real Knowable-generated study summary with comparison tables, worked examples, code, and self-checks. Download the sample PDF for free." } %>
+<main class="summary-page public-sample" data-controller="summary-reading">
+  <nav class="sample-reader-toolbar" aria-label="Sample actions">
+    <%= link_to "Back to Knowable", root_path(anchor: "try-a-lesson") %>
+    <%= link_to "Download PDF", sample_summary_pdf_path, class: "button small", data: { turbo: false } %>
+  </nav>
+  <p class="sample-reader-note">A saved Knowable-generated study document of original teaching material. <%= link_to "Read the source", "/samples/big-o-source.txt" %>. Check important claims against your coursework.</p>
+  <%= render "summaries/document", summary: @summary, reader: true %>
+  <section class="summary-share-cta"><%= link_to "Create my first summary", signup_path, class: "button" %></section>
+</main>

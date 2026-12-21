@@ -1,0 +1,18 @@
+<%= turbo_stream_from current_user, :lesson_updates if authenticated? %>
+<div id="lesson-ready" aria-live="polite"></div>
+<div class="<%= workspace_classes %>" id="app" data-controller="<%= workspace_controllers %>" <%= tag.attributes(data: { focus_block_lesson_value: (lesson_path(@lesson) if controller_name == "lessons" && @lesson&.ready?) }) %> data-nova-default-open-value="<%= workspace_nova_default_open? %>">
+  <%= javascript_include_tag "sidebar_state", nonce: true %>
+  <%= content_for?(:workspace_navigation) ? content_for(:workspace_navigation) : render("shared/app_navigation") %>
+  <main class="main" id="main-content">
+    <%= content_for?(:workspace_topbar) ? content_for(:workspace_topbar) : render("shared/app_topbar") %>
+    <%= yield %>
+  </main>
+  <%= content_for(:design_nova) %>
+  <%= render "focus_blocks/bar" %>
+  <%= render "focus_blocks/stay" %>
+  <%= render "focus_blocks/mini" %>
+</div>
+<% unless content_for?(:workspace_hide_overlays) %>
+  <%= render "shared/app_dock" %>
+  <%= render "shared/app_search" %>
+<% end %>

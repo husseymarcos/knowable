@@ -1,0 +1,26 @@
+<% content_for(:title, "#{@course.name} — Knowable") %>
+<% if @overview.awaiting_coursework? && @tab == "path" %>
+<%= render "courses/quiet_start", course: @course %>
+<% else %>
+<% tabs = { "path" => "Lessons", "materials" => "Materials", "exams" => "Exams", "details" => "Settings" } %>
+<div class="content course-home" style="--hue: <%= course_hue(@course) %>" data-controller="course-tabs">
+  <%= render "courses/identity", course: @course, overview: @overview %>
+  <div class="course-main">
+    <nav class="course-tabs" role="tablist" aria-label="Course sections">
+      <% tabs.each do |key, name| %>
+        <% count = @overview.materials.size if key == "materials" && @overview.materials.any? %>
+        <%= link_to course_path(@course, tab: (key unless key == "path")), role: "tab", id: "course-tab-#{key}", tabindex: (key == @tab ? 0 : -1), data: { course_tabs_target: "tab", tab: key, action: "course-tabs#show keydown->course-tabs#move" }, aria: { selected: key == @tab, controls: "course-panel-#{key}" } do %><%= name %><% if count %> <span class="course-tab-count"><span class="sr-only">(</span><%= count %><span class="sr-only"> <%= "file".pluralize(count) %>)</span></span><% end %><% end %>
+      <% end %>
+    </nav>
+    <% tabs.each_key do |key| %>
+      <section class="course-panel course-panel--<%= key %>" id="course-panel-<%= key %>" role="tabpanel" aria-labelledby="course-tab-<%= key %>" data-course-tabs-target="panel" data-tab="<%= key %>" <%= "hidden" unless key == @tab %>>
+        <% if key == "details" %>
+          <%= render "courses/settings", course: @course, open_row: @settings_open_row %>
+        <% else %>
+          <%= render "courses/#{key}", course: @course, overview: @overview %>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+</div>
+<% end %>

@@ -1,0 +1,17 @@
+<%# locals: (summary:) %>
+<% meta = summary.card_metadata if summary.ready? %>
+<%= link_to summary.ready? ? summary_path(summary) : course_path(summary.course), class: "summary-library-card" do %>
+  <span class="summary-library-course"><%= summary.course.name %></span>
+  <span class="summary-library-copy">
+    <strong><%= summary.title.presence || "Saved document" %></strong>
+    <% if summary.ready? %>
+      <% if meta[:preview].present? %><span><%= truncate(meta[:preview], length: 180) %></span><% end %>
+    <% else %>
+      <span><%= summary.status.humanize %></span>
+    <% end %>
+  </span>
+  <span class="summary-library-meta">
+    <% if summary.ready? %><span><%= pluralize(meta[:section_count], "section") %> · <%= meta[:reading_minutes] %> min</span><% end %>
+    <span class="summary-library-arrow" aria-hidden="true">→</span>
+  </span>
+<% end %>

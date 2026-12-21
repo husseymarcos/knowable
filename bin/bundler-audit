@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+require_relative "../config/boot"
+require "bundler/audit/cli"
+require_relative "../lib/checks/gem_audit"
+
+Bundler::Audit::CLI.prepend(Checks::GemAudit)
+
+ARGV.concat %w[ --config config/bundler-audit.yml ] if ARGV.empty? || ARGV.include?("check")
+Bundler::Audit::CLI.start

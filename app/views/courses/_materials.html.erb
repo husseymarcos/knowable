@@ -1,0 +1,33 @@
+<%# locals: (course:, overview:) %>
+<% materials = overview.materials %>
+<% intake = Material::Intake.for(course) %>
+<% remaining = intake.remaining_slots %>
+<div class="materials-panel" data-controller="drop-zone" data-action="dragenter->drop-zone#enter dragover->drop-zone#over dragleave->drop-zone#leave drop->drop-zone#drop">
+  <% if remaining.positive? %>
+    <div class="materials-drop-overlay" data-drop-zone-target="overlay" hidden aria-hidden="true">
+      <span><%= ui_icon "upload", size: 24 %> Drop to add to <%= course.name %></span>
+    </div>
+    <header class="materials-panel-head">
+      <div class="materials-panel-actions">
+        <%= form_with url: course_materials_path(course), multipart: true, class: "materials-add-form", data: { controller: "course-file-picker", **material_intake_picker_data(course) } do |form| %>
+          <%= hidden_field_tag :return_to, "course", id: nil %>
+          <details class="materials-add">
+            <summary class="btn primary"><%= ui_icon "add", size: 14 %> Add</summary>
+            <div class="materials-add-menu">
+              <label class="materials-add-option"><%= ui_icon "file", size: 16 %>Files<%= form.file_field :files, id: nil, multiple: true, name: "files[]", accept: Material::Intake.accept_attribute, class: "material-input", data: { course_file_picker_target: "input", drop_zone_target: "input", action: "change->course-file-picker#submit" } %></label>
+              <label class="materials-add-option" data-course-file-picker-target="folderTrigger"><%= ui_icon "folder", size: 16 %>A folder<%= form.file_field :files, id: nil, multiple: true, name: "files[]", webkitdirectory: true, class: "material-input", data: { course_file_picker_target: "folderInput", action: "change->course-file-picker#submitFolder" } %></label>
+            </div>
+          </details>
+          <%= render "materials/folder_review", prefix: "materials" %>
+        <% end %>
+      </div>
+    </header>
+  <% else %>
+    <p class="materials-full">This course is full. Remove a file below to make room for new ones.</p>
+  <% end %>
+  <%= render "courses/materials_list", course: course, overview: overview %>
+  <div class="materials-note">
+    <button type="button" class="materials-note-trigger" aria-describedby="materials-note-<%= course.id %>"><%= ui_icon "info", size: 13 %> How your files are used</button>
+    <div class="materials-note-card" id="materials-note-<%= course.id %>" role="tooltip"><%= render "materials/upload_note" %></div>
+  </div>
+</div>

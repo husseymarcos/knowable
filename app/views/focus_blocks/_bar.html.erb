@@ -1,0 +1,14 @@
+<%# Focus mode: on the lesson while a block runs, the app steps back. Wide screens get the dial beside the lesson; narrow ones a pill. %>
+<div class="focus-bar" data-focus hidden>
+  <span class="focus-line" data-focus-line aria-hidden="true"></span>
+  <div class="focus-pill" role="timer" aria-live="off">
+    <i class="focus-dot" aria-hidden="true"></i><strong data-focus-text="clock">25:00</strong><small data-focus-text="state">Focus</small>
+    <%= render "focus_blocks/actions" %>
+  </div>
+  <aside class="focus-side" aria-label="Focus block">
+    <%= render "focus_blocks/dial" %>
+    <div class="focus-side-music focus-when-focus"><button type="button" class="focus-icon" data-focus-music data-action="focus-block#music" aria-label="Pause music"><span aria-hidden="true">♪</span></button><%= render "focus_blocks/volume" %></div>
+    <%= render "focus_blocks/actions", side: true %>
+  </aside>
+  <p class="focus-note" data-focus-text="note" role="status"></p>
+</div>

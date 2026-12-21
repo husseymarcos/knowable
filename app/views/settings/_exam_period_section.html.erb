@@ -1,0 +1,16 @@
+<%# locals: (user:) %>
+<% period = StudyClock.new(user).exam_period %>
+<section class="settings-section" id="exam-period" data-settings-nav-target="section">
+  <h2 class="settings-section-label"><%= t("study.exam_period.settings_title") %></h2>
+  <div class="settings-tray">
+    <div class="settings-inspector-row">
+      <div class="settings-row-key">
+        <strong><%= period ? t("study.exam_period.settings_on") : t("study.exam_period.settings_off") %></strong>
+        <span><%= period ? t("study.exam_period.settings_body_on") : t("study.exam_period.settings_body_off") %></span>
+      </div>
+      <div class="settings-row-val">
+        <%= link_to (period ? t("study.exam_period.settings_action_on") : t("study.exam_period.settings_action_off")), calendar_path(setup: 1), class: "btn secondary" %>
+      </div>
+    </div>
+  </div>
+</section>

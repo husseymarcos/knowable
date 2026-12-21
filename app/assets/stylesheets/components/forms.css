@@ -1,0 +1,187 @@
+.search input {
+  background: transparent;
+  border: 0;
+  min-width: 0;
+  width: 100%;
+  color: var(--color-sidebar-ink-strong);
+  outline: 0;
+  font-size: 12.5px;
+}
+
+.search input::placeholder {
+  color: var(--color-sidebar-muted);
+}
+
+.search,
+.search input[readonly] {
+  cursor: pointer;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--color-action);
+  margin: 13px 0 18px;
+  cursor: pointer;
+}
+
+@media print {
+  input[type="range"] {
+    display: none;
+  }
+}
+
+#workspace-action textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  padding: 12px;
+  font: inherit;
+}
+
+#workspace-action input[type="file"] {
+  font-size: 12px;
+  width: 100%;
+}
+
+@scope (body[data-design]) {
+  :is(
+  .page,
+  .summary-page,
+  .onboarding-shell,
+  .nova-request-form,
+  .setup-card,
+  .lesson-practice,
+  .lesson-share-dialog,
+  .lesson-studio
+  )
+  :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+  [type="submit"]
+  ),
+  textarea,
+  select
+  ) {
+    max-width: 100%;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    padding: 10px 12px;
+    font: inherit;
+  }
+  textarea {
+    font: inherit;
+    resize: vertical;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-action);
+  }
+  .field {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0;
+  }
+  .field label {
+    font-weight: 500;
+  }
+  .callout,
+  [role="alert"] {
+    color: var(--color-danger);
+  }
+  .callout {
+    padding: 14px;
+    background: var(--tint-danger-bg);
+    border-radius: 10px;
+    margin: 14px 0;
+  }
+  .field-note,
+  .field-help {
+    color: var(--color-muted);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .class-days-options,
+  .study-days-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .class-days-options label,
+  .study-days-options label {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .class-schedule-fields,
+  .study-availability-fields {
+    display: grid;
+    gap: 14px;
+  }
+  .study-day-options,
+  .study-pace-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .study-day-option,
+  .study-pace-option {
+    position: relative;
+    cursor: pointer;
+  }
+  .study-day-option > span {
+    display: grid;
+    place-items: center;
+    min-width: 38px;
+    height: 38px;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    font-size: 11px;
+  }
+  .study-day-option input:checked + span {
+    background: var(--color-action);
+    color: white;
+    border-color: var(--color-action);
+  }
+  .study-day-option abbr {
+    text-decoration: none;
+  }
+  .study-day-tick {
+    display: none;
+  }
+  .study-pace-option > span {
+    display: grid;
+    gap: 4px;
+    text-align: center;
+    min-width: 85px;
+    padding: 14px;
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    font-size: 10px;
+  }
+  .study-pace-option strong {
+    font-size: 20px;
+    font-weight: 500;
+  }
+  .study-pace-option input:checked + span {
+    border-color: var(--color-text);
+    background: var(--color-surface-soft);
+  }
+  @media (max-width: 640px) {
+    .study-pace-option > span {
+      min-width: 65px;
+      padding: 12px;
+    }
+  }
+}
+
+@scope (body[data-design]) {
+  :is(textarea, summary):focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+}

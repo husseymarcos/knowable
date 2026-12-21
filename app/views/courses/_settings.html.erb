@@ -1,0 +1,66 @@
+<%# locals: (course:, overview: nil, open_row: nil) %>
+<% days = course.class_days.sort.map { |day| Date::ABBR_DAYNAMES[day] }.join(", ") %>
+<div class="course-settings" id="course-settings">
+  <section aria-labelledby="settings-course">
+    <h3 id="settings-course">Course</h3>
+    <div class="course-settings-group">
+      <%= render "courses/settings_row", course: course, key: "name", icon: "edit", label: "Name", value: course.name, open: open_row == "name" do |form| %>
+        <%= form.text_field :name, required: true, aria: { label: "Course name" } %>
+      <% end %>
+      <%= render "courses/settings_row", course: course, key: "description", icon: "file", label: "Description", value: course.description.presence || "Add a short description", open: open_row == "description" do |form| %>
+        <%= form.text_area :description, rows: 2, placeholder: "What this course covers" %>
+      <% end %>
+      <%= render "courses/settings_row", course: course, key: "language", icon: "language", label: "Lesson language", value: Course::LANGUAGES.key(course.language), open: open_row == "language" do |form| %>
+        <fieldset class="settings-field">
+          <legend>New lessons use this language</legend>
+          <div class="settings-choices">
+            <% Course::LANGUAGES.each do |language, value| %>
+              <label class="settings-choice">
+                <%= form.radio_button :language, value %>
+                <span><%= language %></span>
+              </label>
+            <% end %>
+          </div>
+        </fieldset>
+      <% end %>
+    </div>
+  </section>
+  <section aria-labelledby="settings-schedule">
+    <h3 id="settings-schedule">Schedule</h3>
+    <div class="course-settings-group">
+      <%= render "courses/settings_row", course: course, key: "class_days", icon: "calendar", label: "Class days and time", value: [ days.presence, course.class_time.presence ].compact.join(" · ").presence || "Not set", open: open_row == "class_days" do |form| %>
+        <%= render "courses/class_days", form: form %>
+      <% end %>
+      <%= render "courses/settings_row", course: course, key: "where", icon: "pin", label: "Where", value: course.remote? ? "Online" : "In person", open: open_row == "where" do |form| %>
+        <%= render "courses/meeting_fields", form: form %>
+      <% end %>
+    </div>
+    <p>Times are in <%= Current.user.study_timezone.tr("_", " ") %>.</p>
+  </section>
+  <section aria-labelledby="settings-nova">
+    <h3 id="settings-nova">Nova</h3>
+    <div class="course-settings-group">
+      <%= render "courses/settings_row", course: course, key: "teaching_notes", icon: "message", label: "How Nova teaches", value: course.teaching_notes.presence || "No preferences yet", open: open_row == "teaching_notes" do |form| %>
+        <%= form.text_area :teaching_notes, rows: 3, placeholder: "More worked examples, fewer definitions." %>
+      <% end %>
+    </div>
+    <p>Nova reads this before writing each lesson.</p>
+  </section>
+  <div class="course-settings-danger" data-controller="dialog">
+    <div>
+      <strong>Delete course</strong>
+      <p>This permanently deletes the course and its materials, lessons, exams, and saved documents. This cannot be undone.</p>
+    </div>
+    <button type="button" class="btn danger" data-action="dialog#open" aria-haspopup="dialog">Delete course</button>
+    <dialog id="delete-course-dialog" class="delete-dialog" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop" aria-labelledby="delete-course-dialog-title" aria-describedby="delete-course-dialog-description">
+      <div class="delete-dialog-content">
+        <h2 id="delete-course-dialog-title">Delete <%= course.name %>?</h2>
+        <p id="delete-course-dialog-description">This permanently deletes the course and its materials, lessons, exams, and saved documents. This cannot be undone.</p>
+        <div class="delete-dialog-actions">
+          <button type="button" class="button secondary" data-action="dialog#close" autofocus>Keep course</button>
+          <%= button_to "Delete course", course_path(course), method: :delete, class: "btn danger", data: { turbo_frame: "_top" } %>
+        </div>
+      </div>
+    </dialog>
+  </div>
+</div>

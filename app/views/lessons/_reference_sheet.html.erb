@@ -1,0 +1,5 @@
+<section class="lesson-reference" id="reference" aria-labelledby="reference-title">
+  <div class="lesson-section-heading"><div><p class="lesson-label"><%= study_text(:keep_for_later) %></p><h2 id="reference-title"><%= study_text(:your_reference_sheet) %></h2></div><%= link_to study_text(:open_print), reference_lesson_path(lesson), data: { turbo_frame: "_top" } unless local_assigns[:standalone] %></div>
+  <p><%= study_text(:reference_description) %></p>
+  <details><summary><%= study_text(:open_the_reference_sheet) %></summary><div class="study-notes"><%= lesson_reader_html(lesson.reference_document, lesson:, anchor_prefix: "reference-section-") %></div></details>
+</section>

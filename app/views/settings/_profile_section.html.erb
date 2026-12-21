@@ -1,0 +1,75 @@
+<%# locals: (user:) %>
+<section class="settings-section" id="profile" data-settings-nav-target="section">
+  <h2 class="settings-section-label">Profile &amp; Sign-in</h2>
+  <div class="settings-tray">
+    <%= form_with model: user, url: settings_path, class: "settings-profile-form" do |form| %>
+      <div class="settings-inspector-row">
+        <div class="settings-row-key">
+          <strong>Profile photo</strong>
+          <span>Shown in the sidebar and your account summary.</span>
+        </div>
+        <div class="settings-row-val settings-avatar-control">
+          <%= user_avatar_tag(user, css_class: "settings-avatar", alt: "Profile photo for #{user.name.presence || user.email}") %>
+          <label class="btn secondary settings-file-btn">
+            Upload
+            <%= form.file_field :avatar, accept: "image/png,image/jpeg,image/webp", class: "sr-only", data: { action: "change->settings-nav#submitForm" } %>
+          </label>
+        </div>
+      </div>
+
+      <div class="settings-inspector-row">
+        <div class="settings-row-key">
+          <%= form.label :name, class: "settings-row-label" do %>
+            <strong>Display name</strong>
+          <% end %>
+          <span>Used across your workspace and study sessions.</span>
+        </div>
+        <div class="settings-row-val settings-inline-input">
+          <%= form.text_field :name, autocomplete: "name" %>
+          <%= form.submit "Save", class: "btn secondary" %>
+        </div>
+      </div>
+    <% end %>
+
+    <details class="settings-row-disclosure" <%= "open" if user.errors.any? %>>
+      <summary class="settings-inspector-row">
+        <div class="settings-row-key">
+          <strong>Email</strong>
+          <span><%= user.email %></span>
+        </div>
+        <span class="settings-row-val settings-change">Edit</span>
+      </summary>
+      <%= form_with scope: :user, url: settings_path, method: :patch, class: "settings-drawer" do |form| %>
+        <div class="settings-drawer-grid">
+          <div class="field"><%= form.label :email, "New email", for: "settings_email" %><%= form.email_field :email, value: user.email, id: "settings_email", autocomplete: "email", required: true %></div>
+          <div class="field"><%= form.label :current_password, "Current password", for: "email_current_password" %><%= form.password_field :current_password, id: "email_current_password", autocomplete: "current-password", required: true %></div>
+        </div>
+        <div class="settings-drawer-actions">
+          <p class="field-note">We’ll send a confirmation link to the new address.</p>
+          <%= form.submit "Change email", class: "btn primary" %>
+        </div>
+      <% end %>
+    </details>
+
+    <details class="settings-row-disclosure" <%= "open" if user.errors.any? %>>
+      <summary class="settings-inspector-row">
+        <div class="settings-row-key">
+          <strong>Password</strong>
+          <span>••••••••</span>
+        </div>
+        <span class="settings-row-val settings-change">Change</span>
+      </summary>
+      <%= form_with scope: :user, url: settings_path, method: :patch, class: "settings-drawer" do |form| %>
+        <div class="settings-drawer-grid settings-drawer-grid-3">
+          <div class="field"><%= form.label :current_password, "Current password", for: "password_current_password" %><%= form.password_field :current_password, id: "password_current_password", autocomplete: "current-password", required: true %></div>
+          <div class="field"><%= form.label :password, "New password" %><%= form.password_field :password, autocomplete: "new-password", minlength: 8, required: true %></div>
+          <div class="field"><%= form.label :password_confirmation, "Confirm new password" %><%= form.password_field :password_confirmation, autocomplete: "new-password", minlength: 8, required: true %></div>
+        </div>
+        <div class="settings-drawer-actions">
+          <p class="field-note">At least 8 characters. Other signed-in devices will be logged out.</p>
+          <%= form.submit "Change password", class: "btn primary" %>
+        </div>
+      <% end %>
+    </details>
+  </div>
+</section>

@@ -1,0 +1,29 @@
+@scope (body[data-design]) {
+  .study-exam-add {
+    display: flex;
+    width: fit-content;
+    margin-top: 16px;
+  }
+  .study-exams > details {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .study-exams > details[open] > summary {
+    margin-bottom: 14px;
+  }
+  .study-exams > details > .exam-form {
+    margin-bottom: 10px;
+  }
+  .study-exams > p {
+    color: var(--color-muted);
+    font-size: 12px;
+  }
+  .study-empty {
+    padding: 35px 0;
+    line-height: 1.6;
+  }
+  .study-empty p {
+    margin: 12px 0;
+    color: var(--color-muted);
+  }
+}

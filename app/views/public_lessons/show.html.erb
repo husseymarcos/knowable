@@ -1,0 +1,13 @@
+<% content_for(:lang, @lesson.reading_language) %>
+<% content_for(:title, "#{@lesson.title} — Knowable") %>
+<% document = @lesson.document %>
+<main class="container page lesson-page lesson-studio lesson-standalone">
+  <nav class="lesson-toolbar"><%= link_to "Knowable", root_path %><span><%= study_text(:shared_lesson) %></span><%= link_to study_text(:build_your_study_plan), signup_path %></nav>
+  <%= render "lessons/masthead", lesson: @lesson, document: document %>
+  <div class="lesson-reading">
+    <div class="study-notes lesson-document" id="explanation"><%= lesson_reader_html(document, lesson: @lesson) %></div>
+    <%= render "lessons/self_practice", lesson: @lesson %>
+    <%= render "lessons/reference_sheet", lesson: @lesson, standalone: true %>
+    <%= render "lessons/print_answers", lesson: @lesson %>
+  </div>
+</main>

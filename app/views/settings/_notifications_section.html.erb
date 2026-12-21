@@ -1,0 +1,33 @@
+<%# locals: (user:) %>
+<section class="settings-section" id="notifications" data-settings-nav-target="section">
+  <h2 class="settings-section-label">Notifications</h2>
+  <div class="settings-tray">
+    <%= form_with model: user, url: settings_path, class: "settings-inspector-row" do |form| %>
+      <div class="settings-row-key">
+        <%= form.label :weekly_recap_enabled, class: "settings-row-label" do %>
+          <strong>Weekly recap email</strong>
+        <% end %>
+        <span>A Monday summary of finished lessons and what’s scheduled next.</span>
+      </div>
+      <div class="settings-row-val settings-switch-control">
+        <label class="settings-switch">
+          <%= form.check_box :weekly_recap_enabled %>
+          <span class="settings-switch-track" aria-hidden="true">
+            <span class="settings-switch-thumb"></span>
+          </span>
+        </label>
+        <%= form.submit "Save", class: "btn secondary" %>
+      </div>
+    <% end %>
+
+    <div class="settings-inspector-row" data-controller="class-notifications" data-class-notifications-key-value="<%= ENV['VAPID_PUBLIC_KEY'] %>">
+      <div class="settings-row-key">
+        <strong>Class reminders</strong>
+        <span data-class-notifications-target="status" role="status">Get a browser reminder 15 minutes before class.</span>
+      </div>
+      <button type="button" class="btn secondary settings-row-val" data-class-notifications-target="button" data-action="class-notifications#toggle">
+        Enable browser reminders
+      </button>
+    </div>
+  </div>
+</section>

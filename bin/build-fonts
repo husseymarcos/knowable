@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Builds the shipped Geist fonts from the originals in asset-sources/fonts.
+
+    python3 -m pip install fonttools brotli
+    bin/build-fonts
+
+Each family keeps its full character set (Latin-1 and the punctuation the copy uses) but
+is cut to the weight range base.css declares and the OpenType features the stylesheets
+use, without hinting. The character set stays in one file on purpose: splitting it by
+unicode-range drops kerning between letters that land in different files, which shifts
+accented words such as "Café".
+"""
+import io
+import os
+import sys
+
+from fontTools import subset
+from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOURCES = os.path.join(ROOT, "asset-sources/fonts")
+OUTPUT = os.path.join(ROOT, "app/assets/fonts")
+
+FAMILIES = {
+    # name: (font-weight range in base.css, OpenType features the CSS relies on)
+    "geist-sans": ((400, 800), ["kern", "liga", "ccmp", "locl", "mark", "mkmk", "tnum", "pnum"]),
+    "geist-mono": ((400, 700), ["kern", "ccmp", "locl", "mark", "mkmk"]),
+}
+
+
+def limited(name, weights):
+    font = instancer.instantiateVariableFont(TTFont(os.path.join(SOURCES, f"{name}.woff2")), {"wght": weights})
+    # Reload so the subsetter sees a consistent glyph order after instancing.
+    buffer = io.BytesIO()
+    font.flavor = None
+    font.save(buffer)
+    buffer.seek(0)
+    return TTFont(buffer)
+
+
+def main():
+    os.makedirs(OUTPUT, exist_ok=True)
+    for name, (weights, features) in FAMILIES.items():
+        font = limited(name, weights)
+        options = subset.Options()
+        options.layout_features = features
+        options.hinting = False
+        options.name_IDs = [1, 2, 3, 4, 6]
+        options.flavor = "woff2"
+        subsetter = subset.Subsetter(options)
+        subsetter.populate(unicodes=font.getBestCmap().keys())
+        subsetter.subset(font)
+        path = os.path.join(OUTPUT, f"{name}.woff2")
+        subset.save_font(font, path, options)
+        print(f"{os.path.getsize(path):8d}  {os.path.relpath(path, ROOT)}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

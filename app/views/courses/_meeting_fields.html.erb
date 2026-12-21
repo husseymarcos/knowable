@@ -1,0 +1,27 @@
+<%# locals: (form:) %>
+<div class="course-meeting-settings" data-controller="course-meeting">
+<fieldset class="course-format-field">
+  <legend>Class format</legend>
+  <div class="course-format-options">
+    <% [[false, "In person", "On campus", "school"], [true, "Remote", "From anywhere", "video"]].each do |value, title, description, icon| %>
+      <label class="course-format-option">
+        <%= form.radio_button :remote, value, data: { action: "change->course-meeting#update" } %>
+        <span>
+          <%= ui_icon(icon) %>
+          <span><strong><%= title %></strong><small><%= description %></small></span>
+          <span class="course-format-check" aria-hidden="true">✓</span>
+        </span>
+      </label>
+    <% end %>
+  </div>
+</fieldset>
+<div class="field course-meeting-field" data-course-meeting-target="field" aria-hidden="<%= !form.object.remote? %>" <%= "inert" unless form.object.remote? %>>
+  <div class="course-meeting-label"><%= form.label :meeting_url, "Meeting link" %><span>Optional</span></div>
+  <%= form.url_field :meeting_url, placeholder: "Paste meeting link", aria: { describedby: "meeting-link-help" } %>
+  <div id="meeting-link-help" class="course-meeting-providers" aria-label="Supported meeting platforms">
+    <span class="course-meeting-supported">Supports</span>
+    <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#0b5cff"/><path d="M5 8h9v8H7a2 2 0 0 1-2-2zm10 2 4-2v8l-4-2z" fill="white"/></svg>Zoom</span>
+    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8v8l6 4V4z" fill="#00832d"/><path d="M6 3 2 7h4z" fill="#ea4335"/><path d="M2 7v10h4V7z" fill="#4285f4"/><path d="M6 3v4h10V3z" fill="#ffba00"/><path d="M6 17v4h10v-4z" fill="#34a853"/><path d="M16 7H6v10h10z" fill="#2684fc"/><path d="m16 8 4-3v14l-4-3z" fill="#00ac47"/></svg>Google Meet</span>
+  </div>
+</div>
+</div>

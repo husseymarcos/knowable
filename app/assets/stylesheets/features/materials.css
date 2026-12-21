@@ -1,0 +1,508 @@
+@scope (body[data-design]) {
+  .coursework-picker {
+    border: 1px dashed var(--color-line-strong);
+    border-radius: 14px;
+    padding: 22px;
+    margin: 16px 0;
+    background: var(--color-panel);
+  }
+  .coursework-picker-intro {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .coursework-picker-icon {
+    width: 26px;
+    height: 32px;
+    flex-shrink: 0;
+  }
+  .coursework-picker-intro p {
+    margin-top: 5px;
+    font-size: 11px;
+    color: var(--color-muted);
+  }
+  .coursework-picker-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0;
+  }
+  .coursework-picker-actions svg {
+    width: 16px;
+  }
+  .coursework-picker-control,
+  .materials-file-picker {
+    position: relative;
+    overflow: hidden;
+  }
+  .material-input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  .coursework-picker-control:focus-within,
+  .materials-file-picker:focus-within {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+  .coursework-picker-formats,
+  .coursework-picker-folder-help {
+    font-size: 10px;
+    color: var(--color-muted);
+    margin: 5px 0;
+    line-height: 1.6;
+  }
+  .selected-files {
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .selected-files li {
+    margin-top: 8px;
+  }
+  .library-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .onboarding-material-grid {
+    display: grid;
+    gap: 14px;
+  }
+  @media (max-width: 640px) {
+    .coursework-picker {
+      padding: 18px;
+    }
+  }
+  .course-page .coursework-picker {
+    margin: 12px 0 0;
+    padding: 13px 15px;
+    border: 1px dashed var(--color-line);
+    border-radius: 12px;
+    background: var(--color-panel);
+  }
+  .course-page .coursework-picker-icon {
+    width: 22px;
+    height: 25px;
+  }
+  .course-page .coursework-picker-intro {
+    gap: 10px;
+  }
+  .course-page .coursework-picker-intro strong {
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .course-page .coursework-picker-intro p {
+    margin-top: 3px;
+    font-size: 10px;
+  }
+  .course-page .coursework-picker-actions {
+    gap: 7px;
+    margin: 10px 0 7px;
+  }
+  .course-page .coursework-picker-actions .button {
+    min-height: 29px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 10px;
+  }
+  .course-page .coursework-picker-formats,
+  .course-page .coursework-picker-folder-help {
+    margin: 3px 0;
+    font-size: 9px;
+    line-height: 1.5;
+  }
+  .course-page .coursework-picker-folder-help {
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+
+/* Materials tab: header, add menu, privacy note and drop overlay */
+@scope (body[data-design]) {
+  .materials-panel {
+    position: relative;
+  }
+  .materials-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .materials-panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .materials-note {
+    position: relative;
+    width: fit-content;
+    margin-top: 18px;
+  }
+  .materials-note-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-quiet);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: help;
+  }
+  .materials-note-trigger:hover {
+    color: var(--color-text);
+  }
+  .materials-note-trigger:focus-visible,
+  .materials-add > summary:focus-visible,
+  .materials-add-option:focus-within {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .materials-note-card {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 8px);
+    z-index: 5;
+    width: min(340px, calc(100vw - 48px));
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--color-surface);
+    box-shadow: 0 18px 50px #0000002e, 0 0 0 1px var(--color-line);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s linear 0.15s;
+  }
+  .materials-note-card::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0 100%;
+  }
+  .materials-note:hover .materials-note-card,
+  .materials-note:focus-within .materials-note-card {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+  }
+  .materials-note-card p {
+    margin: 0 0 8px;
+    color: var(--color-quiet);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .materials-note-card p:last-child {
+    margin-bottom: 0;
+  }
+  .materials-add {
+    position: relative;
+  }
+  .materials-add > summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  .materials-add > summary::-webkit-details-marker {
+    display: none;
+  }
+  .materials-add-menu {
+    position: absolute;
+    right: 0;
+    top: 40px;
+    z-index: 5;
+    display: grid;
+    min-width: 170px;
+    padding: 6px;
+    border-radius: 14px;
+    background: var(--color-surface);
+    box-shadow: 0 18px 50px #0000002e, 0 0 0 1px var(--color-line);
+  }
+  .materials-add-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 11px;
+    overflow: hidden;
+    border-radius: 9px;
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+  .materials-add-option:hover {
+    background: var(--color-surface-soft);
+  }
+  .materials-drop-overlay {
+    position: absolute;
+    inset: -10px;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    border: 2px dashed var(--color-text);
+    border-radius: 24px;
+    background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+    backdrop-filter: blur(3px);
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .materials-drop-overlay span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+  }
+  .materials-full {
+    margin: 0 0 14px;
+    color: var(--color-quiet);
+    font-size: 13px;
+  }
+  .materials-remove {
+    display: flex;
+  }
+  .materials-remove-trigger {
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--color-quiet);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  }
+  .materials-week li:hover .materials-remove-trigger,
+  .materials-remove-trigger:focus-visible {
+    opacity: 1;
+  }
+  .materials-remove-trigger:hover {
+    background: color-mix(in srgb, var(--color-exam) 10%, transparent);
+    color: var(--color-exam);
+  }
+  .materials-remove-trigger:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  @media (hover: none) {
+    .materials-remove-trigger {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .materials-remove-trigger,
+    .materials-note-card {
+      transition: none;
+    }
+  }
+  .materials-remove-dialog {
+    width: min(420px, calc(100% - 32px));
+  }
+  .materials-remove-dialog h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .materials-remove-dialog .delete-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+  }
+}
+
+/* Material selection */
+/* Shared folder-selection feedback, including the onboarding upload step. */
+@scope (body[data-design]) {
+  .folder-notice {
+    width: min(440px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 28px;
+    overflow-y: auto;
+    border: 1px solid var(--color-line);
+    border-radius: 20px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: 0 20px 80px #0003;
+  }
+  .folder-notice::backdrop {
+    background: rgba(9, 9, 11, 0.35);
+    backdrop-filter: blur(4px);
+  }
+  .folder-notice-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 22px;
+  }
+  .folder-notice-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--color-surface-soft);
+  }
+  .folder-notice-close {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--color-muted);
+  }
+  .folder-notice-close:hover {
+    background: var(--color-surface-soft);
+    color: var(--color-text);
+  }
+  .folder-notice .folder-notice-title {
+    margin: 0 0 12px;
+    font-size: 23px;
+    font-weight: 500;
+    letter-spacing: -0.6px;
+    line-height: 1.25;
+  }
+  .folder-notice p {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .folder-notice-counts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 24px 0 0;
+    padding: 18px;
+    border-radius: 12px;
+    background: var(--color-surface-soft);
+  }
+  .folder-notice-counts > div + div {
+    border-left: 1px solid var(--color-line);
+    padding-left: 16px;
+  }
+  .folder-notice-counts dt {
+    color: var(--color-muted);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .folder-notice-counts dd {
+    margin: 8px 0 0;
+    color: var(--color-text);
+    font-size: 28px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .folder-notice-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 28px;
+  }
+  .folder-notice-actions .button {
+    min-height: 40px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    box-shadow: var(--shadow-button-primary);
+  }
+  .folder-notice-actions .button.secondary {
+    box-shadow: var(--shadow-button-secondary);
+  }
+  .folder-capacity {
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--color-surface-soft);
+  }
+  .folder-capacity p {
+    font-size: 12px;
+  }
+  .folder-capacity a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    color: var(--color-text);
+    font-size: 12px;
+    font-weight: 500;
+    text-underline-offset: 3px;
+  }
+  .folder-review-skipped {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-line);
+    font-size: 12px;
+  }
+  .folder-review-skipped summary {
+    cursor: pointer;
+  }
+  .folder-review-skipped p {
+    margin-top: 12px;
+    font-size: 11px;
+  }
+  .folder-review-skipped ul {
+    max-height: 160px;
+    overflow-y: auto;
+    padding-left: 20px;
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+    line-height: 1.8;
+  }
+  @media (max-width: 440px) {
+    .folder-notice {
+      padding: 24px;
+    }
+    .folder-notice-actions .button {
+      flex: 1;
+    }
+  }
+}
+
+/* Daily study */
+/* First value, source checks, and the second-course decision share the app's visual language. */
+@scope (body[data-design]) {
+  .upload-guidance {
+    margin: 20px 0;
+    border-block: 1px solid var(--color-line);
+    font-size: 12px;
+  }
+  .upload-guidance summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+    color: var(--color-text);
+  }
+  .upload-guidance summary::after {
+    content: "+";
+    margin-left: auto;
+    font-size: 16px;
+  }
+  .upload-guidance[open] summary::after {
+    content: "−";
+  }
+  .upload-guidance > div {
+    padding-bottom: 12px;
+  }
+  .upload-guidance p {
+    margin: 0 0 10px;
+    color: var(--color-muted);
+    line-height: 1.7;
+  }
+  .lesson-source-check button:focus-visible,
+  .upload-guidance summary:focus-visible,
+  .lesson-source-check summary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+}

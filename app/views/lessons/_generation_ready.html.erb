@@ -1,0 +1,10 @@
+<%# locals: (lesson:) %>
+<section class="lesson-generation" id="lesson-generating-<%= lesson.id %>" aria-labelledby="lesson-generating-title">
+  <div class="lesson-generation-card">
+    <%= nova_image_tag "celebrate", size: 112, class: "lesson-generation-nova" %>
+    <p class="lesson-generation-course"><span aria-hidden="true"><%= lesson.course.emoji %></span><%= lesson.course.name %></p>
+    <h1 id="lesson-generating-title"><%= lesson.title %></h1>
+    <p class="lesson-generation-status" role="status"><%= study_text(:lesson_ready, record: lesson) %></p>
+    <%= link_to study_text(:open_ready_lesson, record: lesson), lesson_path(lesson), class: "btn primary", data: { turbo_frame: "_top" } %>
+  </div>
+</section>

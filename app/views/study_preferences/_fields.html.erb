@@ -1,0 +1,31 @@
+<%# locals: (form:) %>
+<div class="study-availability-fields" data-controller="study-pace" data-action="change->study-pace#sync">
+  <%= form.hidden_field :study_timezone, data: { study_pace_target: "timezone" } %>
+  <div class="study-week-picker">
+    <fieldset class="study-time-budget">
+      <legend>Study for</legend>
+      <div class="study-pace-options">
+        <% ([15, 30, 45, 60] | [form.object.study_minutes]).sort.each do |minutes| %>
+          <label class="study-pace-option">
+            <%= form.radio_button :study_minutes, minutes, required: true, data: { study_pace_target: "minutes" } %>
+            <span><strong><%= minutes %></strong><span>min / day</span></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+    <fieldset class="study-days-picker">
+      <legend>On these days</legend>
+      <%= hidden_field_tag "user[study_days][]", "" %>
+      <div class="study-day-options">
+        <% [1, 2, 3, 4, 5, 6, 0].each do |index| %>
+          <label class="study-day-option">
+            <%= check_box_tag "user[study_days][]", index, form.object.study_days.include?(index), id: "study-day-#{index}", aria: { label: Date::DAYNAMES[index] }, data: { study_pace_target: "day" } %>
+            <span><abbr title="<%= Date::DAYNAMES[index] %>"><%= Date::ABBR_DAYNAMES[index] %></abbr><span class="study-day-tick" aria-hidden="true">✓</span></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+    <p class="study-week-summary" data-study-pace-target="summary" aria-live="polite"><%= form.object.study_minutes %> min × <%= pluralize(form.object.study_days.size, "day") %> = <%= form.object.study_minutes * form.object.study_days.size %> min / week</p>
+  </div>
+  <p class="field-note">Choose at least one day. You can change your schedule anytime.</p>
+</div>

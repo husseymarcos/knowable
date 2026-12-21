@@ -1,0 +1,18 @@
+<%# locals: (block:) %>
+<figure class="summary-block summary-flow">
+  <% if block.title.present? %><h3><%= summary_inline(block.title) %></h3><% end %>
+  <div class="summary-flow-canvas">
+    <div class="summary-flow-actors"><% block.actors.each do |actor| %><span class="summary-flow-actor"><%= summary_inline(actor) %></span><% end %></div>
+    <ol class="summary-flow-rows">
+      <% block.entries.each do |entry| %>
+        <li class="<%= entry.back? ? "is-back" : "is-forward" %>">
+          <span class="summary-flow-msg">
+            <% if entry.detail.present? %><span class="summary-flow-step"><%= entry.detail %></span><% end %>
+            <%= summary_inline(entry.label) %>
+          </span>
+          <% if entry.note.present? %><span class="summary-flow-note"><%= summary_inline(entry.note) %></span><% end %>
+        </li>
+      <% end %>
+    </ol>
+  </div>
+</figure>

@@ -1,0 +1,35 @@
+#!/usr/bin/env ruby
+require "optparse"
+require_relative "../config/checks"
+require_relative "../lib/checks/run"
+
+Dir.chdir(File.expand_path("..", __dir__))
+$stdout.sync = true
+
+group = nil
+shard = nil
+options = OptionParser.new do |parser|
+  parser.on("--group GROUP", Checks::GROUPS, "Run one CI group: #{Checks::GROUPS.join(', ')}") { |value| group = value }
+  parser.on("--shard SHARD", "Run one test shard as INDEX/TOTAL (e.g. 1/2)") { |value| shard = Checks.parse_shard(value) }
+end
+begin
+  options.parse!
+  raise OptionParser::InvalidArgument, ARGV.join(" ") unless ARGV.empty?
+
+  commands = Checks.commands(group: group, shard: shard)
+rescue OptionParser::ParseError, ArgumentError => error
+  abort error.message
+end
+
+begin
+  run = Checks::Run.new(Dir.pwd)
+rescue SystemCallError => error
+  warn "FAIL Writable caches: #{error.message}"
+  exit 1
+end
+
+commands.each do |label, *command|
+  run.check label, *command
+end
+
+puts "PASS #{group ? "#{group} checks" : 'All agent checks'}; logs: #{run.root}/logs"

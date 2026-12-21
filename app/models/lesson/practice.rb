@@ -1,0 +1,80 @@
+class Lesson::Practice
+  class NotReady < StandardError; end
+  class InvalidExercise < StandardError; end
+  class InvalidFollowUp < StandardError; end
+
+  Task = Data.define(:index, :exercise, :attempts, :revealed, :active) do
+    def latest = attempts.last
+    def follow_up? = latest&.follow_up?
+    def history = attempts[0...-1].reverse
+  end
+
+  def initialize(lesson)
+    @lesson = lesson
+  end
+
+  def submit(attributes)
+    @revealed_digests = nil
+    @lesson.with_lock do
+      raise NotReady unless @lesson.ready?
+
+      attempt = @lesson.attempts.find_or_initialize_by(submission_token: attributes[:submission_token])
+      return attempt if attempt.persisted?
+
+      previous = @lesson.attempts.find(attributes[:previous_attempt_id]) if attributes[:previous_attempt_id].present?
+      attempt.assign_attributes(attributes)
+      attempt.previous_attempt = previous
+      attempt.lesson_revision = @lesson.current_revision
+      attempt.revealed = previous&.revealed? || revealed?(attempt.exercise)
+      unless attempt.save
+        raise InvalidFollowUp if attempt.errors[:previous_attempt].any?
+      end
+      attempt
+    end
+  ensure
+    @attempts = nil
+    # Failed submissions must not leave invalid unsaved Attempts on the Lesson.
+    @lesson.association(:attempts).reset
+  end
+
+  def reveal!(exercise_index)
+    @lesson.with_lock do
+      raise NotReady unless @lesson.ready?
+
+      index = Integer(exercise_index, exception: false)
+      raise InvalidExercise unless index && index >= 0 && @lesson.current_revision.exercises[index]
+
+      @lesson.exercise_reveals.find_or_create_by!(exercise_digest: ExerciseReveal.digest(@lesson.current_revision.exercises[index]))
+      @revealed_digests = nil
+      index
+    end
+  end
+
+  def tasks(active_index: nil)
+    current = attempts.select { |attempt| attempt.lesson_revision_id == @lesson.current_revision_id }
+    requested = Integer(active_index, exception: false)
+    exercises = @lesson.current_revision.exercises
+    active = requested&.between?(0, exercises.size - 1) ? requested : (current.last&.exercise_index || 0)
+    grouped = current.group_by(&:exercise_index)
+    exercises.each_with_index.map do |exercise, index|
+      Task.new(index: index, exercise: exercise, attempts: grouped.fetch(index, []),
+        revealed: revealed?(exercise), active: index == active)
+    end
+  end
+
+  def earlier_attempts
+    attempts.reject { |attempt| attempt.lesson_revision_id == @lesson.current_revision_id }
+  end
+
+  def in_flight? = attempts.any?(&:in_flight?)
+
+  private
+    def attempts
+      @attempts ||= @lesson.attempts.includes(:previous_attempt).order(:id).to_a
+    end
+
+    def revealed?(exercise)
+      @revealed_digests ||= @lesson.exercise_reveals.pluck(:exercise_digest)
+      @revealed_digests.include?(ExerciseReveal.digest(exercise))
+    end
+end

@@ -1,0 +1,8 @@
+{
+  "generated_at": "2026-10-04T00:06:49Z",
+  "model": "gpt-5.4-mini",
+  "generator": "Ai::Summary.generate",
+  "source_sha256": "4aea85ca4110e69dcfcf35652ceefb620687bcb1b8da91199a4c5415560113bf",
+  "html_sha256": "05f47b594d3814c34258ef54609f2deecfe922701e42839ac7a7d06419f18995",
+  "extra_request": "Explain Big O and algorithm growth for a university computer science student. Use clear comparison tables, source-grounded numerical examples, worked code analysis, a semantic text figure for halving or merge-sort levels, precise equations, a concise terminology glossary, common misconceptions, and useful self-checks with revealable answers. Preserve the source's assumptions and caveats. Write in English. Return well-formed HTML with properly nested semantic tags and escaped literal code. Keep any internal coverage checklist private; the output must contain only finished study notes, never planning or writing instructions."
+}

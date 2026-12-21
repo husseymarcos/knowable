@@ -1,0 +1,11 @@
+<%# locals: (summary:) %>
+<dialog class="delete-dialog" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop" aria-labelledby="delete-summary-<%= summary.id %>-title">
+  <div class="delete-dialog-content">
+    <h2 id="delete-summary-<%= summary.id %>-title"><%= study_text(:delete_this_summary, record: summary) %></h2>
+    <p><strong><%= summary.title.presence || study_text(:course_summary, record: summary) %></strong> <%= study_text(:summary_removal, record: summary) %></p>
+    <div class="delete-dialog-actions">
+      <button type="button" class="button secondary small" data-action="dialog#close"><%= study_text(:keep_summary, record: summary) %></button>
+      <%= button_to study_text(:delete_summary, record: summary), summary, method: :delete, class: "button danger small", data: { turbo_frame: "_top" } %>
+    </div>
+  </div>
+</dialog>

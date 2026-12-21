@@ -1,0 +1,16 @@
+<header class="lesson-masthead">
+  <div class="lesson-context"><span><%= lesson.course.name %></span><span><%= study_text(:lesson) %> <%= "%02d" % (lesson.study_session.position + 1) %></span><span><%= lesson.study_session.minutes %> <%= study_text(:min_study_session) %></span></div>
+  <h1><%= document.title %></h1>
+  <div class="lesson-outcome"><span><%= study_text(:your_goal) %></span><p><%= lesson.title %></p></div>
+  <nav class="lesson-modes" aria-label="<%= study_text(:study_this_lesson) %>" data-turbo="false"><a href="#explanation"><%= study_text(:understand) %></a><a href="#practice"><%= study_text(:try_it_yourself) %> <span aria-hidden="true">↗</span></a><a href="#reference"><%= study_text(:keep_for_later) %></a></nav>
+  <% if document.sections.size >= 2 %>
+    <nav class="lesson-toc" aria-label="<%= study_text(:on_this_page) %>" data-turbo="false">
+      <span class="lesson-toc-label"><%= study_text(:on_this_page) %></span>
+      <ol>
+        <% document.sections.each_with_index do |section, index| %>
+          <li><a href="#<%= section.anchor %>"><span><%= "%02d" % (index + 1) %></span><%= section.heading.presence || study_text(:section, number: index + 1) %></a></li>
+        <% end %>
+      </ol>
+    </nav>
+  <% end %>
+</header>

@@ -1,0 +1,57 @@
+<% content_for(:title) { "Settings — Knowable" } %>
+<section class="container page settings-page" data-controller="settings-nav">
+  <header class="desk-head">
+    <%= nova_image_tag "puzzle", size: 76, class: "desk-nova" %>
+    <div><h1>Settings</h1><p>Your account, study schedule, and plan.</p></div>
+  </header>
+  <div class="settings-inspector">
+    <aside class="settings-index" aria-label="Settings sections">
+      <nav class="settings-index-nav">
+        <a href="#profile" class="settings-index-link is-active" aria-current="location"
+           data-settings-nav-target="link" data-section="profile">Profile &amp; Sign-in</a>
+        <a href="#study-availability" class="settings-index-link"
+           data-settings-nav-target="link" data-section="study-availability">Study schedule</a>
+        <a href="#exam-period" class="settings-index-link"
+           data-settings-nav-target="link" data-section="exam-period">Exam period</a>
+        <a href="#appearance" class="settings-index-link"
+           data-settings-nav-target="link" data-section="appearance">Appearance</a>
+        <a href="#notifications" class="settings-index-link"
+           data-settings-nav-target="link" data-section="notifications">Notifications</a>
+        <a href="#billing" class="settings-index-link"
+           data-settings-nav-target="link" data-section="billing">Plan &amp; Billing</a>
+      </nav>
+
+      <div class="settings-index-footer">
+        <%= button_to "Sign out", session_path, method: :delete, class: "settings-sign-out" %>
+      </div>
+    </aside>
+
+    <div class="settings-inspector-content" aria-label="Account settings">
+      <% if Current.user.errors.any? %>
+        <div class="callout settings-errors" role="alert"><%= Current.user.errors.full_messages.to_sentence %></div>
+      <% end %>
+
+      <%= render "settings/profile_section", user: Current.user %>
+      <%= render "settings/study_preferences", user: Current.user %>
+      <%= render "settings/exam_period_section", user: Current.user %>
+
+      <section class="settings-section" id="appearance" data-settings-nav-target="section">
+        <h2 class="settings-section-label">Appearance</h2>
+        <div class="settings-tray">
+          <div class="settings-inspector-row">
+            <div class="settings-row-key">
+              <strong>Studio theme</strong>
+              <span>Choose between full light and full dark studio themes.</span>
+            </div>
+            <div class="settings-row-val">
+              <%= render "shared/theme_picker", variant: "settings" %>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <%= render "settings/notifications_section", user: Current.user %>
+      <%= render "settings/billing_section", user: Current.user %>
+    </div>
+  </div>
+</section>

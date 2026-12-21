@@ -1,0 +1,7 @@
+#!/usr/bin/env ruby
+require_relative "../lib/checks/agent_context"
+
+check = Checks::AgentContext.new(File.expand_path("..", __dir__))
+errors = check.check
+abort errors.join("\n") unless errors.empty?
+puts "PASS Agent context"

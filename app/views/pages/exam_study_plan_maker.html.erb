@@ -1,0 +1,47 @@
+<%
+  faqs = [
+    [ "What tells me what to study each day before an exam?", "Knowable does. Today lists the topics for that day across your courses, sized to the minutes you chose, and each topic opens a short lesson with practice." ],
+    [ "What happens if I miss a day?", "The topics you did not finish move to your next study days. If they no longer fit before the exam, Knowable tells you so you can add study time." ],
+    [ "Do I need an exam date before I start my study plan?", "No. You can start studying from your coursework today and add your midterm or final exam date later; Knowable reshapes the remaining schedule around it." ],
+    [ "How does Knowable handle topics I find difficult?", "Every lesson ends with practice. A topic that needs work returns as another practice session. A topic you answer correctly returns a few days later as a short review." ],
+    [ "Do I have to upload files?", "No. You can start from a topic. Uploaded coursework keeps lessons closer to your instructor's scope and notation." ],
+    [ "Can I study offline before an exam?", "Both Free and Pro include lesson downloads. Interactive practice and Nova stay in the online workspace." ],
+    [ "Is it free to start?", "Yes. Sample lessons need no account, and a free account includes #{pluralize(Plan::FREE_COURSE_LIMIT, "course")} and up to #{Plan::FREE_MATERIAL_LIMIT} uploaded files. Pro is $#{Plan::PRO_MONTHLY_PRICE} a month for unlimited courses." ],
+    [ "Will every AI explanation be perfect?", "No. AI can omit context or make mistakes. Verify critical formulas, dates, and definitions against your coursework." ]
+  ]
+%>
+<% content_for(:title) { "Exam Study Plan Maker from Your Coursework & Syllabus | Knowable" } %>
+<% content_for(:description) { "Build a day-by-day exam study plan from your class notes, slides, or syllabus. Knowable schedules short lessons and reviews before test day. Try a free lesson first." } %>
+<% content_for(:head) do %>
+  <%= seo_json_ld_tag(PublicSeo.coursework_page_json_ld(
+    path: exam_study_plan_maker_path,
+    description: "Build a daily exam study plan with short lessons, practice, and reviews from your own university coursework.",
+    faqs: faqs
+  )) %>
+<% end %>
+<%
+  hint = safe_join([ "The free lesson takes #{@featured_lesson.fetch("duration")}. No account or uploads needed. ", link_to("Compare plans", pricing_path) ])
+  lead = "Knowable makes a day-by-day study plan from your syllabus, slides, or notes, and fits it to your study days and your midterm or final date. Each day lists what to study, with a short lesson and practice for every topic."
+  steps = [
+    [ "Add your coursework", "Upload lecture slides, PDFs, DOCX notes, Markdown, or text files, up to #{number_to_human_size(Material::Intake::MAX_SIZE)} each. You can also start from a topic." ],
+    [ "Pick your study time", "Choose the days and minutes you can study each week. Every day gets topics that fit." ],
+    [ "Add the exam date", "Add it whenever you know it. Knowable arranges the remaining topics and short reviews to finish before it." ]
+  ]
+%>
+<%= render layout: "pages/landing_page", locals: { title: "Build an exam study plan from your own coursework", lead: lead, hint: hint, cta: true } do %>
+  <%= render "pages/steps", id: "how", title: "How Knowable schedules your semester", steps: steps %>
+
+  <section class="lp-section" aria-labelledby="rhythm-h">
+    <div class="lp-head"><h2 id="rhythm-h">What a week of studying looks like</h2></div>
+    <div class="lp-grid lp-grid--2">
+      <article class="lp-card"><h3>New topics first</h3><p>Each study day fits the minutes you picked, with dense chapters split into short lessons.</p></article>
+      <article class="lp-card"><h3>Practice in every lesson</h3><p>Answer from memory before you reveal the explanation, and ask Nova about tricky steps.</p></article>
+      <article class="lp-card"><h3>Review and more practice</h3><p>Topics you answer correctly return a few days later as short reviews. Topics that need work return as practice.</p></article>
+      <article class="lp-card"><h3>Missed days move</h3><p>Topics you did not finish go to your next study days.</p></article>
+    </div>
+    <div class="lp-card lp-prose"><h3>When another tool fits better</h3><p>Knowable does not import deadlines from Canvas or Moodle, make flashcard decks, or record lectures. Use a student planner to track assignments, and a flashcard app to memorize large sets of terms. See how Knowable compares with <%= link_to "Gemini Notebook", compare_gemini_notebook_path %> and <%= link_to "StudyFetch", compare_studyfetch_path %>, or read about <%= link_to "turning lecture slides into a study plan", lecture_slides_to_study_plan_path %>.</p></div>
+  </section>
+
+  <%= render "pages/lesson_links" %>
+  <%= render "pages/faqs", title: "Questions about exam study plans", faqs: faqs %>
+<% end %>

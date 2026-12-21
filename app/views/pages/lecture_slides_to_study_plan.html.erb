@@ -1,0 +1,55 @@
+<%
+  max_size = number_to_human_size(Material::Intake::MAX_SIZE)
+  faqs = [
+    [ "What lecture slide and coursework formats can I upload?", "Knowable accepts PDF, PPTX, DOCX, Markdown, and plain text files up to #{max_size} each." ],
+    [ "Can I use a scanned PDF or slides that are mostly diagrams?", "Use files with selectable text. Knowable reads the text stored in a file; it does not run OCR on scanned pages or read images. Add your own notes for slides that are mostly diagrams." ],
+    [ "Can I try a lesson before creating an account?", "Yes. You can open any free sample lesson and try its practice questions and prepared Nova questions without signing up or uploading files." ],
+    [ "Do AI lessons replace reading my original slides?", "No. AI can miss details or make mistakes. Check important definitions, formulas, dates, and anything your instructor emphasizes against your original notes." ],
+    [ "Can I start for free?", "Yes. A free account includes #{pluralize(Plan::FREE_COURSE_LIMIT, "course")} and up to #{Plan::FREE_MATERIAL_LIMIT} uploaded files, with no credit card. Pro is $#{Plan::PRO_MONTHLY_PRICE} a month for unlimited courses." ]
+  ]
+%>
+<% content_for(:title) { "Turn Lecture Slides & Course PDFs into a Daily Study Plan | Knowable" } %>
+<% content_for(:description) { "Upload lecture slides, PDFs, or class notes to get a daily study plan, short interactive lessons, and practice with Nova. Try a free sample lesson with no account." } %>
+<% content_for(:head) do %>
+  <%= seo_json_ld_tag(PublicSeo.coursework_page_json_ld(
+    path: lecture_slides_to_study_plan_path,
+    description: "Turn lecture slides, course PDFs, and class notes into a daily study plan, short lessons, and practice with Nova.",
+    faqs: faqs
+  )) %>
+<% end %>
+<%
+  hint = safe_join([ "The free lesson takes #{@featured_lesson.fetch("duration")}. No account or uploads needed. ", link_to("Compare plans", pricing_path) ])
+  lead = "Bring your slides, handouts, or lecture notes. Knowable orders the topics across your study days, teaches each one in a short lesson, and pairs it with practice and Nova."
+  steps = [
+    [ "Upload your slides", "Create a course and add PPTX slides, PDF handouts, DOCX notes, Markdown, or text files, up to #{max_size} each." ],
+    [ "Choose your study time", "Pick days and minutes. Knowable spreads the topics into a daily plan and reshapes it when you add an exam date." ],
+    [ "Open today’s topic", "Read a short lesson grounded in your materials, answer the practice question, and ask Nova for another angle." ]
+  ]
+  by_hand = [
+    [ "List one topic per line from the slides, with its lecture number.", nil ],
+    [ "Order the topics so each builds on the last, and mark the ones you could not explain today.", nil ],
+    [ "Count your study days before the exam and give each day only the topics that fit your time.", nil ],
+    [ "For each topic, close the slides and answer a question from memory before checking.", nil ],
+    [ "Come back to each topic a few days later, and again before the exam.", nil ]
+  ]
+%>
+<%= render layout: "pages/landing_page", locals: { title: "Turn lecture slides and course PDFs into a daily study plan", lead: lead, hint: hint, cta: true } do %>
+  <%= render "pages/steps", id: "how", title: "How lecture slides become today’s topics", steps: steps %>
+
+  <section class="lp-section" aria-labelledby="keeps-h">
+    <div class="lp-head"><h2 id="keeps-h">What a slide-grounded lesson keeps</h2><p>Slides compress a lecture into bullet points. A clear lesson expands the core idea and keeps the distinctions, formulas, and terms your instructor uses.</p></div>
+    <div class="lp-grid lp-grid--2">
+      <article class="lp-card"><p class="lp-label">Illustrative slide excerpt</p><p>Velocity describes the rate at which an object's position changes in a particular direction. Speed describes how fast it moves without specifying direction. Two cars traveling at the same speed in opposite directions therefore have different velocities.</p></article>
+      <article class="lp-card"><p class="lp-label">Illustrative lesson takeaway</p><p><strong>Speed</strong> measures how fast an object moves. <strong>Velocity</strong> includes direction. Equal speed does not mean equal velocity if two objects move in opposite directions.</p></article>
+    </div>
+  </section>
+
+  <%= render "pages/steps", id: "by-hand", title: "How to do it by hand", note: "You can make the same plan without an app. Knowable automates these steps.", steps: by_hand %>
+  <%= render "pages/lesson_links" %>
+
+  <section class="lp-section" aria-labelledby="exam-h">
+    <div class="lp-card lp-prose"><h2 id="exam-h">Preparing for a midterm or final?</h2><p>See how the <%= link_to "exam study plan maker", exam_study_plan_maker_path %> schedules remaining topics and reviews before test day, or how Knowable compares with <%= link_to "Gemini Notebook", compare_gemini_notebook_path %> and <%= link_to "StudyFetch", compare_studyfetch_path %>.</p></div>
+  </section>
+
+  <%= render "pages/faqs", title: "Questions before uploading", faqs: faqs %>
+<% end %>

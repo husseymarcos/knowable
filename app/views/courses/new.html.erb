@@ -1,0 +1,10 @@
+<% content_for(:title, "New course — Knowable") %>
+<section id="course-setup"><div class="setup-top"><%= app_back_link("Courses", courses_path, context_icon: ui_icon("courses", size: 16)) %><span>New course</span></div>
+  <% if Current.user.can_create_course? %>
+  <div class="setup-layout"><div><header class="setup-heading"><h1>Create a course</h1><p>A little structure for everything you’re studying.</p></header><%= render "form", course: @course %></div>
+    <aside class="setup-preview"><span class="setup-preview-emoji" aria-hidden="true">📚</span><h2>Your next course</h2><p>Bring your materials. Nova will help turn them into lessons and practice.</p><div class="detail-line">You can add exam dates later.</div></aside>
+  </div>
+  <% else %>
+    <%= render "courses/second_course" %>
+  <% end %>
+</section>

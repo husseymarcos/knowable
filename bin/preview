@@ -1,0 +1,154 @@
+#!/usr/bin/env ruby
+# Starts this checkout's app in the background with real development data and prints
+# a sign-in link, so a page can be opened in a browser without manual setup.
+#
+#   bin/preview                    start (or reuse) the server and print a sign-in link
+#   bin/preview --user EMAIL       sign in as that user instead of the one with most courses
+#   bin/preview --port 3500        use that port instead of a free one
+#   bin/preview --link             print a fresh sign-in link for the running server
+#   bin/preview --refresh-db       replace this checkout's development data with the main checkout's
+#   bin/preview --stop             stop the server
+#
+# A new worktree has no storage/, so the first run copies the main checkout's development
+# database and uploaded files. Sign-in links are single use and expire after 15 minutes.
+require "fileutils"
+require "json"
+require "net/http"
+require "optparse"
+require "socket"
+
+ROOT = File.expand_path("..", __dir__)
+STATE = File.join(ROOT, "tmp/preview.json")
+LOG = File.join(ROOT, "log/preview.log")
+DATABASE = File.join(ROOT, "storage/development.sqlite3")
+Dir.chdir(ROOT)
+
+options = {}
+OptionParser.new do |parser|
+  parser.banner = "Usage: bin/preview [--user EMAIL] [--port N] [--link] [--refresh-db] [--stop]"
+  parser.on("--user EMAIL") { |email| options[:user] = email }
+  parser.on("--port PORT", Integer) { |port| options[:port] = port }
+  parser.on("--link") { options[:link] = true }
+  parser.on("--refresh-db") { options[:refresh_db] = true }
+  parser.on("--stop") { options[:stop] = true }
+end.parse!
+
+def running_server
+  state = JSON.parse(File.read(STATE))
+  Process.kill(0, state.fetch("pid"))
+  state
+rescue Errno::ENOENT, Errno::ESRCH, JSON::ParserError, KeyError
+  nil
+end
+
+def stop_server
+  if (state = running_server)
+    Process.kill("TERM", -Process.getpgid(state.fetch("pid")))
+    puts "Stopped the preview server on port #{state.fetch('port')}."
+  else
+    puts "No preview server is running."
+  end
+  FileUtils.rm_f(STATE)
+end
+
+def main_checkout
+  line = `git worktree list --porcelain`.lines.find { |entry| entry.start_with?("worktree ") }
+  line&.delete_prefix("worktree ")&.strip
+end
+
+def copy_development_data
+  source = main_checkout
+  source_storage = source && File.join(source, "storage")
+  source_database = source_storage && File.join(source_storage, "development.sqlite3")
+  return if source.nil? || File.identical?(source, ROOT) || !File.exist?(source_database)
+
+  FileUtils.mkdir_p(File.dirname(DATABASE))
+  Dir.glob(File.join(File.dirname(DATABASE), "development.sqlite3*")).each { |path| FileUtils.rm_f(path) }
+  # .backup takes a consistent copy even while the main checkout's server is writing.
+  system("sqlite3", source_database, ".backup '#{DATABASE}'", exception: true)
+  Dir.children(source_storage).reject { |name| name.include?(".sqlite3") || name.start_with?(".") }.each do |name|
+    target = File.join(File.dirname(DATABASE), name)
+    FileUtils.cp_r(File.join(source_storage, name), target) unless File.exist?(target)
+  end
+  puts "Copied development data from #{source_storage}."
+end
+
+def free_port
+  server = TCPServer.new("127.0.0.1", 0)
+  server.addr[1]
+ensure
+  server&.close
+end
+
+def up?(port)
+  Net::HTTP.get_response(URI("http://127.0.0.1:#{port}/up")).is_a?(Net::HTTPSuccess)
+rescue SystemCallError, IOError, Net::ReadTimeout, Net::OpenTimeout
+  false
+end
+
+def start_server(port)
+  FileUtils.mkdir_p([ File.dirname(LOG), File.join(ROOT, "tmp/pids") ])
+  pid = Process.spawn("bin/rails", "server", "-p", port.to_s, "-P", "tmp/pids/preview.pid",
+    out: LOG, err: [ :child, :out ], pgroup: true)
+  Process.detach(pid)
+  File.write(STATE, JSON.generate(pid: pid, port: port))
+
+  60.times do
+    return if up?(port)
+    abort "The preview server exited. Last lines of #{LOG}:\n#{File.readlines(LOG).last(20).join}" unless running_server
+    sleep 1
+  end
+  abort "The preview server did not answer /up within 60 seconds. See #{LOG}."
+end
+
+SIGN_IN = <<~RUBY
+  email = ARGV.first
+  user = if email
+    User.find_by!(email: email.downcase)
+  else
+    User.left_joins(:courses).group(:id).order(Arel.sql("COUNT(courses.id) DESC")).first ||
+      User.create!(email: "preview@example.com", name: "Preview", password: SecureRandom.hex(12))
+  end
+  puts "PREVIEW_SIGN_IN \#{user.email} \#{MagicLink.issue_for(user)}"
+RUBY
+
+def sign_in_link(port, email)
+  output = IO.popen([ "bin/rails", "runner", SIGN_IN, *email ], err: File::NULL, &:read)
+  line = output.lines.find { |entry| entry.start_with?("PREVIEW_SIGN_IN ") }
+  abort "Could not issue a sign-in link#{" for #{email}" if email}." unless line
+
+  _, user_email, token = line.split
+  puts "Sign in as #{user_email}: http://localhost:#{port}/magic_links/#{token}"
+  puts "  The link works once, for 15 minutes. Run bin/preview --link for another."
+end
+
+if options[:stop]
+  stop_server
+  exit
+end
+
+if options[:link]
+  state = running_server or abort "No preview server is running. Run bin/preview first."
+  sign_in_link(state.fetch("port"), options[:user])
+  exit
+end
+
+if options[:refresh_db]
+  stop_server if running_server
+  copy_development_data
+elsif !File.exist?(DATABASE)
+  copy_development_data
+end
+setup = IO.popen([ "bin/rails", "db:prepare" ], err: [ :child, :out ], &:read)
+abort "bin/rails db:prepare failed:\n#{setup}" unless $?.success?
+
+if (state = running_server)
+  port = state.fetch("port")
+  puts "Reusing the preview server on port #{port}."
+else
+  port = options[:port] || free_port
+  start_server(port)
+  puts "Started the preview server on port #{port}. Log: log/preview.log"
+end
+sign_in_link(port, options[:user])
+puts "Stop it with bin/preview --stop."

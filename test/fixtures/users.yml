@@ -1,0 +1,18 @@
+ada:
+  email: ada@example.com
+  name: Ada
+  password_digest: <%= BCrypt::Password.create("password", cost: BCrypt::Engine::MIN_COST) %>
+  email_confirmed_at: <%= Time.current %>
+  weekly_recap_enabled: true
+
+grace:
+  email: grace@example.com
+  name: Grace
+  password_digest: <%= BCrypt::Password.create("password", cost: BCrypt::Engine::MIN_COST) %>
+  email_confirmed_at: <%= Time.current %>
+
+new_student:
+  email: learner@example.com
+  name: New
+  password_digest: <%= BCrypt::Password.create("password", cost: BCrypt::Engine::MIN_COST) %>
+  email_confirmed_at: <%= Time.current %>

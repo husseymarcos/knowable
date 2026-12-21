@@ -1,0 +1,14 @@
+physics_notes_file:
+  name: file
+  record: physics_notes (Material)
+  blob: physics_notes_file
+
+compilers_lecture_file:
+  name: file
+  record: compilers_lecture (Material)
+  blob: compilers_lecture_file
+
+failed_physics_notes_file:
+  name: file
+  record: failed_physics_notes (Material)
+  blob: physics_notes_file

@@ -1,0 +1,31 @@
+<%# locals: (form:) %>
+<fieldset class="study-days-picker course-class-days">
+  <legend>When do you have this class?</legend>
+  <%= hidden_field_tag "course[class_days][]", "" %>
+  <div class="study-day-options">
+    <% [1, 2, 3, 4, 5, 6, 0].each do |index| %>
+      <label class="study-day-option">
+        <%= check_box_tag "course[class_days][]", index, form.object.class_days.include?(index), id: "class-day-#{index}", aria: { label: Date::DAYNAMES[index] } %>
+        <span><abbr title="<%= Date::DAYNAMES[index] %>"><%= Date::ABBR_DAYNAMES[index] %></abbr><span class="study-day-tick" aria-hidden="true">✓</span></span>
+      </label>
+    <% end %>
+  </div>
+  <p class="field-note">We’ll prioritize preparation for upcoming classes around your study time. Leave blank if you don’t know yet.</p>
+</fieldset>
+<div class="field course-class-time" data-controller="class-clock">
+  <%= form.label :class_time, "What time does class start?" %>
+  <div class="course-time-control">
+    <div class="course-clock" data-class-clock-target="face" aria-hidden="true">
+      <span class="course-clock-hour"></span><span class="course-clock-minute"></span>
+    </div>
+    <div class="course-time-entry">
+      <span>24-hour time</span>
+      <%= form.text_field :class_time, inputmode: "numeric", autocomplete: "off", maxlength: 5, placeholder: "HH:MM", pattern: "(?:[01][0-9]|2[0-3]):[0-5][0-9]", title: "Enter a time in 24-hour format, such as 09:30", data: { class_clock_target: "input", action: "input->class-clock#update blur->class-clock#normalize keydown->class-clock#adjustWithKeyboard" }, aria: { describedby: "class-time-help" } %>
+    </div>
+    <div class="course-time-stepper">
+      <button type="button" aria-label="15 minutes later" data-action="class-clock#step" data-minutes="15"><%= ui_icon "arrow-up", size: 14 %></button>
+      <button type="button" aria-label="15 minutes earlier" data-action="class-clock#step" data-minutes="-15"><%= ui_icon "arrow-up", size: 14, css_class: "course-time-stepper-down" %></button>
+    </div>
+  </div>
+  <p id="class-time-help" class="field-note">Same time on selected days. Leave blank if unsure.<span class="course-timezone">Timezone: <%= Current.user.study_timezone.tr('_', ' ') %></span></p>
+</div>

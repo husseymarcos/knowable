@@ -1,0 +1,20 @@
+<%# locals: (summary:, reader: false, print: false) %>
+<% source_url_options = print ? Rails.application.config.action_mailer.default_url_options : {} %>
+<header class="summary-masthead">
+  <p class="summary-masthead-label"><span>Knowable / <%= study_text(:study_summary, record: summary) %></span><span>~<%= summary.reading_minutes %> <%= study_text(:min_read, record: summary) %></span></p>
+  <h1><%= summary.title %></h1>
+  <p class="summary-masthead-course"><%= summary.course.name %></p>
+</header>
+<%= render "summaries/reading_controls", summary: summary if reader %>
+<article class="summary-content"<% if reader %> data-summary-reading-target="content"<% end %>>
+  <% if summary.document.is_a?(Summary::HtmlDocument) %>
+    <div class="study-notes"><%= source_citations(summary.document.html(reader:, print:), references: summary.citation_references, url_options: source_url_options) %></div>
+  <% else %>
+    <% summary.sections.each_with_index do |section, index| %>
+      <%= render "summaries/section", section:, index:, reader: %>
+    <% end %>
+    <% if summary.sources.any? %>
+      <footer class="summary-sources"><strong><%= study_text(:sources_used, record: summary) %></strong><%= source_citations(tag.p(summary.sources.join(" · ")), references: summary.citation_references, url_options: source_url_options) %></footer>
+    <% end %>
+  <% end %>
+</article>

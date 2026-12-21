@@ -1,0 +1,137 @@
+require "test_helper"
+
+class Course::OverviewTest < ActiveSupport::TestCase
+  setup do
+    @user = users(:ada)
+    @course = courses(:physics)
+  end
+
+  test "syncs a missing learning path and reports plan_preparing? when materials exist without sessions" do
+    assert_nil @course.learning_path
+
+    overview = Course::Overview.new(@course, user: @user)
+
+    assert_not_nil overview.learning_path
+    assert_predicate overview, :plan_preparing?
+
+    overview.learning_path.update!(status: :error, error_message: "Generation failed")
+    assert_not overview.plan_preparing?
+  end
+
+  test "plan_preparing? is false when the course has no materials or already has sessions" do
+    empty_course = @user.courses.create!(name: "Empty")
+    assert_not Course::Overview.new(empty_course, user: @user).plan_preparing?
+
+    # Deleting the last file while an in-flight plan still references it returns to the coursework prompt.
+    empty_course.learning_path.update!(status: :generating, material_ids: [ 999 ])
+    empty_overview = Course::Overview.new(empty_course, user: @user)
+    assert_predicate empty_overview, :awaiting_coursework?
+    assert_not empty_overview.plan_preparing?
+
+    path = @course.create_learning_path!(status: :ready)
+    session = path.study_sessions.create!(topic: "Forces", position: 0, minutes: 15)
+    overview = Course::Overview.new(@course, user: @user)
+    assert_not overview.plan_preparing?
+    assert_equal session, overview.next_session
+  end
+
+  test "next_exam respects the student's study timezone" do
+    @user.update!(study_timezone: "America/Argentina/Buenos_Aires")
+    travel_to Time.utc(2027, 1, 1, 1) do # Dec 31, 2026 in Buenos Aires
+      past_exam = @course.exams.create!(title: "Past", date: Date.new(2026, 12, 30))
+      today_exam = @course.exams.create!(title: "Today", date: Date.new(2026, 12, 31))
+      @course.exams.create!(title: "Later", date: Date.new(2027, 1, 10))
+
+      overview = Course::Overview.new(@course, user: @user)
+      assert_equal today_exam, overview.next_exam
+      assert_not_equal past_exam, overview.next_exam
+    end
+  end
+
+  test "shows the active period final and its pace" do
+    travel_to Time.utc(2026, 10, 10, 12) do
+      @user.update!(study_timezone: "UTC")
+      exam = @course.exams.create!(title: "Physics final", date: Date.new(2026, 10, 15))
+      create_period
+
+      overview = Course::Overview.new(@course, user: @user)
+
+      assert_predicate overview, :exam_period_active?
+      assert_equal exam, overview.exam_period_exam
+      assert_equal :behind, overview.exam_period_pace(exam)
+    end
+  end
+
+  test "the period countdown is absent outside the exam period" do
+    travel_to Time.utc(2026, 10, 20, 12) do
+      @user.update!(study_timezone: "UTC")
+      @course.exams.create!(title: "Physics final", date: Date.new(2026, 10, 22))
+      create_period
+
+      overview = Course::Overview.new(@course, user: @user)
+
+      assert_not_predicate overview, :exam_period_active?
+      assert_nil overview.exam_period_exam
+      assert_nil overview.exam_period_pace(overview.next_exam)
+    end
+  end
+
+  test "lessons_from lists cited sessions once, in plan order" do
+    path = @course.create_learning_path!(status: :ready, milestones: [
+      { "title" => "Cells", "minutes" => 15, "sources" => [ "notes", "notes" ] },
+      { "title" => "Genes", "minutes" => 15, "sources" => [ "Notes", "worksheet" ] },
+      { "title" => "Evolution", "minutes" => 15, "sources" => [ "other" ] }
+    ])
+    now = Time.current
+    StudySession.insert_all!([
+      { learning_path_id: path.id, topic: "Genes", position: 1, minutes: 15, created_at: now, updated_at: now },
+      { learning_path_id: path.id, topic: "Cells", position: 0, minutes: 15, created_at: now, updated_at: now },
+      { learning_path_id: path.id, topic: "Evolution", position: 2, minutes: 15, created_at: now, updated_at: now }
+    ])
+    cells, genes, evolution = path.study_sessions.order(:position).to_a
+    notes = create_material(@course, filename: "notes.txt", status: :ready)
+    worksheet = create_material(@course, filename: "worksheet.txt", status: :ready)
+    other = create_material(@course, filename: "other.txt", status: :ready)
+    missing = create_material(@course, filename: "missing.txt", status: :ready)
+
+    overview = Course::Overview.new(@course, user: @user)
+
+    assert_equal [ cells, genes ], overview.lessons_from(notes)
+    assert_equal [ genes ], overview.lessons_from(worksheet)
+    assert_equal [ evolution ], overview.lessons_from(other)
+    assert_empty overview.lessons_from(missing)
+  end
+
+  test "a paused course's final is not the active period exam even when it still has a date" do
+    travel_to Time.utc(2026, 10, 10, 12) do
+      @user.update!(study_timezone: "UTC")
+      exam = @course.exams.create!(title: "Physics final", date: Date.new(2026, 10, 15))
+      create_period(paused_course_ids: [ @course.id ], final_exam_ids: [ exam.id ])
+
+      overview = Course::Overview.new(@course, user: @user)
+
+      assert_predicate overview, :exam_period_paused?
+      assert_nil overview.exam_period_exam
+    end
+  end
+
+  test "an answered final is not the active period exam" do
+    travel_to Time.utc(2026, 10, 10, 12) do
+      @user.update!(study_timezone: "UTC")
+      exam = @course.exams.create!(title: "Physics final", date: Date.new(2026, 10, 15), outcome: "good")
+      create_period(final_exam_ids: [ exam.id ])
+
+      overview = Course::Overview.new(@course, user: @user)
+
+      assert_nil overview.exam_period_exam
+    end
+  end
+
+  private
+    def create_period(attributes = {})
+      @user.exam_periods.create!({
+        starts_on: Date.new(2026, 10, 5), ends_on: Date.new(2026, 10, 16),
+        break_ends_on: Date.new(2026, 10, 23), daily_minutes: 120, paused_course_ids: []
+      }.merge(attributes))
+    end
+end

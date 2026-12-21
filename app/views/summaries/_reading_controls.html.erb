@@ -1,0 +1,20 @@
+<%# locals: (summary:) %>
+<div class="summary-reading-controls" data-summary-reading-target="controls">
+  <span class="summary-progress-bar" data-summary-reading-target="bar" aria-hidden="true"></span>
+  <% if summary.sections.any? %>
+    <details class="summary-outline" data-summary-reading-target="outline">
+      <summary><%= study_text(:on_this_page, record: summary) %></summary>
+      <nav aria-label="<%= study_text(:study_note_sections, record: summary) %>">
+        <ol>
+          <% summary.sections.each_with_index do |section, index| %>
+            <li><%= link_to section.heading, "#section-heading-#{index + 1}", data: { summary_reading_target: "link", action: "summary-reading#navigate" } %></li>
+          <% end %>
+        </ol>
+      </nav>
+    </details>
+  <% end %>
+  <div class="summary-reading-status" data-summary-reading-target="status" hidden>
+    <progress max="100" value="0" aria-label="<%= study_text(:reading_progress, record: summary) %>" data-summary-reading-target="progress"></progress>
+    <span data-summary-reading-target="percent" data-template="<%= study_text(:read_percent, record: summary, percent: '%{percent}') %>" aria-hidden="true"><%= study_text(:percent_read, record: summary) %></span>
+  </div>
+</div>

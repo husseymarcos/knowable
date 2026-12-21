@@ -1,0 +1,49 @@
+<%# locals: (exam:, today:) %>
+<% course = exam.course %>
+<section class="exam-check-in" id="check-in-<%= exam.id %>" aria-labelledby="check-in-title-<%= exam.id %>" data-controller="exam-check-in">
+  <div class="exam-check-in-conversation" aria-live="polite">
+    <article class="nova-message">
+      <div class="nova-reply">
+        <%= image_tag "nova-sprite.webp", alt: "", width: 26, height: 26, class: "nova-reply-avatar" %>
+        <div class="nova-bubble nova-bubble--nova">
+          <p id="check-in-title-<%= exam.id %>"><%= t("study.exam_period.check_in_heading", course: course.name) %></p>
+        </div>
+      </div>
+    </article>
+    <article class="nova-message" hidden data-exam-check-in-target="user">
+      <div class="nova-bubble nova-bubble--user"><p></p></div>
+    </article>
+    <article class="nova-message" hidden data-exam-check-in-target="reply">
+      <div class="nova-reply">
+        <%= image_tag "nova-sprite.webp", alt: "", width: 26, height: 26, class: "nova-reply-avatar" %>
+        <div class="nova-bubble nova-bubble--nova"><p></p></div>
+      </div>
+    </article>
+  </div>
+  <%= form_with url: exam_check_in_path(exam), method: :patch, class: "exam-check-in-form" do %>
+    <input type="hidden" name="outcome" value="" data-exam-check-in-target="outcome" id="outcome-<%= exam.id %>">
+    <div class="nova-suggestions exam-check-in-moods" data-exam-check-in-target="moods">
+      <% [ [ "good", "mood-good", "check_in_good" ], [ "okay", "mood-okay", "check_in_okay" ], [ "rough", "mood-rough", "check_in_rough" ] ].each do |outcome, icon, key| %>
+        <button type="button" data-action="exam-check-in#choose" data-outcome="<%= outcome %>" data-reply="<%= t("study.exam_period.check_in_reply_#{outcome}") %>">
+          <%= ui_icon icon, size: 16 %> <%= t("study.exam_period.#{key}") %>
+        </button>
+      <% end %>
+    </div>
+    <div class="exam-check-in-retake" hidden data-exam-check-in-target="retake">
+      <b><%= t("study.exam_period.check_in_retake_title") %></b>
+      <div class="exam-check-in-retake-row">
+        <label for="retake-<%= exam.id %>"><%= t("study.exam_period.check_in_retake_date") %></label>
+        <input type="date" name="retake_on" id="retake-<%= exam.id %>" min="<%= today.iso8601 %>" value="<%= (today + 7).iso8601 %>" data-exam-check-in-target="date">
+        <button type="submit" name="retake" value="yes" class="btn primary"><%= t("study.exam_period.check_in_add_retake") %></button>
+        <button type="submit" name="retake" value="no" class="btn secondary"><%= t("study.exam_period.check_in_no_retake") %></button>
+      </div>
+      <small><%= t("study.exam_period.check_in_retake_body", course: course.name) %></small>
+    </div>
+    <div class="exam-check-in-confirm" hidden data-exam-check-in-target="confirm">
+      <button type="submit" name="retake" value="no" class="btn primary"><%= t("study.exam_period.check_in_done") %></button>
+    </div>
+  <% end %>
+  <div class="exam-check-in-dismiss">
+    <%= button_to t("study.exam_period.check_in_dismiss"), exam_check_in_path(exam), method: :delete, form_class: "exam-check-in-dismiss-form", class: "exam-check-in-dismiss-button" %>
+  </div>
+</section>

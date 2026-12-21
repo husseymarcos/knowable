@@ -1,0 +1,21 @@
+<%# locals: (course:) %>
+<%= form_with url: course_materials_path(course), multipart: true, class: "content course-start", data: { controller: "course-file-picker drop-zone", action: "dragenter->drop-zone#enter dragover->drop-zone#over dragleave->drop-zone#leave drop->drop-zone#drop", **material_intake_picker_data(course) } do |form| %>
+  <%= hidden_field_tag :return_to, "path", id: nil %>
+  <div class="course-start-column" style="--hue: <%= course_hue(course) %>">
+    <span class="course-start-emoji" aria-hidden="true"><%= course.emoji %></span>
+    <h1><%= course.name %></h1>
+    <p class="course-start-lede">What did you cover in class?</p>
+    <label class="course-start-pick">
+      <span class="course-start-icon"><%= ui_icon "upload", size: 22 %></span>
+      <span><b>Add slides, notes or readings</b><small>Choose files, or drop them anywhere on this page</small></span>
+      <span class="btn primary">Choose files</span>
+      <%= form.file_field :files, multiple: true, name: "files[]", accept: Material::Intake.accept_attribute, class: "material-input", data: { course_file_picker_target: "input", drop_zone_target: "input", action: "change->course-file-picker#submit" } %>
+    </label>
+    <p class="course-start-after">Nova turns them into short lessons, scheduled before your exam.</p>
+    <nav class="course-start-links" aria-label="Course setup">
+      <%= link_to course_path(course, tab: "exams") do %><%= ui_icon "exam" %> Add an exam date<% end %>
+      <%= link_to course_path(course, tab: "details") do %><%= ui_icon "calendar" %> Set class days<% end %>
+    </nav>
+    <%= render "materials/upload_guidance" %>
+  </div>
+<% end %>

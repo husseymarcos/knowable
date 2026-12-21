@@ -1,0 +1,56 @@
+<%# locals: (onboarding:, reveal_ids: []) %>
+<% course = onboarding.course %>
+<% materials = onboarding.materials %>
+<% materials_preparing = onboarding.preparing? %>
+<% controllers = [] %>
+<% controllers << "refresh-frame" if materials_preparing %>
+<%= turbo_frame_tag "onboarding_materials", "data-refresh-frame-url-value": (onboarding_path if materials_preparing && !turbo_frame_request?), data: ({ controller: controllers.join(" "), refresh_frame_interval_value: 2000 } if controllers.any?) do %>
+  <% if materials.any? %>
+    <div class="onboarding-materials-tools" data-controller="dialog">
+      <div><strong>Your study shelf</strong><p><%= pluralize(materials.size, "file") %>, organized by format.</p></div>
+      <button type="button" class="onboarding-material-remove-all" data-action="dialog#open" aria-haspopup="dialog">Remove all</button>
+      <dialog class="delete-dialog" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop" aria-labelledby="remove-coursework-title">
+        <div class="delete-dialog-content">
+          <h2 id="remove-coursework-title">Remove all coursework?</h2>
+          <p>This permanently removes <%= pluralize(materials.size, "uploaded file") %> from this course. You can upload them again or continue without coursework.</p>
+          <div class="delete-dialog-actions">
+            <button type="button" class="button secondary small" data-action="dialog#close" autofocus>Keep files</button>
+            <%= button_to "Remove all files", destroy_all_course_materials_path(course, return_to: "onboarding"), method: :delete, class: "button danger small" %>
+          </div>
+        </div>
+      </dialog>
+    </div>
+  <% end %>
+
+  <% if materials.any? %>
+    <div class="onboarding-materials">
+      <% documents, slides = materials.partition { |material| !material.pptx? } %>
+      <% { "Documents" => documents, "Lecture slides" => slides }.each do |label, group| %>
+        <% next if group.empty? %>
+        <section class="onboarding-material-group" aria-label="<%= label %>">
+          <h3><%= label %></h3>
+          <div class="onboarding-material-grid">
+            <%= render partial: "onboardings/material", collection: group, locals: { reveal_ids: reveal_ids } %>
+          </div>
+        </section>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="onboarding-actions">
+    <%= link_to "Back", onboarding_path(step: 1), class: "button secondary", data: { turbo_frame: "_top" } %>
+    <% if onboarding.coursework_state == :ready %>
+      <%= button_to "Prepare my first lesson", onboarding_completion_path, class: "button", form: { data: { turbo_frame: "_top" } } %>
+    <% elsif onboarding.coursework_state == :preparing %>
+      <button type="button" class="button" disabled>Continue</button>
+    <% elsif onboarding.coursework_state == :empty %>
+      <%= link_to "Continue without coursework", onboarding_path(step: 3), class: "button", data: { turbo_frame: "_top" } %>
+    <% elsif onboarding.coursework_state == :needs_attention %>
+      <%# A failed file is terminal, so holding the step forever helps nobody. Continue and let
+          the student start with what did work; the failed one can be retried from the course. %>
+      <%= link_to "Continue without it", onboarding_path(step: 3), class: "button", data: { turbo_frame: "_top" } %>
+    <% else %>
+      <%= link_to "Continue", onboarding_path(step: 3), class: "button", data: { turbo_frame: "_top" } %>
+    <% end %>
+  </div>
+<% end %>

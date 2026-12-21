@@ -1,0 +1,15 @@
+<%# locals: (course:, key:, label:, icon:, value:, open: false) %>
+<details class="settings-row" id="settings-row-<%= key %>" <%= "open" if open %>>
+  <summary>
+    <%= ui_icon(icon, css_class: "settings-row-icon") %>
+    <span><%= label %></span>
+    <small><%= value %></small>
+    <span class="settings-row-chevron" aria-hidden="true">›</span>
+  </summary>
+  <%= form_with model: course, class: "settings-edit", data: { turbo_stream: true }, html: { id: "settings-#{key}-form" } do |form| %>
+    <%= hidden_field_tag :row, key, id: nil %>
+    <% if open && course.errors.any? %><p class="settings-edit-error" role="alert"><%= course.errors.full_messages.to_sentence %></p><% end %>
+    <%= yield form %>
+    <div class="settings-edit-actions"><%= form.submit "Save", class: "btn primary" %></div>
+  <% end %>
+</details>

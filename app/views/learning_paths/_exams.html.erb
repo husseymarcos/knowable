@@ -1,0 +1,51 @@
+<%# locals: (overview:) %>
+<section class="study-exams" id="exams" data-controller="dialog">
+  <% if overview.exams.empty? %>
+    <div class="exam-empty">
+      <div class="exam-empty-preview" aria-hidden="true">
+        <div class="exam-countdown-days">
+          <small>Next exam</small>
+          <h3>Your exam</h3>
+          <strong>—</strong>
+          <span>days · add a date</span>
+        </div>
+        <div class="exam-countdown-ready">
+          <div class="progress-ring" style="--p: 0">
+            <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle cx="60" cy="60" r="50" class="is-done" pathLength="100"/></svg>
+            <div><strong>0</strong><small>topics ready</small></div>
+          </div>
+          <p>Nova lines up the topics to cover before the day.</p>
+        </div>
+      </div>
+      <div class="exam-empty-cover">
+        <div class="exam-empty-card">
+          <h3>Start the countdown</h3>
+          <p>Add an exam date to see how many days you have and which topics are ready.</p>
+          <button type="button" class="button" data-action="dialog#open" aria-haspopup="dialog">Add exam</button>
+          <small>No date yet? That’s fine — your plan keeps moving.</small>
+        </div>
+      </div>
+    </div>
+  <% else %>
+    <% @course.exams.order(:date).each do |exam| %>
+      <details><summary><%= exam.title %> · <%= exam.date.strftime("%b %-d, %Y") %></summary>
+        <%= form_with model: [@course, exam], namespace: dom_id(exam), class: "exam-form" do |form| %><%= render "learning_paths/exam_fields", form: form %><%= form.submit "Update exam", class: "button secondary" %><% end %>
+        <%= button_to "Remove exam", course_exam_path(@course, exam), method: :delete, class: "link-button" %>
+      </details>
+    <% end %>
+    <button type="button" class="btn secondary study-exam-add" data-action="dialog#open" aria-haspopup="dialog">Add exam</button>
+  <% end %>
+  <dialog class="exam-dialog" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop" aria-labelledby="add-exam-title" aria-describedby="add-exam-note">
+    <header class="exam-dialog-head">
+      <div><h2 id="add-exam-title">Add exam</h2><p id="add-exam-note">Nova moves your lessons to fit the date.</p></div>
+      <button type="button" class="exam-dialog-close" data-action="dialog#close" aria-label="Close"><%= ui_icon "close", size: 16 %></button>
+    </header>
+    <%= form_with model: [@course, @course.exams.new], namespace: "new_exam", class: "exam-form" do |form| %>
+      <%= render "learning_paths/exam_fields", form: form, autofocus: true %>
+      <div class="exam-dialog-actions">
+        <button type="button" class="button secondary" data-action="dialog#close">Cancel</button>
+        <%= form.submit "Add exam", class: "button" %>
+      </div>
+    <% end %>
+  </dialog>
+</section>

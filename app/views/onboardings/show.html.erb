@@ -1,0 +1,39 @@
+<% content_for(:title) { "Set up your first course — Knowable" } %>
+<% step = @onboarding.step %>
+<% course = @onboarding.course %>
+<% steps = [ [ "Name your course", "One course to start" ], [ "Add one file", "Notes or slides" ], [ "Set your rhythm", "Optional" ] ] %>
+<a class="onboarding-skip-link" href="#onboarding-content">Skip to setup</a>
+<div class="onboarding-layout">
+  <div class="onboarding-shell" data-controller="onboarding-preview" data-action="input->onboarding-preview#update">
+    <aside class="onboarding-intro">
+      <div class="brand"><%= render "shared/brand_logo" %></div>
+      <div class="onboarding-intro-copy">
+        <h1>Big course. Small steps.</h1>
+        <p>Three quick things and Nova starts building your first lesson.</p>
+      </div>
+      <ol class="onboarding-steps" aria-label="Setup steps">
+        <% steps.each.with_index(1) do |(title, note), number| %>
+          <% state = number < step ? "done" : ("current" if number == step) %>
+          <li class="<%= state %>" <%= 'aria-current="step"'.html_safe if number == step %>>
+            <span class="onboarding-step-number" aria-hidden="true"><%= number < step ? ui_icon("check", size: 12) : number %></span>
+            <span><strong><%= title %></strong><small><%= note %><span class="sr-only"><%= ", done" if state == "done" %></span></small></span>
+          </li>
+        <% end %>
+      </ol>
+      <div class="onboarding-preview" aria-hidden="true">
+        <p><%= ui_icon "courses", size: 14 %>Your course</p>
+        <div class="onboarding-preview-tile">
+          <span class="onboarding-course-emoji"><%= course.emoji %></span>
+          <span><strong data-onboarding-preview-target="name" data-placeholder="Your first course"><%= course.name.presence || "Your first course" %></strong><%= render "onboardings/material_count", onboarding: @onboarding %></span>
+        </div>
+        <div class="onboarding-preview-bar"><span class="onboarding-preview-bar--step-<%= step %>"></span></div>
+      </div>
+    </aside>
+    <main class="onboarding-panel" id="onboarding-content">
+      <header class="onboarding-topbar"><%= link_to home_path, class: "onboarding-exit" do %>Finish later <%= ui_icon("arrow-up-right", size: 14) %><% end %></header>
+      <div class="onboarding-form">
+        <%= render "onboardings/step_#{step}", onboarding: @onboarding %>
+      </div>
+    </main>
+  </div>
+</div>

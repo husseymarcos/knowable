@@ -1,0 +1,17 @@
+{
+  "ignored_warnings": [
+    {
+      "fingerprint": "33be74953cb00d5880b04087044dc4b45c9cbc20fa0d4d3db58d09825a6ca182",
+      "note": "URL is validated by Billing::TrustedRedirect before redirecting"
+    },
+    {
+      "fingerprint": "74164ecf8f8c7f6e8d42364d0d4cbb19d5f4d569fb4d999ec8de4059c4651298",
+      "note": "Course#valid_meeting_url permits only parsed http/https URLs with a host and no userinfo. Both course and onboarding saves run this validation; CourseTest and RemoteCoursesTest cover unsafe URL rejection."
+    },
+    {
+      "fingerprint": "a396069cc7f84612de9f9fb306c56250f3b362511c765e0ca803086d1431818d",
+      "note": "URL is validated by Billing::TrustedRedirect before redirecting"
+    }
+  ],
+  "brakeman_version": "8.1.0"
+}

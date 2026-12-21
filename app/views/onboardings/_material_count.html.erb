@@ -1,0 +1,2 @@
+<%# locals: (onboarding:) %>
+<small id="onboarding_material_count"><%= pluralize(onboarding.materials.size, "file") %><%= " · first lesson after step 2" if onboarding.step < 3 %></small>

@@ -1,0 +1,6 @@
+<nav class="mobile-dock" aria-label="Mobile navigation">
+  <% [["Today", home_path, "home", "home"], ["Courses", courses_path, "courses", "courses"], ["Calendar", calendar_path, "calendar", "calendar"], ["Settings", settings_path, "settings", "settings"]].each do |name, path, icon, controller| %>
+    <% active = controller_name == controller %>
+    <%= link_to path, class: ["dock-item", ("active" if active)], aria: { current: ("page" if active) } do %><%= design_icon icon %><span><%= name %></span><% end %>
+  <% end %>
+</nav>
