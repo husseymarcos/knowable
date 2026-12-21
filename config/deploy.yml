@@ -3,11 +3,12 @@ image: husseymarcos/knowable
 
 servers:
   web:
-    - 100.95.17.80
+    - bulbasaur
   workers:
     hosts:
-      - 100.95.17.80
+      - bulbasaur
     cmd: ./bin/jobs
+    stop_timeout: 30
     options:
       memory: 512m
     # One process instead of seven (issue #230): every queue's threads share
@@ -30,7 +31,7 @@ registry:
   server: ghcr.io
   username: husseymarcos
   password:
-    - GHCR_TOKEN
+    - KAMAL_REGISTRY_PASSWORD
 
 builder:
   arch: amd64

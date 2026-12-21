@@ -5,6 +5,12 @@ on:
   push:
     branches: [ main ]
 
+# A deploy killed halfway leaves Kamal's lock on bulbasaur, so never cancel
+# runs on main; cancel only pull request runs.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   scan_ruby:
     runs-on: ubuntu-latest
@@ -124,3 +130,12 @@ jobs:
 
       - name: Run Rails, JavaScript, and seed checks
         run: bin/agent-check --group test --shard ${{ matrix.shard }}/3
+
+  deploy:
+    needs: [scan_ruby, scan_js, lint, test]
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    uses: husseymarcos/solarbeam/.github/workflows/deploy.yml@main
+    secrets: inherit

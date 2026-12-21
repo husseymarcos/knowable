@@ -59,11 +59,20 @@ mise exec "ruby@$ruby_version" -- bundle install
 
 The [Kamal launcher](bin/kamal) selects that Ruby explicitly when Mise is installed.
 
-1. Add `GHCR_TOKEN=github_pat_...` to the ignored project-root .env file. Kamal reads it through [.kamal/secrets](.kamal/secrets) on each deploy. That script reads `RAILS_MASTER_KEY` from the ignored production key file at config/credentials/production.key. The GitHub token needs `write:packages` permission.
-2. Add production application secrets, including R2 credentials, via `bin/rails credentials:edit --environment production`. Put R2 values under the `r2:` key (`access_key_id`, `secret_access_key`, `endpoint`).
-3. Export HETZNER_VPS_IP and ensure your SSH public key can reach that server as root.
-4. In Vercel Domains, set A records for @ and www to the VPS IPv4 address. Remove conflicting Vercel A/CNAME records after the Rails smoke test.
-5. Run `bin/kamal setup`. Later releases use `bin/kamal deploy`.
+Pushing to `main` deploys through [Solarbeam](https://github.com/husseymarcos/solarbeam): the CI workflow's deploy job (after every check passes) installs Kamal, connects to bulbasaur with the `KAMAL_SSH_KEY` repo secret, and runs `kamal deploy` with the repo secrets exported into the environment. [.kamal/secrets](.kamal/secrets) only reads environment variables; `KAMAL_REGISTRY_PASSWORD` comes from the run's `GITHUB_TOKEN`, so the GHCR package must grant this repo Write under its Actions access settings.
+
+For a manual deploy from this checkout, load the same variables first. Add `GHCR_TOKEN=github_pat_...` (needs `write:packages`) plus the PostHog values to the ignored project-root .env file, then:
+
+```sh
+set -a; source .env; set +a
+export RAILS_MASTER_KEY="$(cat config/credentials/production.key)"
+export KAMAL_REGISTRY_PASSWORD="$GHCR_TOKEN"
+bin/kamal deploy
+```
+
+1. Add production application secrets, including R2 credentials, via `bin/rails credentials:edit --environment production`. Put R2 values under the `r2:` key (`access_key_id`, `secret_access_key`, `endpoint`).
+2. In Vercel Domains, set A records for @ and www to the VPS IPv4 address. Remove conflicting Vercel A/CNAME records after the Rails smoke test.
+3. Run `bin/kamal setup` once per fresh server. Later releases use `bin/kamal deploy` (or just push to `main`).
 6. In Lemon Squeezy, set the webhook URL to https://knowablestudy.com/webhooks/lemon_squeezy.
 7. Verify /up, email sign-in, upload/processing, RAG citations, practice, checkout, and the billing portal.
 
