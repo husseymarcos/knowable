@@ -21,7 +21,7 @@ gem "ruby-vips", "~> 2.0", require: false
 gem "rexml", "~> 3.4"
 gem "rouge", "~> 5.1"
 gem "rubyzip", "~> 3.7"
-gem "resend", "~> 1.22"
+gem "resend", "~> 1.24"
 gem "ruby_llm", "~> 2.2"
 gem "pay", "~> 13.8"
 # Pay loads its Lemon Squeezy processor only when this client gem is installed.
