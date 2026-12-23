@@ -1,0 +1,6 @@
+<%# locals: (error: alert) %>
+<% if error.present? %>
+  <p class="auth-message auth-message--error" role="alert" data-auth-target="message"><%= error %></p>
+<% elsif notice %>
+  <p class="auth-message" role="status" data-auth-target="message"><%= notice %></p>
+<% end %>

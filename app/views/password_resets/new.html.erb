@@ -1,20 +1,17 @@
-<main class="auth-page">
-  <%= render "shared/auth_intro" %>
-
+<%= render layout: "shared/auth_card" do %>
   <section class="auth-panel" aria-labelledby="password-reset-title">
-    <div class="auth-panel-copy">
-      <h2 id="password-reset-title">Reset your password</h2>
-      <p>Enter your email and we’ll send you a reset link.</p>
-    </div>
+    <h1 id="password-reset-title">Reset your password</h1>
+    <p class="auth-lead">Enter your email and we’ll send you a reset link.</p>
+    <%= render "shared/auth_message" %>
 
     <%= form_with url: password_reset_path, class: "auth-form" do |form| %>
       <div class="field">
         <%= form.label :email, "Email address" %>
         <%= form.email_field :email, required: true, autofocus: true, autocomplete: "email", placeholder: "you@example.com" %>
       </div>
-      <%= form.submit "Email reset link", class: "btn primary auth-submit" %>
+      <%= form.submit "Email reset link", class: "btn primary auth-submit", data: { turbo_submits_with: "One moment…" } %>
     <% end %>
 
-    <p class="auth-switch"><%= link_to "Back to sign in", login_path, class: "text-link" %></p>
+    <p class="auth-back"><%= link_to "Back to sign in", login_path, class: "text-link" %></p>
   </section>
-</main>
+<% end %>

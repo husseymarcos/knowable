@@ -3,14 +3,15 @@
   <%= render layout: "layouts/#{design_layout}" do %>
     <%= yield %>
   <% end %>
-  <div id="flash"><%= render "shared/flash_messages" %></div>
+  <%# The account pages show messages inside their card. %>
+  <% unless design_surface == :auth %><div id="flash"><%= render "shared/flash_messages" %></div><% end %>
 <% end %>
 <!DOCTYPE html>
 <%= tag.html lang: content_for(:lang).presence || "en" do %>
   <head>
     <%= render "layouts/head", body: body %>
   </head>
-  <body data-design="<%= design_surface %>" class="<%= design_surface == :app ? 'app-page' : ('auth-layout' if design_surface == :auth) %>">
+  <body data-design="<%= design_surface %>" class="<%= design_surface == :app ? 'app-page' : nil %>">
     <%= body %>
   </body>
 <% end %>

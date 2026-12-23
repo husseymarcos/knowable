@@ -1,0 +1,11 @@
+/* Nova cut out of her tile. ui/nova-star moves her eyes and sets her mood. */
+.nova-star { --star: 100%; --star-eye: #16233b; position: relative; display: block; flex: none; width: var(--star); aspect-ratio: 1; }
+.nova-star img { display: block; width: 100%; height: 100%; }
+.nova-star-eyes { position: absolute; inset: 0; transform: translate(var(--look-x, 0), var(--look-y, 0)); transition: transform 120ms ease-out; }
+.nova-star-eyes i { position: absolute; top: 40.4%; left: 34.6%; width: 13%; height: 21%; border-radius: 50%; background: radial-gradient(ellipse at 34% 24%, rgba(255, 255, 255, 0.75) 0 9%, transparent 22%), var(--star-eye); transition: transform 90ms ease-out; }
+.nova-star-eyes i + i { left: 53.9%; }
+.nova-star-smile { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--star-eye); stroke-width: 3; stroke-linecap: round; opacity: 0; }
+.nova-star.is-blinking .nova-star-eyes i { transform: scaleY(0.08); }
+.nova-star.is-happy .nova-star-smile { opacity: 1; }
+.nova-star.is-happy .nova-star-eyes { opacity: 0; }
+.nova-star.is-worried .nova-star-eyes { transform: translateY(3%) scale(0.86); }

@@ -1,23 +1,17 @@
-<main class="auth-page">
-  <%= render "shared/auth_intro" %>
-
+<%= render layout: "shared/auth_card" do %>
   <section class="auth-panel" aria-labelledby="new-password-title">
-    <div class="auth-panel-copy">
-      <h2 id="new-password-title">Choose a new password</h2>
-      <p>This link expires in 15 minutes.</p>
-    </div>
+    <h1 id="new-password-title">Choose a new password</h1>
+    <p class="auth-lead">This link expires in 15 minutes.</p>
+    <%= render "shared/auth_message", error: @user.errors.full_messages.to_sentence.presence || alert %>
 
     <%= form_with url: password_reset_path, method: :patch, scope: :user, class: "auth-form" do |form| %>
       <%= hidden_field_tag :token, params[:token] %>
-      <div class="field">
-        <%= form.label :password, "New password" %>
-        <%= form.password_field :password, required: true, autofocus: true, autocomplete: "new-password" %>
-      </div>
+      <%= render "shared/auth_password", form:, label: "New password", new_password: true, autofocus: true %>
       <div class="field">
         <%= form.label :password_confirmation, "Confirm new password" %>
-        <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password" %>
+        <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", placeholder: "Once more" %>
       </div>
-      <%= form.submit "Reset password", class: "btn primary auth-submit" %>
+      <%= form.submit "Reset password", class: "btn primary auth-submit", data: { turbo_submits_with: "One moment…" } %>
     <% end %>
   </section>
-</main>
+<% end %>
