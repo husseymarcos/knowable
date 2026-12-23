@@ -4,7 +4,7 @@
   <h3>Focus block</h3>
   <%= render "focus_blocks/dial" %>
   <div class="focus-lengths" role="group" aria-label="Length"><% [ 15, 25, 50 ].each do |minutes| %><button type="button" data-length="<%= minutes %>" data-action="focus-block#choose" aria-pressed="<%= minutes == 25 %>"><%= minutes %> min</button><% end %></div>
-  <label class="focus-switch"><input type="checkbox" role="switch" data-option="locked" data-action="focus-block#option" checked><span><b>Stay in this lesson</b><small>Other pages wait until the block ends</small></span></label>
-  <div class="focus-music-row"><label class="focus-switch"><input type="checkbox" role="switch" data-option="withMusic" data-action="focus-block#option" checked><span><b>Lo-fi music</b></span></label><%= render "focus_blocks/volume" %></div>
+  <label class="switch focus-switch"><input type="checkbox" role="switch" data-option="locked" data-action="focus-block#option" checked><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="focus-switch-copy"><b>Stay in this lesson</b><small>Other pages wait until the block ends</small></span></label>
+  <div class="focus-music-row"><label class="switch focus-switch"><input type="checkbox" role="switch" data-option="withMusic" data-action="focus-block#option" checked><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="focus-switch-copy"><b>Lo-fi music</b></span></label><%= render "focus_blocks/volume" %></div>
   <button type="button" class="btn primary focus-go" data-action="focus-block#begin" data-title="<%= lesson.title %>"><span data-focus-text="go">Start 25 min</span></button>
 </section>

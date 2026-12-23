@@ -109,12 +109,13 @@ surfaces:
     start:
       - [home template, app/views/pages/home.html.erb]
       - [landing sections, app/views/pages/home]
+      - [landing CSS, app/assets/stylesheets/features/landing.css]
       - [marketing CSS, app/assets/stylesheets/marketing.css]
-      - [Today CSS, app/assets/stylesheets/features/today.css]
     browser:
       - [landing controller, app/javascript/controllers/landing_controller.js]
-      - [landing interactions, app/javascript/ui/landing.js]
-    notes: The Today example reuses Today CSS.
+      - [Nova demos, app/javascript/ui/nova-demos.js]
+      - [week sentence, app/javascript/ui/week-sentence.js]
+      - [billing and menu, app/javascript/ui/landing.js]
   - change: Public SEO, sitemap, sample lessons
     start:
       - [PublicSeo, app/models/public_seo.rb]

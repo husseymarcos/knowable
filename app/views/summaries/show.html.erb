@@ -20,7 +20,7 @@
   <section class="summary-preparing" aria-live="polite">
     <p class="summary-card-label"><%= study_text(:preparing_summary, record: @summary) %></p>
     <h1><%= @summary.title.presence || study_text(:new_summary, record: @summary) %></h1>
-    <%= nova_image_tag "puzzle", size: 112, pixelated: true, class: "summary-preparing-art nova-pixel" %>
+    <%= nova_image_tag "puzzle", size: 112, class: "summary-preparing-art" %>
     <div class="summary-progress">
       <div class="summary-progress-copy"><span><%= @summary.generating? ? study_text(:building_your_summary, record: @summary) : study_text(:waiting_to_start, record: @summary) %></span><span data-summary-progress-target="remaining" data-seconds="<%= study_text(:seconds_left, count: '%{count}') %>" data-minutes="<%= study_text(:minutes_left, count: '%{count}') %>" data-finished="<%= study_text(:finishing_up) %>"><%= study_text(:usually_30_60_seconds, record: @summary) %></span></div>
       <div class="summary-progress-track" role="progressbar" aria-label="<%= study_text(:summary_generation_progress, record: @summary) %>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8" data-summary-progress-target="track"><span data-summary-progress-target="bar"></span></div>

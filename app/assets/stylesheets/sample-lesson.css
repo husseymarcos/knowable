@@ -64,7 +64,6 @@
 }
 #lesson .sample-next > img {
   float: right;
-  image-rendering: pixelated;
 }
 #lesson .sample-next h2 {
   font-size: 23px;

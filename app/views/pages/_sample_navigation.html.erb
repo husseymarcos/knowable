@@ -1,6 +1,6 @@
 <aside class="sidebar" aria-label="Sample lessons">
-  <div class="brand"><%= link_to root_path, class: "brand-logo", aria: { label: "Knowable home" } do %><%= image_tag "nova-sprite.webp", class: "brand-sprite", alt: "" %><span aria-hidden="true">Knowable</span><% end %></div>
-  <%= link_to root_path(anchor: "try-a-lesson"), class: "nav-item" do %><%= ui_icon "home", size: 16 %><span class="nav-label">Back to Knowable</span><% end %>
+  <div class="brand"><%= link_to root_path, class: "brand-logo", aria: { label: "Knowable home" } do %><%= image_tag "brand-mark.webp", class: "brand-sprite", alt: "" %><span aria-hidden="true">Knowable</span><% end %></div>
+  <%= link_to root_path, class: "nav-item" do %><%= ui_icon "home", size: 16 %><span class="nav-label">Back to Knowable</span><% end %>
   <p class="section-label">Explore a lesson</p>
   <nav class="course-nav" aria-label="Free sample topics">
     <% @sample_lessons.each do |lesson| %>

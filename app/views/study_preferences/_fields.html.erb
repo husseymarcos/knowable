@@ -20,7 +20,7 @@
         <% [1, 2, 3, 4, 5, 6, 0].each do |index| %>
           <label class="study-day-option">
             <%= check_box_tag "user[study_days][]", index, form.object.study_days.include?(index), id: "study-day-#{index}", aria: { label: Date::DAYNAMES[index] }, data: { study_pace_target: "day" } %>
-            <span><abbr title="<%= Date::DAYNAMES[index] %>"><%= Date::ABBR_DAYNAMES[index] %></abbr><span class="study-day-tick" aria-hidden="true">✓</span></span>
+            <span><abbr title="<%= Date::DAYNAMES[index] %>"><%= Date::ABBR_DAYNAMES[index] %></abbr><span class="study-day-tick" aria-hidden="true"><%= ui_icon "check" %></span></span>
           </label>
         <% end %>
       </div>

@@ -12,7 +12,8 @@ surface selection and the explicit cascade order. See the
 | [components](components) | Buttons, forms, dialogs, context typography, topic lists and command search |
 | [features](features) | Calendar, courses, materials, Today, learning paths, lessons, Nova, settings, summaries and public documents |
 | [auth.css](auth.css) | Authentication frame and forms; its scenes reuse Today rows |
-| [marketing.css](marketing.css) | Landing page, pricing and public content pages: layout and type scale |
+| [marketing.css](marketing.css) | Public page frame (header, footer, plans), pricing and content pages |
+| [features/landing.css](features/landing.css) | Landing page sections, Nova's star and the three demos |
 | [onboarding.css](onboarding.css) | Onboarding and upload steps |
 | [sample-lesson.css](sample-lesson.css) | Public sample lesson additions |
 | [lesson_print.css](lesson_print.css) | Standalone lesson downloads |
@@ -28,9 +29,8 @@ the shell; context typography follows dialogs. Feature styles follow the shared
 rules. Page-specific styles load last. This order preserves the existing frame,
 sidebar details and reader cascade. Each file loads once. Authentication and
 public documents share the control/feature set; their selectors remain scoped to
-the elements they own. Marketing loads base, buttons, topic lists and Today
-before its page styles, so its controls, pricing cards and example Today screen match the
-workspace in both themes. Exports keep independent stylesheets.
+the elements they own. Marketing loads base, forms and buttons before its page
+styles, so its controls and pricing cards match the workspace in both themes. Exports keep independent stylesheets.
 
 Preserve specificity and scope when moving rules. The initial extraction kept
 selectors and declarations intact; it did not redesign the UI. Verify keyboard

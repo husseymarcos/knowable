@@ -1,5 +1,5 @@
 /* Shared tokens */
-/* Knowable Studio: Light (default) & Dark themes, Geist Sans + Geist Mono, 8C tactile depth. */
+/* Knowable Tactile Cobalt Studio: Light (default) & Dark themes, Geist Sans + Geist Mono, Refined Tactile depth. */
 :root {
   color-scheme: light;
   --font-app: KnowableGeist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -8,73 +8,120 @@
   --font-sans: KnowableGeist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-size-base: 14px;
 
-  --color-canvas: #f4f4f5;
-  --color-sidebar: #f4f4f5;
-  --color-sidebar-border: #e4e4e7;
-  --color-sidebar-ink: #52525b;
-  --color-sidebar-ink-strong: #09090b;
-  --color-sidebar-muted: #71717a;
-  --color-sidebar-hover: #eaeaed;
-  --color-sidebar-active-bg: linear-gradient(180deg, #ffffff 0%, #f8f8fa 100%);
-  --shadow-sidebar-active:
-    inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(9, 9, 11, 0.06),
-    0 1px 2px rgba(9, 9, 11, 0.08), 0 0 0 1px rgba(9, 9, 11, 0.07);
+  /* Harmonized squircle-inspired radii */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Crisp studio light surfaces */
+  --color-canvas: #f5f6f8;
+  --color-sidebar: #f2f4f7;
+  --color-sidebar-border: #e3e6ec;
+  --color-sidebar-ink: #4f5662;
+  --color-sidebar-ink-strong: #0f141c;
+  --color-sidebar-muted: #707885;
+  --color-sidebar-hover: #e8ecf2;
+  --color-sidebar-active-bg: var(--bg-button-primary);
+  --color-sidebar-active-ink: var(--color-action-ink);
+  --shadow-sidebar-active: var(--shadow-button-primary);
   --color-search-bg: #ffffff;
   --shadow-search:
-    inset 0 1px 2px rgba(9, 9, 11, 0.06), 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 0 0 1px rgba(9, 9, 11, 0.09);
+    inset 0 1px 2px rgba(15, 20, 28, 0.05), 0 0 0 1px rgba(15, 20, 28, 0.11),
+    0 2px 0 rgba(255, 255, 255, 0.92);
+
+  /* Fields are pressed-in wells; focus is one cobalt ring. */
+  --bg-field: var(--color-search-bg);
+  --shadow-field: var(--shadow-search);
+  --shadow-field-hover: var(--shadow-search), 0 0 0 1px rgba(15, 20, 28, 0.1);
+  --shadow-field-focus:
+    0 0 0 1.5px var(--color-focus), 0 0 0 4.5px color-mix(in srgb, var(--color-focus) 18%, transparent);
+  --bg-well: #e9ecf1;
+  --shadow-well:
+    inset 0 1px 2px rgba(15, 20, 28, 0.12), inset 0 0 0 1px rgba(15, 20, 28, 0.05),
+    0 1px 0 rgba(255, 255, 255, 0.9);
 
   --color-surface: #ffffff;
-  --color-surface-soft: #f4f4f5;
-  --color-surface-hover: #eaeaed;
-  --color-text: #09090b;
-  --color-muted: #71717a;
-  --color-line: #e4e4e7;
-  --color-action: #18181b;
-  --color-action-hover: #27272a;
+  --color-surface-soft: #f1f3f7;
+  --color-surface-hover: #e7ebf1;
+  --color-text: #0f141c;
+  --color-muted: #646c79;
+  --color-line: #e3e6ec;
+  --color-action: #141923;
+  --color-action-hover: #222a38;
   --color-action-ink: #ffffff;
-  --color-focus: #126fc4;
-  --color-lime: #c9f431;
-  --color-lime-ink: #1e2805;
+  --color-focus: #1665d8;
+
+  /* Tactile Cobalt brand accent (WCAG AA 5.4:1 with white ink) */
+  --color-accent: #1665d8;
+  --color-accent-ink: #ffffff;
+  --tint-accent-bg: #f0f6ff;
+  --tint-accent-strong: #dcebff;
+  --tint-accent-ink: #0f4596;
+
+  /* Semantic aliases retained for existing feature stylesheets */
+  --color-lime: var(--color-accent);
+  --color-lime-ink: var(--color-accent-ink);
+  --tint-lime-bg: var(--tint-accent-bg);
+  --tint-lime-strong: var(--tint-accent-strong);
+  --tint-lime-ink: var(--tint-accent-ink);
+
   /* Soft ink, quiet panels and tints for workspace text, forms and badges. */
-  --color-ink: #1f1f1f;
-  --color-ink-soft: #444444;
-  --color-panel: #fafafa;
-  --color-line-strong: #cccccc;
-  --tint-lime-bg: #fafdf2;
-  --tint-lime-strong: #eef9c7;
-  --tint-lime-ink: #2c3d00;
-  --tint-blue-strong: #eaf4ff;
+  --color-ink: #24211f;
+  --color-ink-soft: #524d47;
+  --color-panel: #faf8f5;
+  --color-line-strong: #cfc8be;
+  --tint-blue-strong: #eaf3ff;
   --tint-danger-bg: #fff1f2;
   --tint-danger-ink: #961c29;
   --color-danger: #b42332;
-  --color-command-border: rgba(255, 255, 255, 0.5);
+  --color-command-border: rgba(255, 255, 255, 0.55);
   /* Switch and slider knobs stay white in both themes. */
   --color-knob: #ffffff;
 
-  /* 8C Full Tactile Studio surfaces */
-  --bg-card: linear-gradient(180deg, #ffffff 0%, #fbfbfc 100%);
+  /* Refined Tactile Studio surfaces */
+  --bg-card: linear-gradient(180deg, #ffffff 0%, #faf8f5 100%);
   --shadow-card:
-    inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(9, 9, 11, 0.03),
-    0 1px 2px rgba(9, 9, 11, 0.05), 0 6px 18px -6px rgba(9, 9, 11, 0.06),
-    0 0 0 1px rgba(9, 9, 11, 0.08);
-  --bg-tile: linear-gradient(180deg, #ffffff 0%, #f9f9fb 100%);
+    inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(23, 20, 18, 0.04),
+    0 1px 2px rgba(23, 20, 18, 0.06), 0 10px 26px -10px rgba(23, 20, 18, 0.1),
+    0 0 0 1px rgba(23, 20, 18, 0.09);
+  --shadow-popover:
+    inset 0 1px 0 #ffffff,
+    0 12px 32px -8px rgba(23, 20, 18, 0.16),
+    0 4px 10px -2px rgba(23, 20, 18, 0.08),
+    0 0 0 1px rgba(23, 20, 18, 0.09);
+  --bg-tile: linear-gradient(180deg, #ffffff 0%, #faf8f5 100%);
   --shadow-tile:
-    inset 0 1px 0 #ffffff, 0 1px 2px rgba(9, 9, 11, 0.05),
-    0 0 0 1px rgba(9, 9, 11, 0.08);
+    inset 0 1px 0 #ffffff, 0 1px 2px rgba(23, 20, 18, 0.04),
+    0 0 0 1px rgba(23, 20, 18, 0.075);
 
-  --bg-button-primary: linear-gradient(180deg, #2b2b30 0%, #18181b 100%);
-  --bg-button-primary-hover: linear-gradient(180deg, #37373d 0%, #202024 100%);
+  --bg-button-primary: linear-gradient(180deg, #2d2927 0%, #171412 100%);
+  --bg-button-primary-hover: linear-gradient(180deg, #3a3532 0%, #211d1b 100%);
   --shadow-button-primary:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.24),
-    inset 0 -2px 1.5px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(9, 9, 11, 0.24),
-    0 0 0 1px rgba(9, 9, 11, 0.85);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -2px 1.5px rgba(0, 0, 0, 0.52), 0 2px 5px rgba(23, 20, 18, 0.22),
+    0 0 0 1px rgba(23, 20, 18, 0.86);
   --shadow-button-primary-hover:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
-    inset 0 -2px 1.5px rgba(0, 0, 0, 0.55), 0 3px 6px rgba(9, 9, 11, 0.28),
-    0 0 0 1px rgba(9, 9, 11, 0.88);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.26),
+    inset 0 -2px 1.5px rgba(0, 0, 0, 0.52), 0 3px 8px rgba(23, 20, 18, 0.26),
+    0 0 0 1px rgba(23, 20, 18, 0.9);
   --shadow-button-primary-active:
-    inset 0 2px 3px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(9, 9, 11, 0.88);
+    inset 0 2px 3px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(23, 20, 18, 0.9);
+
+  --bg-button-accent: linear-gradient(180deg, #2b86ff 0%, #145bd1 100%);
+  --bg-button-accent-hover: linear-gradient(180deg, #3b91ff 0%, #1964df 100%);
+  --shadow-button-accent:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.36),
+    inset 0 -2px 1.5px rgba(8, 36, 98, 0.42), 0 2px 6px rgba(20, 91, 209, 0.28),
+    0 0 0 1px #0f4ab0;
+  --shadow-button-accent-hover:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+    inset 0 -2px 1.5px rgba(8, 36, 98, 0.42), 0 3px 10px rgba(20, 91, 209, 0.34),
+    0 0 0 1px #0f4ab0;
+  --shadow-button-accent-active:
+    inset 0 2px 3px rgba(8, 30, 82, 0.55), 0 0 0 1px #0f4ab0;
 
   --bg-button-danger: linear-gradient(180deg, #e5484d 0%, #b42332 100%);
   --bg-button-danger-hover: linear-gradient(180deg, #ec5a5f 0%, #c12a3a 100%);
@@ -89,29 +136,29 @@
   --shadow-button-danger-active:
     inset 0 2px 3px rgba(60, 0, 8, 0.6), 0 0 0 1px #8f1a26;
 
-  --bg-button-secondary: linear-gradient(180deg, #ffffff 0%, #f1f1f4 100%);
-  --bg-button-secondary-hover: linear-gradient(180deg, #ffffff 0%, #e9e9ee 100%);
+  --bg-button-secondary: linear-gradient(180deg, #ffffff 0%, #f4f1ed 100%);
+  --bg-button-secondary-hover: linear-gradient(180deg, #ffffff 0%, #ece7e1 100%);
   --shadow-button-secondary:
-    inset 0 1.5px 1px #ffffff, inset 0 -1.5px 1px rgba(9, 9, 11, 0.08),
-    0 1.5px 3px rgba(9, 9, 11, 0.08), 0 0 0 1px rgba(9, 9, 11, 0.11);
+    inset 0 1.5px 1px #ffffff, inset 0 -1.5px 1px rgba(23, 20, 18, 0.07),
+    0 1.5px 3px rgba(23, 20, 18, 0.07), 0 0 0 1px rgba(23, 20, 18, 0.11);
   --shadow-button-secondary-hover:
-    inset 0 1.5px 1px #ffffff, inset 0 -1.5px 1px rgba(9, 9, 11, 0.1),
-    0 2px 5px rgba(9, 9, 11, 0.1), 0 0 0 1px rgba(9, 9, 11, 0.14);
+    inset 0 1.5px 1px #ffffff, inset 0 -1.5px 1px rgba(23, 20, 18, 0.09),
+    0 2px 6px rgba(23, 20, 18, 0.09), 0 0 0 1px rgba(23, 20, 18, 0.14);
   --shadow-button-secondary-active:
-    inset 0 2px 3px rgba(9, 9, 11, 0.14), 0 0 0 1px rgba(9, 9, 11, 0.14);
+    inset 0 2px 3px rgba(23, 20, 18, 0.13), 0 0 0 1px rgba(23, 20, 18, 0.14);
 
   --bg-nova:
     radial-gradient(ellipse at 20% 0%, #f54de7 0%, transparent 53%),
     radial-gradient(ellipse at 44% 85%, #ff484b 0%, transparent 55%),
-    linear-gradient(120deg, #fb65d8, #ff7810 72%, #fa9308);
+    linear-gradient(120deg, #fb65d8, #ff6c24 72%, #ff9318);
 
-  --bg-day-selected: linear-gradient(180deg, #2b2b30 0%, #18181b 100%);
+  --bg-day-selected: linear-gradient(180deg, #2d2927 0%, #171412 100%);
   --color-day-selected-ink: #ffffff;
-  --color-day-selected-muted: #a1a1aa;
+  --color-day-selected-muted: #b5afa8;
   --shadow-day-selected:
     inset 0 1.5px 1px rgba(255, 255, 255, 0.22),
-    inset 0 -2px 1px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(9, 9, 11, 0.22),
-    0 0 0 1px rgba(9, 9, 11, 0.85);
+    inset 0 -2px 1px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(23, 20, 18, 0.22),
+    0 0 0 1px rgba(23, 20, 18, 0.86);
 
   --app-inset: 0px;
   --sidebar-width: 224px;
@@ -123,88 +170,127 @@
   --duration-200: 0.2s;
   --duration-300: 300ms;
   --duration-600: 600ms;
-  /* Course colours, the done mark, quiet text and the glossy card used by Today and courses. */
+  /* Course colours, emerald done mark, quiet text and the glossy card used by Today and courses. */
   --course-hue-violet: #7c5cf0;
-  --course-hue-emerald: #0f9d6b;
+  --course-hue-emerald: #15803d;
   --course-hue-amber: #c07a00;
   --course-hue-blue: #1f7fd6;
   --course-hue-teal: #0d9488;
-  --course-hue-coral: #d9480f;
+  --course-hue-coral: #d43e1b;
   --course-hue-rose: #e11d48;
   --course-hue-slate: #64748b;
   --course-hue-1: var(--course-hue-violet);
   --course-hue-2: var(--course-hue-emerald);
   --course-hue-3: var(--course-hue-amber);
   --course-hue-4: var(--course-hue-blue);
-  --color-done: #b4dc1e;
-  --color-quiet: #62626b;
-  --color-exam: #d9480f;
+  --color-done: #15803d;
+  --color-done-ink: #ffffff;
+  --tint-done-bg: #f0fdf4;
+  --tint-done-strong: #dcfce7;
+  --tint-done-ink: #166534;
+  --color-quiet: #666059;
+  --color-exam: #d43e1b;
   --bg-glass: #ffffff;
-  --bg-now: #f4f4f5;
+  --bg-now: #f3f0ec;
   --bg-gloss:
-    radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.95), transparent 55%),
-    linear-gradient(135deg, #ffffff 0%, #ffffff 48%, #f0f0f3 100%);
+    radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.96), transparent 55%),
+    linear-gradient(135deg, #ffffff 0%, #ffffff 48%, #f3efe9 100%);
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --color-canvas: #0c0c0e;
-  --color-sidebar: #0c0c0e;
-  --color-sidebar-border: #1f1f24;
-  --color-sidebar-ink: #a1a1aa;
-  --color-sidebar-ink-strong: #fafafa;
-  --color-sidebar-muted: #71717a;
-  --color-sidebar-hover: #17171b;
-  --color-sidebar-active-bg: linear-gradient(180deg, #27272d 0%, #1d1d22 100%);
-  --shadow-sidebar-active:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.5),
-    0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --color-search-bg: #141418;
+  /* Deep slate-obsidian dark surfaces paired with Tactile Cobalt */
+  --color-canvas: #0d1016;
+  --color-sidebar: #0a0d12;
+  --color-sidebar-border: #1e2430;
+  --color-sidebar-ink: #9aa3b2;
+  --color-sidebar-ink-strong: #f4f6fa;
+  --color-sidebar-muted: #6e7787;
+  --color-sidebar-hover: #151a24;
+  --color-sidebar-active-bg: var(--bg-button-primary);
+  --color-sidebar-active-ink: var(--color-action-ink);
+  --shadow-sidebar-active: var(--shadow-button-primary);
+  --color-search-bg: #131720;
   --shadow-search:
-    inset 0 1px 2px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 0 0 1px rgba(255, 255, 255, 0.08);
+    inset 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.1);
 
-  --color-surface: #131316;
-  --color-surface-soft: #1c1c21;
-  --color-surface-hover: #25252b;
-  --color-text: #f4f4f5;
-  --color-muted: #9898a3;
-  --color-line: #26262c;
-  --color-action: #f4f4f5;
-  --color-action-hover: #e4e4e7;
-  --color-action-ink: #09090b;
-  --color-ink: #e4e4e7;
-  --color-ink-soft: #c4c4cc;
-  --color-panel: #19191d;
-  --color-line-strong: #3f3f46;
-  --tint-lime-bg: rgba(201, 244, 49, 0.06);
-  --tint-lime-strong: rgba(201, 244, 49, 0.14);
-  --tint-lime-ink: #d9f27a;
+  --shadow-field-hover: var(--shadow-search), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --bg-well: #080a0f;
+  --shadow-well:
+    inset 0 1px 3px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+
+  --color-surface: #131720;
+  --color-surface-soft: #1b212e;
+  --color-surface-hover: #232a3a;
+  --color-text: #f4f6fa;
+  --color-muted: #939cad;
+  --color-line: #232a38;
+  --color-action: #f4f6fa;
+  --color-action-hover: #e3e7f0;
+  --color-action-ink: #0d1016;
+  --color-focus: #4d9bff;
+
+  --color-accent: #2276f2;
+  --color-accent-ink: #ffffff;
+  --tint-accent-bg: rgba(43, 134, 255, 0.09);
+  --tint-accent-strong: rgba(43, 134, 255, 0.18);
+  --tint-accent-ink: #8ec1ff;
+
+  --color-lime: var(--color-accent);
+  --color-lime-ink: var(--color-accent-ink);
+  --tint-lime-bg: var(--tint-accent-bg);
+  --tint-lime-strong: var(--tint-accent-strong);
+  --tint-lime-ink: var(--tint-accent-ink);
+
+  --color-ink: #eae5de;
+  --color-ink-soft: #c7c0b8;
+  --color-panel: #1b191f;
+  --color-line-strong: #423e48;
   --tint-blue-strong: rgba(61, 143, 224, 0.18);
   --tint-danger-bg: rgba(225, 29, 72, 0.14);
   --tint-danger-ink: #fda4af;
   --color-danger: #fb7185;
   --color-command-border: rgba(255, 255, 255, 0.1);
 
-  --bg-card: linear-gradient(180deg, #1c1c21 0%, #17171b 100%);
+  --bg-card: linear-gradient(180deg, #211f26 0%, #18161b 100%);
   --shadow-card:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.4),
-    0 4px 16px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.07);
-  --bg-tile: linear-gradient(180deg, #202026 0%, #1a1a1f 100%);
+    inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 2px 6px rgba(0, 0, 0, 0.35), 0 12px 28px -8px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.09);
+  --shadow-popover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 16px 36px -6px rgba(0, 0, 0, 0.56),
+    0 4px 12px rgba(0, 0, 0, 0.36),
+    0 0 0 1px rgba(255, 255, 255, 0.11);
+  --bg-tile: linear-gradient(180deg, #242229 0%, #1c1a20 100%);
   --shadow-tile:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.3),
-    0 0 0 1px rgba(255, 255, 255, 0.07);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.32),
+    0 0 0 1px rgba(255, 255, 255, 0.075);
 
-  --bg-button-primary: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
-  --bg-button-primary-hover: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+  --bg-button-primary: linear-gradient(180deg, #ffffff 0%, #eae5de 100%);
+  --bg-button-primary-hover: linear-gradient(180deg, #ffffff 0%, #dcd6ce 100%);
   --shadow-button-primary:
-    inset 0 1.5px 1px #ffffff, inset 0 -2px 1.5px rgba(9, 9, 11, 0.18),
+    inset 0 1.5px 1px #ffffff, inset 0 -2px 1.5px rgba(18, 17, 20, 0.18),
     0 2px 8px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.9);
   --shadow-button-primary-hover:
-    inset 0 1.5px 1px #ffffff, inset 0 -2px 1.5px rgba(9, 9, 11, 0.2),
+    inset 0 1.5px 1px #ffffff, inset 0 -2px 1.5px rgba(18, 17, 20, 0.2),
     0 3px 10px rgba(0, 0, 0, 0.48), 0 0 0 1px #ffffff;
   --shadow-button-primary-active:
-    inset 0 2px 3px rgba(9, 9, 11, 0.24), 0 0 0 1px rgba(255, 255, 255, 0.85);
+    inset 0 2px 3px rgba(18, 17, 20, 0.24), 0 0 0 1px rgba(255, 255, 255, 0.85);
+
+  --bg-button-accent: linear-gradient(180deg, #338cff 0%, #1762db 100%);
+  --bg-button-accent-hover: linear-gradient(180deg, #4798ff 0%, #1e6de8 100%);
+  --shadow-button-accent:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
+    inset 0 -2px 1.5px rgba(8, 32, 92, 0.48), 0 2px 10px rgba(34, 118, 242, 0.36),
+    0 0 0 1px rgba(120, 180, 255, 0.28);
+  --shadow-button-accent-hover:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.38),
+    inset 0 -2px 1.5px rgba(8, 32, 92, 0.48), 0 3px 12px rgba(34, 118, 242, 0.44),
+    0 0 0 1px rgba(120, 180, 255, 0.36);
+  --shadow-button-accent-active:
+    inset 0 2px 3px rgba(6, 24, 72, 0.55), 0 0 0 1px rgba(120, 180, 255, 0.24);
 
   --bg-button-danger: linear-gradient(180deg, #e5484d 0%, #b42332 100%);
   --bg-button-danger-hover: linear-gradient(180deg, #ec5a5f 0%, #c12a3a 100%);
@@ -219,8 +305,8 @@ html[data-theme="dark"] {
   --shadow-button-danger-active:
     inset 0 2px 3px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.2);
 
-  --bg-button-secondary: linear-gradient(180deg, #28282f 0%, #1f1f24 100%);
-  --bg-button-secondary-hover: linear-gradient(180deg, #31313a 0%, #26262c 100%);
+  --bg-button-secondary: linear-gradient(180deg, #2a2730 0%, #201e25 100%);
+  --bg-button-secondary-hover: linear-gradient(180deg, #33303b 0%, #27242d 100%);
   --shadow-button-secondary:
     inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1.5px 1px rgba(0, 0, 0, 0.45),
     0 2px 5px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1);
@@ -230,32 +316,36 @@ html[data-theme="dark"] {
   --shadow-button-secondary-active:
     inset 0 2px 3px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1);
 
-  --bg-day-selected: linear-gradient(180deg, #f4f4f5 0%, #e4e4e7 100%);
-  --color-day-selected-ink: #09090b;
-  --color-day-selected-muted: #52525b;
+  --bg-day-selected: linear-gradient(180deg, #f7f4f0 0%, #e7e2db 100%);
+  --color-day-selected-ink: #121114;
+  --color-day-selected-muted: #57524c;
   --shadow-day-selected:
     inset 0 1.5px 1px #ffffff, inset 0 -2px 1px rgba(0, 0, 0, 0.16),
     0 3px 10px rgba(0, 0, 0, 0.45);
   --course-hue-violet: #8b7bf7;
-  --course-hue-emerald: #1fa876;
-  --course-hue-amber: #c98a12;
+  --course-hue-emerald: #22c55e;
+  --course-hue-amber: #d99b1a;
   --course-hue-blue: #3d8fe0;
   --course-hue-teal: #2dd4bf;
-  --course-hue-coral: #ff7a45;
+  --course-hue-coral: #ff6b3d;
   --course-hue-rose: #fb7185;
   --course-hue-slate: #94a3b8;
   --course-hue-1: var(--course-hue-violet);
   --course-hue-2: var(--course-hue-emerald);
   --course-hue-3: var(--course-hue-amber);
   --course-hue-4: var(--course-hue-blue);
-  --color-done: #c9f431;
-  --color-quiet: #a3a3ad;
-  --color-exam: #ff7a45;
-  --bg-glass: #1a1a1f;
-  --bg-now: #25252b;
+  --color-done: #168a40;
+  --color-done-ink: #ffffff;
+  --tint-done-bg: rgba(34, 197, 94, 0.08);
+  --tint-done-strong: rgba(34, 197, 94, 0.16);
+  --tint-done-ink: #4ade80;
+  --color-quiet: #a59fa8;
+  --color-exam: #ff6b3d;
+  --bg-glass: #1b191f;
+  --bg-now: #27242d;
   --bg-gloss:
     radial-gradient(90% 70% at 0% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
-    linear-gradient(135deg, #222228 0%, #19191d 45%, #27272e 100%);
+    linear-gradient(135deg, #25222a 0%, #1b191f 45%, #2b2732 100%);
 }
 
 /* Shared defaults */
@@ -341,8 +431,14 @@ small {
   flex-shrink: 0;
   font-style: normal;
 }
-.ui-icon::before {
-  content: attr(data-icon);
+.ui-icon svg {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .sr-only {
   position: absolute;

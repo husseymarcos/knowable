@@ -3,117 +3,30 @@
 <% content_for(:head) do %>
   <%= seo_json_ld_tag(PublicSeo.site_json_ld) %>
 <% end %>
-<%
-  sample_emojis = { "big-o" => "💻", "force-diagrams" => "🚀", "chain-rule" => "📐" }
-  featured_path = sample_lesson_path(topic: @featured_lesson.fetch("slug"))
-%>
-<div class="lp" data-controller="landing">
+<div class="lp dot" data-controller="landing">
   <a class="lp-skip" href="#top">Skip to content</a>
   <%= render "pages/landing_header", home: true %>
 
   <main id="top">
-    <section class="lp-hero" aria-labelledby="hero-h">
-      <a class="lp-chip" href="#prices"><b>1 course free</b>Pro is $8 a month</a>
-      <h1 id="hero-h">Study plans for university courses</h1>
-      <p class="lp-lead">Bring your class notes and slides. Knowable turns them into a daily plan of short lessons, and Nova answers your questions inside each one.</p>
-      <div class="lp-buttons">
-        <%= link_to "Start my study plan", signup_path, class: "btn primary lp-btn-lg" %>
-        <%= link_to "Try a free lesson", featured_path, class: "btn secondary lp-btn-lg" %>
-      </div>
-      <p class="lp-hint">The free lesson takes <%= @featured_lesson.fetch("duration") %>. No account or uploads needed.</p>
-      <%= render "pages/home/today_window", sample_emojis: sample_emojis %>
-    </section>
-
-    <section class="lp-section" id="today" aria-labelledby="today-h">
-      <div class="lp-head">
-        <h2 id="today-h">Today’s study plan, from your coursework</h2>
-        <p>Knowable reads your materials, orders the topics and spreads them over your study days. Open a topic and its lesson is ready.</p>
-      </div>
-      <ol class="lp-grid lp-grid--3 lp-steps">
-        <li class="lp-card">
-          <div class="lp-demo" aria-hidden="true">
-            <% [ [ "Lecture 4: Loop analysis.pdf", "42 pages" ], [ "Week 5 slides.pptx", "31 slides" ], [ "Class notes.docx", "8 pages" ] ].each do |name, size| %>
-              <div class="lp-row"><span class="thumbnail"><%= ui_icon "file", size: 17 %></span><span class="lp-row-copy"><b><%= name %></b><small><%= size %></small></span><span class="lp-done"><%= ui_icon "check", size: 11 %></span></div>
-            <% end %>
-          </div>
-          <h3>Bring your coursework</h3>
-          <p>Add the notes, slides and readings your course already uses. You can also start from a topic alone.</p>
-        </li>
-        <li class="lp-card">
-          <div class="lp-demo" aria-hidden="true">
-            <div class="lp-row lp-row--next"><span class="thumbnail">💻</span><span class="lp-row-copy"><b>Nested loops</b><small>Computer science</small></span><em class="lp-mono lp-lime">Up next</em></div>
-            <div class="lp-row"><span class="thumbnail">📐</span><span class="lp-row-copy"><b>Derivatives of products</b><small>Calculus</small></span><em class="lp-mono">15 min</em></div>
-            <div class="lp-row"><span class="thumbnail">💰</span><span class="lp-row-copy"><b>Price elasticity</b><small>Microeconomics</small></span><em class="lp-mono">10 min</em></div>
-          </div>
-          <h3>Know what to study today</h3>
-          <p>Each study day opens with a short list of topics across your courses, sized to the time you have.</p>
-        </li>
-        <li class="lp-card">
-          <div class="lp-demo lp-demo--chat" aria-hidden="true">
-            <p class="lp-bubble">Why is a loop inside a loop O(n²)?</p>
-            <div class="lp-answer"><%= image_tag "nova-sprite.webp", alt: "", width: 30, height: 30 %><p>For each of the n items, the inner loop runs n times again. That is n × n checks.</p></div>
-          </div>
-          <h3>Learn it with Nova</h3>
-          <p>Read a short lesson, ask Nova about any part of it, then answer a practice question. <%= link_to "Read the Big O lesson", featured_path %></p>
-        </li>
-      </ol>
-    </section>
-
-    <%= render "pages/home/coursework_example" %>
-    <%= render "pages/home/features" %>
-    <%= render "pages/home/nova", featured_path: featured_path %>
-    <%= render "pages/home/study_tools" %>
-
-    <section class="lp-section" id="prices" aria-labelledby="prices-h">
-      <div class="lp-head">
-        <h2 id="prices-h">Plans and prices</h2>
-        <p>Start with one course for free. Pro adds every course you take this semester.</p>
-        <% if annual_billing_available? %>
-          <div class="lp-segment" role="group" aria-label="Billing period"><button type="button" aria-pressed="true" data-lp-billing="monthly">Monthly</button><button type="button" aria-pressed="false" data-lp-billing="annual">Annual</button></div>
-        <% end %>
-      </div>
-      <div class="lp-grid lp-grid--2 lp-plans">
-        <article class="lp-card lp-plan">
-          <h3>Free</h3>
-          <div class="lp-price"><strong>$0</strong><span>forever</span></div>
-          <p><%= plan_summary_line(tier: :free) %></p>
-          <ul class="checks"><% plan_inclusions(tier: :free).each do |inclusion| %><li><%= inclusion %></li><% end %></ul>
-          <%= link_to "Create a free account", signup_path, class: "btn secondary lp-btn-lg" %>
-          <small>No credit card needed.</small>
-        </article>
-        <article class="lp-card lp-plan is-featured">
-          <h3>Pro</h3>
-          <div class="lp-price"><strong data-lp-price data-monthly="$8" data-annual="$6">$8</strong><span data-lp-period data-monthly="per month" data-annual="per month, billed yearly">per month</span></div>
-          <p><%= plan_summary_line(tier: :pro) %></p>
-          <ul class="checks"><% plan_inclusions(tier: :pro).each do |inclusion| %><li><%= inclusion %></li><% end %></ul>
-          <%= link_to "See Pro pricing", pricing_path, class: "btn primary lp-btn-lg" %>
-          <small data-lp-note data-monthly="Billed monthly. Cancel anytime." data-annual="Billed $72 yearly.">Billed monthly. Cancel anytime.</small>
-        </article>
+    <section class="dot-hero" aria-labelledby="hero-h">
+      <h1 id="hero-h"><%= nova_full_stop("Bring your notes. Learn a little every day") %></h1>
+      <div class="dot-lead">
+        <p>Knowable turns your class notes and slides into a daily study plan of short lessons. Nova, the small one at the end of the sentence, answers your questions.</p>
+        <div class="dot-actions">
+          <%= link_to "Start my study plan", signup_path, class: "btn primary lp-btn-lg", data: { cheer: true } %>
+          <%= link_to "Try a free lesson", sample_lesson_path(topic: @featured_lesson.fetch("slug")) %>
+        </div>
       </div>
     </section>
 
-    <section class="lp-section" id="questions" aria-labelledby="questions-h">
-      <div class="lp-head">
-        <h2 id="questions-h">Questions</h2>
-        <p>About your files, Nova and the free plan. <%= mail_to "hello@updates.knowablestudy.com", "Email support" %></p>
-      </div>
-      <div class="lp-card lp-faq">
-        <div class="faq__item"><h3>What is Knowable?</h3><p>Knowable is a web app that turns your own university coursework into a daily study plan, short lessons and practice. It lives at knowablestudy.com and is not related to Knowable Magazine or other products with the same name.</p></div>
-        <div class="faq__item"><h3>How much does Knowable cost?</h3><p>Free is $0 for <%= pluralize(Plan::FREE_COURSE_LIMIT, "course") %> and up to <%= Plan::FREE_MATERIAL_LIMIT %> uploaded files. Pro is $<%= Plan::PRO_MONTHLY_PRICE %> a month<% if annual_billing_available? %> or $<%= Plan::PRO_ANNUAL_PRICE %> a year<% end %> for unlimited courses and up to <%= Plan::PRO_MATERIAL_LIMIT %> files per course.</p></div>
-        <div class="faq__item"><h3>How do I start a study plan?</h3><p>Create an account, name your course and add your class materials. Your first topics are ready the same day.</p></div>
-        <div class="faq__item"><h3>Do I need an exam date for my plan?</h3><p>No. Start studying now and add the exam date when you know it.</p></div>
-        <div class="faq__item"><h3>What happens if I miss a study day?</h3><p>The topics you did not finish move to your next study days. If you added an exam date, Knowable schedules what it can before it and shows you the topics that no longer fit.</p></div>
-        <div class="faq__item"><h3>What happens to the study files I upload?</h3><p>They are stored with your course, and their text is processed by AI services to build plans and lessons. Delete a file from the course whenever you like. <%= link_to "Read about your files and privacy", privacy_path %></p></div>
-        <div class="faq__item"><h3>Can I study on my phone?</h3><p>Yes. The workspace fits small screens, with your main navigation in a bar at the bottom.</p></div>
-        <div class="faq__item"><h3>How reliable are Knowable’s explanations?</h3><p>AI can make mistakes. Check important definitions, formulas, and claims against your original notes.</p></div>
-      </div>
-    </section>
+    <%= render "pages/home/sentence" %>
+    <%= render "pages/home/ask" %>
+    <%= render "pages/home/plans" %>
+    <%= render "pages/home/questions" %>
 
-    <section class="lp-closing" aria-labelledby="close-h">
-      <%= image_tag "nova-sprite.webp", alt: "", width: 72, height: 72, loading: "lazy" %>
-      <h2 id="close-h">Bring one course and start today</h2>
-      <p>One course is free. No credit card needed.</p>
-      <%= link_to "Start my study plan", signup_path, class: "btn secondary lp-btn-lg" %>
+    <section class="dot-close" aria-labelledby="close-h">
+      <h2 id="close-h"><%= nova_full_stop("Start today") %></h2>
+      <%= link_to "Start my study plan", signup_path, class: "btn primary lp-btn-lg", data: { cheer: true } %>
     </section>
   </main>
 

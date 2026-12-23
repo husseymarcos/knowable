@@ -1,0 +1,10 @@
+<%# A sentence about the visitor's week. Its blanks are buttons; ui/week-sentence answers underneath. %>
+<section class="dot-week" id="today" data-week-sentence aria-labelledby="today-h">
+  <h2 class="sr-only" id="today-h">See how a course fits your week</h2>
+  <p class="dot-sentence">I have <button type="button" data-cycle="minutes">30 minutes</button> a day, <button type="button" data-cycle="days">3 days</button> a week, and a calculus midterm <span class="dot-end"><button type="button" data-cycle="exam">in two weeks</button><%= render "shared/nova_star" %></span></p>
+  <div class="dot-result">
+    <p data-week-result aria-live="polite">All 8 topics fit, with 6 days to spare.</p>
+    <div class="dot-strip" data-week-strip aria-hidden="true"></div>
+    <small>Press the buttons in the sentence to change your week. This example has eight calculus topics of 15 minutes.</small>
+  </div>
+</section>

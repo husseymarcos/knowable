@@ -1,12 +1,12 @@
 <% if lesson.ready? %>
   <div class="nova-selection-prompt" data-nova-target="selectionPrompt" hidden>
-    <button type="button" data-action="pointerdown->nova#preserveSelection click->nova#askSelection" aria-controls="nova-panel"><%= image_tag "nova-sprite.webp", alt: "", width: 22, height: 22 %><%= nova_text(:ask_nova) %><%= ui_icon "arrow-up-right", size: 14 %></button>
+    <button type="button" data-action="pointerdown->nova#preserveSelection click->nova#askSelection" aria-controls="nova-panel"><%= image_tag "brand-mark.webp", alt: "", width: 22, height: 22 %><%= nova_text(:ask_nova) %><%= ui_icon "arrow-up-right", size: 14 %></button>
   </div>
 <% end %>
 <aside class="nova-panel" id="nova-panel" hidden aria-labelledby="nova-conversation-title" data-nova-context="<%= dom_id(lesson) %>">
   <%= turbo_stream_from lesson, :nova %>
   <header class="nova-head">
-    <%= image_tag "nova-sprite.webp", alt: "", width: 34, height: 34, class: "nova-head-avatar" %>
+    <%= image_tag "brand-mark.webp", alt: "", width: 34, height: 34, class: "nova-head-avatar" %>
     <div class="nova-head-copy">
       <span id="nova-conversation-title">Nova</span>
       <small><%= nova_text(:nova_tutor_subtitle) %></small>

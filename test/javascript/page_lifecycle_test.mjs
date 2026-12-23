@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 
 for (const [file, factories] of [
   ["app_shell", ["mountAppShell", "mountNavigation"]],
-  ["landing", ["mountLanding", "mountLessonLab"]]
+  ["landing", ["mountLanding", "mountNovaStars", "mountWeekSentence", "mountNovaDemos"]]
 ]) {
   let preview = false
   const listeners = new Map()
@@ -23,16 +23,16 @@ for (const [file, factories] of [
   const controller = new Controller()
   controller.element = {}
   controller.connect()
-  assert.equal(calls.filter(call => call.startsWith("mount:")).length, 2)
+  assert.equal(calls.filter(call => call.startsWith("mount:")).length, factories.length)
   listeners.get("turbo:before-cache")()
   controller.disconnect()
-  assert.equal(calls.filter(call => call.startsWith("destroy:")).length, 2, "cleanup runs once before caching and disconnect")
+  assert.equal(calls.filter(call => call.startsWith("destroy:")).length, factories.length, "cleanup runs once before caching and disconnect")
   assert.equal(listeners.size, 0)
   controller.connect()
   controller.disconnect()
-  assert.equal(calls.filter(call => call.startsWith("mount:")).length, 4, "restored pages mount again")
+  assert.equal(calls.filter(call => call.startsWith("mount:")).length, factories.length * 2, "restored pages mount again")
   preview = true
   controller.connect()
   controller.disconnect()
-  assert.equal(calls.filter(call => call.startsWith("mount:")).length, 4, "Turbo previews do not mount behavior")
+  assert.equal(calls.filter(call => call.startsWith("mount:")).length, factories.length * 2, "Turbo previews do not mount behavior")
 }

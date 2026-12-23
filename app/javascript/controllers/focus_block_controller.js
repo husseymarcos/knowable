@@ -155,7 +155,7 @@ export default class extends Controller {
     this.text("clock", focusTimer.clock)
     this.text("state", mode === "break" ? "Break" : mode === "idle" ? "Focus" : !running ? "Paused" : holding ? "Focus · staying" : "Focus")
     this.text("go", `Start ${focusTimer.length} min`)
-    this.text("pause", running ? "❚❚" : "▶")
+    this.all(".focus-toggle").forEach(button => button.setAttribute("aria-label", running ? "Pause" : "Resume"))
     this.text("left", `${focusTimer.minutesLeft} ${focusTimer.minutesLeft === 1 ? "minute" : "minutes"}`)
     this.all("[data-length]").forEach(button => button.setAttribute("aria-pressed", focusTimer.length === Number(button.dataset.length)))
     this.all("[data-option]").forEach(box => { box.checked = focusTimer[box.dataset.option] })

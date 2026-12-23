@@ -3,8 +3,8 @@
 #
 #   bin/build-images
 #
-# Nova illustrations become WebP files at each width in NOVA_WIDTHS, smoothed and
-# pixel-sharp, which nova_image_tag offers to the browser as a srcset. The logo in public/ keeps its PNG name, because
+# Nova illustrations become WebP files at each width in NOVA_WIDTHS, which nova_image_tag
+# offers to the browser as a srcset. The logo in public/ keeps its PNG name, because
 # emails and search engines request it by URL. public/og.png is left as it is: only
 # link-preview crawlers fetch it.
 require "bundler/setup"
@@ -23,16 +23,9 @@ nova_output = File.join(ROOT, "app/assets/images/nova")
 FileUtils.mkdir_p(nova_output)
 Dir.glob(File.join(SOURCES, "nova/*.png")).sort.each do |source|
   pose = File.basename(source, ".png")
-  original = Vips::Image.new_from_file(source)
   NOVA_WIDTHS.each do |width|
     target = File.join(nova_output, "#{pose}-#{width}.webp")
     Vips::Image.thumbnail(source, width).webpsave(target, Q: 85, alpha_q: 100, effort: 6, strip: true)
-    report(target)
-
-    # For image-rendering: pixelated, which scales by nearest neighbour: a smoothed file
-    # would lose the hard pixel edges, so these are cut the same way the browser would.
-    target = File.join(nova_output, "#{pose}-pixel-#{width}.webp")
-    original.resize(width.fdiv(original.width), kernel: :nearest).webpsave(target, Q: 85, alpha_q: 100, effort: 6, strip: true)
     report(target)
   end
 end

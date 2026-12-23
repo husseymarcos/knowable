@@ -1,6 +1,6 @@
 /* Focus blocks: started from a lesson, a dial timer, a lock that keeps the student in the lesson and lo-fi music. */
-:root { --focus-focus: #9bc41a; --focus-break: #4c9df0; --focus-well: #ececef; --focus-soft: #62626b; --focus-face: linear-gradient(180deg, #ffffff, #f3f3f5); --focus-bezel: linear-gradient(160deg, #ffffff, #dcdce1); }
-html[data-theme="dark"] { --focus-focus: #c9f431; --focus-break: #62b0ff; --focus-well: #2d2d34; --focus-soft: #a3a3ad; --focus-face: linear-gradient(180deg, #26262c, #18181c); --focus-bezel: linear-gradient(160deg, #3c3c45, #17171b); }
+:root { --focus-focus: #1665d8; --focus-break: #0d9488; --focus-well: #e8ecf2; --focus-soft: #646c79; --focus-face: linear-gradient(180deg, #ffffff, #f1f3f7); --focus-bezel: linear-gradient(160deg, #ffffff, #d7dde8); }
+html[data-theme="dark"] { --focus-focus: #4d9bff; --focus-break: #2dd4bf; --focus-well: #232a3a; --focus-soft: #939cad; --focus-face: linear-gradient(180deg, #212836, #131720); --focus-bezel: linear-gradient(160deg, #323c52, #11151d); }
 
 /* The dial: a kitchen timer, one turn is an hour */
 .focus-dial { position: relative; width: 100%; max-width: 168px; aspect-ratio: 1; margin: 0 auto; border-radius: 50%; background: var(--focus-bezel); box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.6), inset 0 -3px 5px rgba(9, 9, 11, 0.1), 0 1px 2px rgba(9, 9, 11, 0.12), 0 12px 26px -12px rgba(9, 9, 11, 0.28), 0 0 0 1px rgba(9, 9, 11, 0.1); cursor: grab; touch-action: none; user-select: none; }
@@ -45,14 +45,9 @@ html[data-theme="dark"] .focus-dial { box-shadow: inset 0 1.5px 1px rgba(255, 25
 .focus-lengths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border-radius: 10px; background: var(--focus-well); }
 .focus-lengths button { height: 30px; border: 0; border-radius: 8px; background: none; color: var(--focus-soft); font-size: 12.5px; font-variant-numeric: tabular-nums; cursor: pointer; }
 .focus-lengths [aria-pressed="true"] { background: var(--bg-card); color: var(--color-text); font-weight: 600; box-shadow: 0 1px 2px rgba(9, 9, 11, 0.14), 0 0 0 0.5px rgba(9, 9, 11, 0.08); }
-.focus-switch { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
-.focus-switch input { appearance: none; flex: none; position: relative; width: 30px; height: 18px; margin: 1px 0 0; border-radius: 99px; background: var(--focus-well); box-shadow: inset 0 0 0 1px rgba(9, 9, 11, 0.08); cursor: pointer; transition: background 0.2s; }
-.focus-switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--color-knob); box-shadow: 0 1px 2px rgba(9, 9, 11, 0.3); transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.4, 1); }
-.focus-switch input:checked { background: var(--color-text); }
-.focus-switch input:checked::after { transform: translateX(12px); }
-html[data-theme="dark"] .focus-switch input:checked::after { background: #18181b; }
-.focus-switch input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.focus-switch span { display: grid; gap: 1px; font-size: 13px; line-height: 1.35; }
+.focus-switch { gap: 10px; }
+.focus-switch .switch-track { flex: none; }
+.focus-switch-copy { display: grid; gap: 1px; font-size: 13px; line-height: 1.35; }
 .focus-switch b { font-weight: 500; }
 .detail-sidebar .focus-switch small { font-size: 12px; color: var(--focus-soft); }
 .focus-go { width: 100%; }
@@ -87,6 +82,7 @@ html[data-theme="dark"] .focus-switch input:checked::after { background: #18181b
 .focus-pill .btn { height: 32px; padding: 0 14px; font-size: 13px; }
 .focus-icon, .focus-text { height: 32px; border: 0; border-radius: 99px; background: none; color: var(--focus-soft); font-size: 13px; cursor: pointer; }
 .focus-icon { width: 32px; }
+.is-running .focus-toggle .ui-icon:first-child, [data-focus]:not(.is-running) .focus-toggle .ui-icon:last-child { display: none; }
 .focus-text { padding: 0 12px; }
 .focus-icon:hover, .focus-text:hover { background: var(--focus-well); color: var(--color-text); }
 .focus-icon[aria-pressed="false"] { opacity: 0.45; }

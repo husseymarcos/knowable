@@ -21,7 +21,6 @@
     width: 24px;
     height: 24px;
     object-fit: contain;
-    image-rendering: pixelated;
   }
   .design-site-header nav {
     display: flex;

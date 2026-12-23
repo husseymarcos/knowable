@@ -28,7 +28,7 @@
             </ol>
           </nav>
         <% end %>
-        <section class="detail-section nova-help-section"><button type="button" class="nova-help-action" data-action="nova#open" id="open-nova" aria-expanded="false" aria-controls="nova-panel"><%= image_tag "nova-sprite.webp", alt: "", width: 24, height: 24 %><span><%= nova_text(:ask_nova) %></span><%= ui_icon "arrow-up-right", size: 16 %></button><p><%= nova_text(:nova_selection_hint) %></p></section>
+        <section class="detail-section nova-help-section"><button type="button" class="nova-help-action" data-action="nova#open" id="open-nova" aria-expanded="false" aria-controls="nova-panel"><%= image_tag "brand-mark.webp", alt: "", width: 24, height: 24 %><span><%= nova_text(:ask_nova) %></span><%= ui_icon "arrow-up-right", size: 16 %></button><p><%= nova_text(:nova_selection_hint) %></p></section>
         <section class="detail-section"><h3><%= study_text(:source_material) %></h3><a href="#sources" class="subtle-link" data-turbo="false"><%= study_text(:check_coursework) %></a></section>
       </aside>
     <% elsif @lesson.error? %><%= render "lessons/generation_failed", lesson: @lesson %>

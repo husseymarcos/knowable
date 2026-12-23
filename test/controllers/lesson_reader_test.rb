@@ -97,14 +97,14 @@ class LessonReaderTest < ActionDispatch::IntegrationTest
     previous_lesson = previous.create_lesson!(title: previous.topic)
     get lesson_path(@lesson)
     assert_select "a.lesson-previous[href=?]", lesson_path(previous_lesson)
-    assert_select "a.lesson-previous span[data-icon='‹']"
+    assert_select "a.lesson-previous span[data-icon='chevron-left']"
     assert_select "form[action=?] button.lesson-next", start_study_session_path(following)
     assert_nil @lesson.study_session.reload.completed_at
 
     get lesson_path(previous_lesson)
     assert_select "button.lesson-previous[disabled]"
     assert_select "a.lesson-next[href=?]", lesson_path(@lesson)
-    assert_select "a.lesson-next span[data-icon='›']"
+    assert_select "a.lesson-next span[data-icon='chevron-right']"
     get lesson_path(following.prepare_lesson!)
     assert_select "button.lesson-next[disabled]"
   end

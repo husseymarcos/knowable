@@ -1,13 +1,9 @@
 @scope (body[data-design]) {
   .btn.settings-upgrade,
   .button.settings-upgrade {
-    background: linear-gradient(180deg, #d7fc4e 0%, var(--color-lime) 100%);
-    color: var(--color-lime-ink);
-    box-shadow:
-      inset 0 1.5px 1px rgba(255, 255, 255, 0.7),
-      inset 0 -1.5px 1px rgba(30, 40, 5, 0.18),
-      0 2px 5px rgba(9, 9, 11, 0.14),
-      0 0 0 1px rgba(30, 40, 5, 0.22);
+    background: var(--bg-button-accent);
+    color: var(--color-accent-ink);
+    box-shadow: var(--shadow-button-accent);
   }
   .btn.settings-upgrade:hover,
   .button.settings-upgrade:hover {
@@ -80,7 +76,7 @@
     background: var(--color-surface-soft);
   }
   .settings-index-link.is-active {
-    color: var(--color-text);
+    color: var(--color-sidebar-active-ink);
     background: var(--color-sidebar-active-bg);
     box-shadow: var(--shadow-sidebar-active);
   }
@@ -173,6 +169,13 @@
     object-fit: cover;
     flex-shrink: 0;
   }
+  .settings-avatar-initials {
+    display: grid;
+    place-items: center;
+    background: var(--color-surface-hover);
+    font-size: 13px;
+    font-weight: 600;
+  }
   .settings-file-btn {
     cursor: pointer;
     position: relative;
@@ -188,8 +191,6 @@
   }
   .settings-inline-input input[type="text"] {
     width: 210px;
-    padding: 7px 10px;
-    font-size: 13px;
   }
 
   /* Expandable sign-in rows */
@@ -233,138 +234,15 @@
     margin-top: 14px;
   }
 
-  /* Study schedule segmented budget & day pills */
-  .settings-seg {
-    display: inline-flex;
-    padding: 3px;
-    border-radius: 10px;
-    background: var(--color-surface-soft);
-    border: 1px solid var(--color-line);
-    gap: 2px;
-    margin: 0;
-  }
-  .settings-seg-opt {
-    position: relative;
-    cursor: pointer;
-  }
-  .settings-seg-opt input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .settings-seg-opt span {
-    display: block;
-    padding: 5px 10px;
-    border-radius: 7px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--color-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .settings-seg-opt input:checked + span {
-    background: var(--color-sidebar-active-bg);
-    color: var(--color-text);
-    box-shadow: var(--shadow-sidebar-active);
-  }
-  .settings-seg-opt input:focus-visible + span {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 1px;
-  }
-
-  .settings-days {
-    display: flex;
-    gap: 5px;
-    border: 0;
-    padding: 0;
-    margin: 0;
-  }
-  .settings-day-pill {
-    position: relative;
-    cursor: pointer;
-  }
-  .settings-day-pill input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .settings-day-pill span {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    font-size: 11px;
-    font-weight: 600;
-    background: var(--bg-tile);
-    box-shadow: var(--shadow-tile);
-    color: var(--color-muted);
-  }
-  .settings-day-pill abbr {
-    text-decoration: none;
-  }
-  .settings-day-pill input:checked + span {
-    background: var(--bg-day-selected);
-    color: var(--color-day-selected-ink);
-    box-shadow: var(--shadow-day-selected);
-  }
-  .settings-day-pill input:focus-visible + span {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
   .settings-row-summary {
     background: var(--color-surface-soft);
   }
 
-  /* Tactile toggle switch (progressive enhancement over real checkbox) */
   .settings-switch-control {
     display: flex;
     align-items: center;
     gap: 8px;
   }
-  .settings-switch {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    cursor: pointer;
-  }
-  .settings-switch input {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
-  }
-  .settings-switch-track {
-    width: 42px;
-    height: 24px;
-    border-radius: 999px;
-    border: 1px solid var(--color-line);
-    background: var(--color-surface-soft);
-    padding: 2px;
-    display: flex;
-    align-items: center;
-    transition: background var(--motion-ui), border-color var(--motion-ui);
-  }
-  .settings-switch-thumb {
-    width: 18px;
-    height: 18px;
-    border-radius: 999px;
-    background: var(--color-surface);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
-    transform: translateX(0);
-    transition: transform var(--motion-ui);
-  }
-  .settings-switch input:checked + .settings-switch-track {
-    background: var(--color-action);
-    border-color: var(--color-action);
-  }
-  .settings-switch input:checked + .settings-switch-track .settings-switch-thumb {
-    transform: translateX(18px);
-  }
-  .settings-switch input:focus-visible + .settings-switch-track {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-
   /* Plan & Billing badge */
   .settings-plan-title {
     display: flex;
@@ -426,8 +304,4 @@
       width: 100%;
     }
   }
-}
-
-html[data-theme="dark"] .settings-switch input:checked + .settings-switch-track .settings-switch-thumb {
-  background: #09090b;
 }

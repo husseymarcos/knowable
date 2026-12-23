@@ -3,7 +3,6 @@ class PagesController < ApplicationController
   before_action :redirect_authenticated_to_home, only: :home
 
   def home
-    @sample_lessons = SampleLesson.all
     @featured_lesson = SampleLesson.featured
   end
 

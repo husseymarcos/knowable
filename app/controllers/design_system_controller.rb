@@ -4,41 +4,32 @@ class DesignSystemController < ApplicationController
   SURFACE_TOKENS = [
     { name: "--color-canvas", role: "App & page canvas" },
     { name: "--color-surface", role: "Primary elevated surface" },
-    { name: "--color-surface-soft", role: "Subtle inset & chip fill" },
-    { name: "--color-surface-hover", role: "Hover state fill" },
-    { name: "--color-panel", role: "Quiet panel background" },
-    { name: "--color-sidebar", role: "Workspace sidebar" }
+    { name: "--color-surface-soft", role: "Subtle inset & control fill" },
+    { name: "--color-panel", role: "Quiet footer & header band" }
   ].freeze
 
   TEXT_AND_LINE_TOKENS = [
     { name: "--color-text", role: "Primary headings & copy" },
-    { name: "--color-ink", role: "Workspace body ink" },
-    { name: "--color-ink-soft", role: "Secondary body ink" },
+    { name: "--color-ink-soft", role: "Secondary body copy" },
     { name: "--color-muted", role: "Captions & metadata" },
-    { name: "--color-line", role: "Hairline borders" },
-    { name: "--color-line-strong", role: "Emphasized borders" }
+    { name: "--color-line", role: "Hairline borders" }
   ].freeze
 
   ACCENT_TOKENS = [
-    { name: "--color-action", role: "Primary action fill" },
-    { name: "--color-focus", role: "Keyboard focus & links" },
-    { name: "--color-lime", role: "Progress & done mark" },
-    { name: "--tint-lime-strong", role: "Up-next / visited tint" },
-    { name: "--tint-blue-strong", role: "Focus / highlight wash" },
-    { name: "--color-danger", role: "Destructive & error text" },
-    { name: "--tint-danger-bg", role: "Error callout fill" },
-    { name: "--color-exam", role: "Exam indicator" }
+    { name: "--color-action", role: "Primary neutral action" },
+    { name: "--color-accent", role: "Tactile Cobalt brand & focus" },
+    { name: "--color-done", role: "Completed progress" },
+    { name: "--color-danger", role: "Destructive & error state" }
   ].freeze
 
-  COURSE_HUES = %w[violet emerald amber blue teal coral rose slate].freeze
+  COURSE_HUES = %w[blue emerald amber slate].freeze
 
-  NOVA_POSES = %w[curious celebrate breakthrough].freeze
-
+  # Urgency orders the status column: what needs the student first.
   SAMPLE_TABLE_ROWS = [
-    { name: "Data Structures & Algorithms", status: "active", label: "On track", share: 78, action: "Open" },
-    { name: "Organic Chemistry II", status: "warning", label: "Exam in 4d", share: 54, action: "Open" },
-    { name: "Linear Algebra", status: "critical", label: "2 overdue", share: 26, action: "Open" },
-    { name: "Macroeconomics", status: "done", label: "Complete", share: 100, action: "Review" }
+    { key: "Ds", name: "Data Structures & Algorithms", next: "Balanced trees", status: "active", urgency: 2, label: "On track", done: 7, total: 9, action: "Continue" },
+    { key: "Oc", name: "Organic Chemistry II", next: "Aldol condensation", status: "warning", urgency: 1, label: "Exam in 4d", done: 6, total: 11, action: "Continue" },
+    { key: "La", name: "Linear Algebra", next: "Change of basis", status: "critical", urgency: 0, label: "2 overdue", done: 2, total: 8, action: "Catch up" },
+    { key: "Me", name: "Macroeconomics", next: nil, status: "done", urgency: 3, label: "Complete", done: 10, total: 10, action: "Review" }
   ].freeze
 
   def show
@@ -48,7 +39,6 @@ class DesignSystemController < ApplicationController
     @text_and_line_tokens = TEXT_AND_LINE_TOKENS
     @accent_tokens = ACCENT_TOKENS
     @course_hues = COURSE_HUES
-    @nova_poses = NOVA_POSES
     @sample_table_rows = SAMPLE_TABLE_ROWS
   end
 end

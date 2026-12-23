@@ -133,7 +133,7 @@
   .onboarding-steps li.current {
     background: var(--color-sidebar-active-bg);
     box-shadow: var(--shadow-sidebar-active);
-    color: var(--color-text);
+    color: var(--color-sidebar-active-ink);
   }
   .onboarding-steps li.done {
     color: var(--color-sidebar-ink);
@@ -158,8 +158,8 @@
     font: 600 11px/1 var(--font-mono);
   }
   .onboarding-steps .done .onboarding-step-number {
-    background: var(--color-lime);
-    color: var(--color-lime-ink);
+    background: var(--color-done);
+    color: var(--color-done-ink);
     box-shadow: none;
   }
   .onboarding-steps .current .onboarding-step-number {
@@ -352,17 +352,17 @@
      and focus draws one ring in place of the global offset outline. */
   .onboarding-step .field:not(.course-class-time) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]) {
     min-height: 46px;
-    padding: 11px 14px;
+    padding: 11px 18px;
     border: 0;
-    border-radius: 12px;
-    background: var(--color-search-bg);
-    box-shadow: var(--shadow-search);
+    border-radius: 23px;
+    background: var(--bg-field);
+    box-shadow: var(--shadow-field);
     font-size: 14px;
     transition: box-shadow var(--motion-ui);
   }
   .onboarding-step .field:not(.course-class-time) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):focus {
     outline: 0;
-    box-shadow: 0 0 0 1px var(--color-focus), 0 0 0 4px color-mix(in srgb, var(--color-focus) 18%, transparent);
+    box-shadow: var(--shadow-field-focus);
   }
   .onboarding-step input::placeholder {
     color: var(--color-muted);
@@ -488,10 +488,6 @@
   }
   .field-note {
     margin-top: 10px;
-  }
-  .course-class-time .course-time-control {
-    background: var(--color-surface-soft);
-    border-color: var(--color-line);
   }
   .course-timezone {
     display: block;

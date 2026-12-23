@@ -66,12 +66,12 @@
               <%= date_field_tag "finals[#{course.id}][date]", row[:date], id: "final-date-#{course.id}",
                     min: starts_on.iso8601, data: { exam_period_target: "finalDate", action: "change->exam-period#finalDateChanged" } %>
             </label>
-            <label class="settings-switch">
+            <label class="switch">
               <%= hidden_field_tag "finals[#{course.id}][has_final]", "0", id: nil %>
               <%= check_box_tag "finals[#{course.id}][has_final]", "1", !row[:paused], id: "final-switch-#{course.id}",
                     data: { exam_period_target: "finalSwitch", action: "change->exam-period#toggleFinal" },
                     aria: { label: t("study.exam_period.has_final_for", course: course.name) } %>
-              <span class="settings-switch-track" aria-hidden="true"><span class="settings-switch-thumb"></span></span>
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
             </label>
           </div>
         <% end %>

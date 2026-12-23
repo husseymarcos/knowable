@@ -678,7 +678,8 @@
 .lesson-completed {
   padding: 8px 12px;
   border-radius: 8px;
-  background: #c9f431;
+  background: #dcfce7;
+  color: #166534;
   font-size: 12px;
 }
 .lesson-reference {

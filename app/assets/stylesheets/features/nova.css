@@ -46,7 +46,6 @@
   width: 34px;
   height: 34px;
   object-fit: contain;
-  image-rendering: pixelated;
   border-radius: 12px;
   background: var(--color-surface-soft);
   padding: 3px;
@@ -207,7 +206,6 @@
   height: 26px;
   flex-shrink: 0;
   object-fit: contain;
-  image-rendering: pixelated;
 }
 
 .nova-message-passage {
@@ -468,7 +466,6 @@
   background: var(--color-surface);
   padding: 2px;
   object-fit: contain;
-  image-rendering: pixelated;
 }
 
 .nova-launcher kbd {
@@ -532,7 +529,6 @@
 
 .nova-selection-prompt img {
   object-fit: contain;
-  image-rendering: pixelated;
 }
 
 .nova-selection-prompt svg {
@@ -567,7 +563,6 @@
 
 .nova-help-action > img {
   object-fit: contain;
-  image-rendering: pixelated;
 }
 
 .nova-help-action > svg {
