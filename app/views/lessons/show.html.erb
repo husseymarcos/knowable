@@ -7,7 +7,7 @@
   <% finished = @path.finished; done = finished + @path.current.select(&:completed?); at = done.index(@lesson.study_session) %>
   <% earlier, later = at ? [ done.first(at), finished.drop(at + 1) ] : [ finished, [] ] %>
   <div class="path">
-    <div class="path-around" lang="en"><%= render "study_paths/finished", path: @path, sessions: earlier.last(2) %></div>
+    <div class="path-around" lang="en"><%= render "study_paths/finished", path: @path, sessions: earlier.last([ 2, (earlier - finished).size ].max) %></div>
     <% pending = @practice.in_flight? %>
     <%# The whole page always carries the controller: answers are sent inside this frame, and only its content is replaced. %>
     <% refreshes = pending || (@lesson.ready? && !turbo_frame_request?) %>

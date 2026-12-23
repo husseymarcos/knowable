@@ -41,17 +41,17 @@ class LessonReaderTest < ActionDispatch::IntegrationTest
 
   test "a lesson read again keeps its place among those finished before and after it" do
     travel_to Time.utc(2026, 10, 6, 12)
-    others = %w[Before After].map { |topic| create_ready_lesson(topic: topic) }
-    [ others.first, @lesson, others.last ].each_with_index { |lesson, index| lesson.study_session.update!(completed_at: index.minutes.from_now) }
+    others = %w[First Second Before After].map { |topic| create_ready_lesson(topic: topic) }
+    [ *others.first(3), @lesson, others.last ].each_with_index { |lesson, index| lesson.study_session.update!(completed_at: index.minutes.from_now) }
     order = -> { css_select(".path-node b, .path-panel h1").map { |node| node.text.strip } }
 
     travel 5.minutes
     get lesson_path(@lesson)
-    assert_equal [ "Before", "A force diagram", "After" ], order.call
+    assert_equal [ "First", "Second", "Before", "A force diagram", "After" ], order.call
 
     travel 1.day
     get lesson_path(@lesson)
-    assert_equal [ "Before", "A force diagram", "After" ], order.call
+    assert_equal [ "Second", "Before", "A force diagram", "After" ], order.call
   end
 
   test "page citations keep the current host and authenticated session" do
