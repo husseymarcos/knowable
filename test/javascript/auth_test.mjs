@@ -9,6 +9,8 @@ let prevented = false
 let pushed
 Object.assign(globalThis, { location: { pathname: "/login" }, document: {}, history: { pushState(_state, _title, url) { pushed = url; location.pathname = new URL(url).pathname } } })
 auth.signupPathValue = "/signup"
+let concealed = 0
+auth.conceal = () => { concealed += 1 }
 let messages = 1
 auth.messageTargets = [{ remove() { messages -= 1 } }]
 auth.tabTargets = ["/login", "/signup"].map(pathname => ({ pathname, setAttribute() { this.current = true }, removeAttribute() { this.current = false } }))
@@ -25,7 +27,9 @@ assert.equal(auth.panelTargets[0].inert, true)
 assert.equal(auth.panelTargets[1].hidden, false)
 assert.equal(document.title, "Create your account | Knowable")
 location.pathname = "/login"
+concealed = 0
 auth.restore()
+assert.equal(concealed, 1, "going back never brings a shown password")
 assert.equal(auth.panelTargets[0].inert, false)
 assert.equal(auth.panelTargets[1].hidden, true)
 assert.equal(document.title, "Sign in | Knowable")

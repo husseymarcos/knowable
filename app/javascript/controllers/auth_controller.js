@@ -33,6 +33,7 @@ export default class extends Controller {
 
   restore() {
     if (!this.panelTargets.length) return
+    this.conceal()
     const signup = location.pathname === this.signupPathValue
     this.panelTargets.forEach(panel => {
       panel.hidden = (panel.dataset.mode === "signup") !== signup
