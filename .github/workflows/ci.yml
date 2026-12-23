@@ -1,6 +1,6 @@
 name: CI
 
-# Pull requests run these checks directly. On main, deploy.yml calls them first.
+# Pull requests run these checks directly. On main, cd.yml calls them first.
 on:
   pull_request:
   workflow_call:

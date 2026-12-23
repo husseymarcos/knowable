@@ -56,7 +56,7 @@ class AgentCheckTest < ActiveSupport::TestCase
     checks = YAML.load_file(Rails.root.join(".github/workflows/ci.yml")).fetch(true)
     assert_equal %w[pull_request workflow_call], checks.keys
 
-    jobs = YAML.load_file(Rails.root.join(".github/workflows/deploy.yml")).fetch("jobs")
+    jobs = YAML.load_file(Rails.root.join(".github/workflows/cd.yml")).fetch("jobs")
     assert_equal "./.github/workflows/ci.yml", jobs.dig("checks", "uses")
     assert_equal "checks", jobs.dig("deploy", "needs")
   end

@@ -1,4 +1,4 @@
-name: Deploy
+name: CD
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
 
 # A deploy killed halfway leaves Kamal's lock on bulbasaur, so never cancel one.
 concurrency:
-  group: deploy-${{ github.ref }}
+  group: cd-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
