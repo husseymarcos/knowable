@@ -13,10 +13,19 @@ jobs:
   checks:
     uses: ./.github/workflows/ci.yml
 
+  # Builds next to the checks. The deploy still waits for both.
+  kamal-image:
+    permissions:
+      contents: read
+      packages: write
+    uses: husseymarcos/solarbeam/.github/workflows/build.yml@main
+
   deploy:
-    needs: checks
+    needs: [ checks, kamal-image ]
     permissions:
       contents: read
       packages: write
     uses: husseymarcos/solarbeam/.github/workflows/deploy.yml@main
+    with:
+      prebuilt: true
     secrets: inherit
