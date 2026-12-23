@@ -1,0 +1,53 @@
+<%# Nova answers by showing: in each demo she is the moving part. Behaviour lives in ui/nova-demos. %>
+<% lesson = ->(slug) { sample_lesson_path(topic: slug) } %>
+<section class="dot-ask" id="nova" data-nova-demos aria-labelledby="nova-h">
+  <h2 id="nova-h"><%= nova_full_stop("Ask the dot") %></h2>
+  <p class="dot-sub">Nova would rather show you.</p>
+
+  <div class="dot-asks" role="group" aria-label="Ask Nova">
+    <button type="button" data-demo-pick="loops" aria-pressed="true">Why is a loop inside a loop slow?</button>
+    <button type="button" data-demo-pick="forces" aria-pressed="false">Why don’t you fall through the table?</button>
+    <button type="button" data-demo-pick="slope" aria-pressed="false">What does a slope tell me?</button>
+  </div>
+
+  <div class="dot-demo" data-demo="loops">
+    <div class="dot-stage dot-race" aria-hidden="true">
+      <div><span>One loop <b data-race-count>0</b></span><div class="dot-cells" data-race="single"></div></div>
+      <div><span>A loop inside a loop <b data-race-count>0</b></span><div class="dot-cells" data-race="nested"></div></div>
+    </div>
+    <div class="dot-says">
+      <p data-says aria-live="polite">With 8 names, one loop makes 8 checks. A loop inside a loop makes 64.</p>
+      <label class="dot-control"><span>Names on the list <output data-loops-size>8</output></span><input type="range" min="2" max="12" value="8" data-loops-range></label>
+      <div class="dot-foot"><button type="button" class="btn secondary lp-btn-lg" data-loops-run><%= ui_icon "refresh", size: 15 %>Run it again</button><%= link_to "Read the Big O lesson", lesson.("big-o") %></div>
+    </div>
+  </div>
+
+  <div class="dot-demo" data-demo="forces" hidden>
+    <div class="dot-stage dot-table" data-forces-stage aria-hidden="true">
+      <div class="dot-body" data-forces-body>
+        <span class="dot-arrow dot-arrow--up"><b data-forces-up></b></span>
+        <%= render "shared/nova_star" %>
+        <span class="dot-arrow dot-arrow--down"><b data-forces-down></b></span>
+      </div>
+      <span class="dot-tabletop"></span>
+    </div>
+    <div class="dot-says">
+      <p data-says aria-live="polite">Gravity pulls me down with 29 N. The table pushes back with 29 N, so I stay put.</p>
+      <label class="dot-control"><span>My mass <output data-forces-size>3 kg</output></span><input type="range" min="1" max="10" value="3" data-forces-range></label>
+      <div class="dot-foot"><button type="button" class="btn secondary lp-btn-lg" data-forces-toggle>Take the table away</button><%= link_to "Read the force diagrams lesson", lesson.("force-diagrams") %></div>
+    </div>
+  </div>
+
+  <div class="dot-demo" data-demo="slope" hidden>
+    <div class="dot-stage dot-curve" data-slope-stage aria-hidden="true">
+      <svg viewBox="0 0 800 400" preserveAspectRatio="none"><path class="dot-curve-line" data-slope-curve /><line class="dot-curve-tangent" data-slope-tangent /></svg>
+      <div class="dot-rider" data-slope-rider><%= render "shared/nova_star" %></div>
+    </div>
+    <div class="dot-says">
+      <p data-says aria-live="polite"></p>
+      <label class="dot-control"><span>Slide me along <output data-slope-size></output></span><input type="range" min="-2" max="2" step="0.05" value="-1.6" data-slope-range></label>
+      <div class="dot-foot"><%= link_to "Read the chain rule lesson", lesson.("chain-rule") %></div>
+    </div>
+  </div>
+  <p class="dot-note">Three prepared examples. In your own lessons, you ask in your own words.</p>
+</section>

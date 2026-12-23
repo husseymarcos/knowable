@@ -12,6 +12,26 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to home_path
   end
 
+  test "the landing answers each question with a demo that leads to its sample lesson" do
+    delete session_path
+    get root_path
+
+    assert_response :success
+    asked = css_select("[data-demo-pick]").map { |button| button["data-demo-pick"] }
+    assert_equal asked, css_select("[data-demo]").map { |demo| demo["data-demo"] }
+    assert_select "[data-demo]:not([hidden])", count: 1
+    %w[big-o force-diagrams chain-rule].each do |topic|
+      assert_select "[data-demo] a[href=?]", sample_lesson_path(topic:), count: 1
+    end
+  end
+
+  test "every in-page link on the landing has a destination" do
+    delete session_path
+    get root_path
+
+    css_select("a[href^='#']").each { |link| assert_select link["href"] }
+  end
+
   # The pricing card and the landing preview are two renderings of one promise. Reading the
   # inclusions out of both pages keeps a limit or a feature from being edited in one place only.
   def with_annual_variant(value)

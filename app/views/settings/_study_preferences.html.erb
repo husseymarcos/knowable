@@ -11,9 +11,9 @@
         <strong>Daily budget</strong>
         <span>Target minutes per active study day.</span>
       </div>
-      <fieldset class="settings-row-val settings-seg" aria-label="Study minutes per day">
+      <fieldset class="settings-row-val segmented" aria-label="Study minutes per day">
         <% ([15, 30, 45, 60] | [user.study_minutes]).sort.each do |minutes| %>
-          <label class="settings-seg-opt">
+          <label class="segmented-option">
             <%= form.radio_button :study_minutes, minutes, required: true, data: { study_pace_target: "minutes" } %>
             <span><%= minutes %>m</span>
           </label>
@@ -26,10 +26,10 @@
         <strong>Study days</strong>
         <span>Shared across all your courses. Changes update upcoming sessions.</span>
       </div>
-      <fieldset class="settings-row-val settings-days study-days-picker" aria-label="Study days">
+      <fieldset class="settings-row-val day-toggles study-days-picker" aria-label="Study days">
         <%= hidden_field_tag "user[study_days][]", "" %>
         <% [1, 2, 3, 4, 5, 6, 0].each do |index| %>
-          <label class="settings-day-pill" title="<%= Date::DAYNAMES[index] %>">
+          <label class="day-toggle" title="<%= Date::DAYNAMES[index] %>">
             <%= check_box_tag "user[study_days][]", index, user.study_days.include?(index),
                               id: "study-day-#{index}",
                               aria: { label: Date::DAYNAMES[index] },

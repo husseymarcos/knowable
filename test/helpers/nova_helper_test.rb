@@ -5,8 +5,8 @@ class NovaHelperTest < ActionView::TestCase
     poses = Dir.glob(Rails.root.join("asset-sources/nova/*.png")).map { |path| File.basename(path, ".png") }
     assert_not_empty poses
 
-    poses.product(NovaHelper::WIDTHS, [ "", "-pixel" ]).each do |pose, width, variant|
-      file = "#{pose}#{variant}-#{width}.webp"
+    poses.product(NovaHelper::WIDTHS).each do |pose, width|
+      file = "#{pose}-#{width}.webp"
       assert Rails.root.join("app/assets/images/nova", file).exist?, "Run bin/build-images: #{file} is missing"
     end
   end
@@ -18,12 +18,6 @@ class NovaHelperTest < ActionView::TestCase
     assert_equal NovaHelper::WIDTHS.map { |width| "#{width}w" }, image["srcset"].split(", ").map { |entry| entry.split.last }
     assert_equal "76px", image["sizes"]
     assert_equal [ "76", "76", "" ], %w[width height alt].map { |name| image[name] }
-  end
-
-  test "pixelated Nova uses the pixel-sharp files" do
-    image = Nokogiri::HTML.fragment(nova_image_tag("puzzle", size: 112, pixelated: true)).at_css("img")
-
-    assert image["srcset"].split(", ").all? { |entry| entry.include?("/nova/puzzle-pixel-") }
   end
 
   test "nova_preload_tag preloads the same srcset" do

@@ -21,7 +21,7 @@ class JavascriptPreloadHelperTest < ActionView::TestCase
   test "leaves out modules the importmap already preloads and dynamic imports" do
     preloads = preloaded_modules(%(<div data-controller="landing"></div>))
 
-    assert_includes preloads, "ui/lesson-lab"
+    assert_includes preloads, "ui/nova-demos"
     assert_not_includes preloads, "three"
     assert_not_includes preloads, "stimulus.min"
     assert_not_includes preloads, "turbo.min"

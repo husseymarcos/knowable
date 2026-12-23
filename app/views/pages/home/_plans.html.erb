@@ -1,0 +1,26 @@
+<section class="dot-plans" id="prices" aria-labelledby="prices-h">
+  <div class="dot-plans-head">
+    <h2 id="prices-h"><%= nova_full_stop("One course is free") %></h2>
+    <% if annual_billing_available? %>
+      <div class="lp-segment" role="group" aria-label="Billing period"><button type="button" aria-pressed="true" data-lp-billing="monthly">Monthly</button><button type="button" aria-pressed="false" data-lp-billing="annual">Annual</button></div>
+    <% end %>
+  </div>
+  <div class="lp-grid lp-grid--2">
+    <article class="lp-card lp-plan">
+      <h3>Free</h3>
+      <div class="lp-price"><strong>$0</strong><span>forever</span></div>
+      <p><%= plan_summary_line(tier: :free) %></p>
+      <ul class="checks"><% plan_inclusions(tier: :free).each do |inclusion| %><li><%= inclusion %></li><% end %></ul>
+      <%= link_to "Create a free account", signup_path, class: "btn secondary lp-btn-lg" %>
+      <small>No credit card needed.</small>
+    </article>
+    <article class="lp-card lp-plan is-featured">
+      <h3>Pro</h3>
+      <div class="lp-price"><strong data-lp-price data-monthly="$<%= Plan::PRO_MONTHLY_PRICE %>" data-annual="$<%= Plan::PRO_ANNUAL_PRICE / 12 %>">$<%= Plan::PRO_MONTHLY_PRICE %></strong><span data-lp-period data-monthly="per month" data-annual="per month, billed yearly">per month</span></div>
+      <p><%= plan_summary_line(tier: :pro) %></p>
+      <ul class="checks"><% plan_inclusions(tier: :pro).each do |inclusion| %><li><%= inclusion %></li><% end %></ul>
+      <%= link_to "See Pro pricing", pricing_path, class: "btn primary lp-btn-lg" %>
+      <small data-lp-note data-monthly="Billed monthly. Cancel anytime." data-annual="Billed $<%= Plan::PRO_ANNUAL_PRICE %> yearly.">Billed monthly. Cancel anytime.</small>
+    </article>
+  </div>
+</section>

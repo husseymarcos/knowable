@@ -17,11 +17,72 @@
   cursor: pointer;
 }
 
+/* Slider: a recessed track filled with ink up to a raised secondary-button thumb.
+   range_controller.js sets --range-value (0 to 1). */
 input[type="range"] {
+  --range-stop: calc(10px + (100% - 20px) * var(--range-value, 0));
+  --range-track: linear-gradient(90deg, var(--color-action) var(--range-stop), var(--bg-well) var(--range-stop));
+  appearance: none;
   width: 100%;
-  accent-color: var(--color-action);
-  margin: 13px 0 18px;
+  height: 24px;
+  margin: 0;
+  background: transparent;
   cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--range-track);
+  box-shadow: var(--shadow-well);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--bg-button-secondary);
+  box-shadow: var(--shadow-button-secondary);
+  transition: box-shadow var(--motion-press), transform 90ms ease;
+}
+
+input[type="range"]:hover::-webkit-slider-thumb {
+  box-shadow: var(--shadow-button-secondary-hover);
+}
+
+input[type="range"]:active::-webkit-slider-thumb {
+  box-shadow: var(--shadow-button-secondary-active);
+  transform: scale(0.95);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--range-track);
+  box-shadow: var(--shadow-well);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-button-secondary);
+  box-shadow: var(--shadow-button-secondary);
+}
+
+input[type="range"]:focus-visible {
+  outline: none;
+}
+
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: var(--shadow-field-focus);
+}
+
+input[type="range"]:focus-visible::-moz-range-thumb {
+  box-shadow: var(--shadow-field-focus);
 }
 
 @media print {
@@ -34,9 +95,12 @@ input[type="range"] {
   width: 100%;
   min-height: 120px;
   resize: vertical;
-  border: 1px solid var(--color-line);
-  border-radius: 10px;
-  padding: 12px;
+  border: 0;
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: var(--bg-field);
+  color: var(--color-text);
+  box-shadow: var(--shadow-field);
   font: inherit;
 }
 
@@ -46,58 +110,397 @@ input[type="range"] {
 }
 
 @scope (body[data-design]) {
-  :is(
-  .page,
-  .summary-page,
-  .onboarding-shell,
-  .nova-request-form,
-  .setup-card,
-  .lesson-practice,
-  .lesson-share-dialog,
-  .lesson-studio
-  )
-  :is(
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
-  [type="submit"]
-  ),
-  textarea,
-  select
-  ) {
+  /* Text fields share the search box: a borderless pill well with one focus ring. */
+  :is(.page, .summary-page, .onboarding-shell, .nova-request-form, .setup-card, .lesson-practice, .lesson-share-dialog, .lesson-studio, .exam-setup-field, .exam-check-in-retake-row, .exam-field, .calendar-field, .ds-form-grid)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]), textarea:not(.nova-composer textarea), select) {
     max-width: 100%;
     width: 100%;
     min-width: 0;
-    border: 1px solid var(--color-line);
-    border-radius: 10px;
-    background: var(--color-surface);
+    min-height: 36px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--bg-field);
     color: var(--color-text);
-    padding: 10px 12px;
+    padding: 8px 14px;
     font: inherit;
+    font-size: 13px;
+    line-height: 20px;
+    box-shadow: var(--shadow-field);
+    transition: box-shadow var(--motion-press);
   }
+
+  :is(.page, .summary-page, .onboarding-shell, .nova-request-form, .setup-card, .lesson-practice, .lesson-share-dialog, .lesson-studio, .exam-setup-field, .exam-check-in-retake-row, .exam-field, .calendar-field, .ds-form-grid)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]), textarea:not(.nova-composer textarea), select):hover {
+    box-shadow: var(--shadow-field-hover);
+  }
+
+  :is(.page, .summary-page, .onboarding-shell, .nova-request-form, .setup-card, .lesson-practice, .lesson-share-dialog, .lesson-studio, .exam-setup-field, .exam-check-in-retake-row, .exam-field, .calendar-field, .ds-form-grid)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]), textarea:not(.nova-composer textarea), select):focus {
+    outline: none;
+    box-shadow: var(--shadow-field-focus);
+  }
+
+  :is(.page, .summary-page, .onboarding-shell, .nova-request-form, .setup-card, .lesson-practice, .lesson-share-dialog, .lesson-studio, .exam-setup-field, .exam-check-in-retake-row, .exam-field, .calendar-field, .ds-form-grid)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]), textarea:not(.nova-composer textarea), select)[aria-invalid="true"]:not(:focus) {
+    box-shadow: 0 0 0 1.5px var(--color-danger);
+  }
+
+  /* The class clock is one field: its box carries the well and the focus ring. */
+  .course-class-time .course-time-entry input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]) {
+    min-height: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 21px;
+    font-weight: 500;
+    line-height: 30px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :is(input, textarea)::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
   textarea {
     font: inherit;
     resize: vertical;
   }
-  input[type="checkbox"],
-  input[type="radio"] {
-    accent-color: var(--color-action);
+
+  /* A note is a sheet, not a pill: softer corners, three lines to start, then it grows as you write. */
+  :is(.page, .summary-page, .onboarding-shell, .nova-request-form, .setup-card, .lesson-practice, .lesson-share-dialog, .lesson-studio, .exam-setup-field, .exam-check-in-retake-row, .exam-field, .calendar-field, .ds-form-grid)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]), textarea:not(.nova-composer textarea), select):is(textarea) {
+    min-height: 88px;
+    padding: 12px 14px;
+    border-radius: 14px;
   }
+
+  @supports (field-sizing: content) {
+    :is(.page, .summary-page, .onboarding-shell, .nova-request-form, .setup-card, .lesson-practice, .lesson-share-dialog, .lesson-studio, .exam-setup-field, .exam-check-in-retake-row, .exam-field, .calendar-field, .ds-form-grid)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]), textarea:not(.nova-composer textarea), select):is(textarea) {
+      field-sizing: content;
+      max-height: 320px;
+      resize: none;
+    }
+  }
+
+  /* A select opens something, so it is raised like a secondary button. */
+  :is(.page, .summary-page, .onboarding-shell, .nova-request-form, .setup-card, .lesson-practice, .lesson-share-dialog, .lesson-studio, .exam-setup-field, .exam-check-in-retake-row, .exam-field, .calendar-field, .ds-form-grid)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]), textarea:not(.nova-composer textarea), select):is(select) {
+    appearance: none;
+    padding-right: 34px;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none'%3E%3Cpath d='M3.5 4.5L6 2l2.5 2.5M3.5 7.5L6 10l2.5-2.5' stroke='%23858c99' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+        right 13px center / 12px 12px no-repeat,
+      var(--bg-button-secondary);
+    box-shadow: var(--shadow-button-secondary);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  :is(.page, .summary-page, .onboarding-shell, .nova-request-form, .setup-card, .lesson-practice, .lesson-share-dialog, .lesson-studio, .exam-setup-field, .exam-check-in-retake-row, .exam-field, .calendar-field, .ds-form-grid)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]), textarea:not(.nova-composer textarea), select):is(select):hover {
+    box-shadow: var(--shadow-button-secondary-hover);
+  }
+
+  :is(.page, .summary-page, .onboarding-shell, .nova-request-form, .setup-card, .lesson-practice, .lesson-share-dialog, .lesson-studio, .exam-setup-field, .exam-check-in-retake-row, .exam-field, .calendar-field, .ds-form-grid)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]), textarea:not(.nova-composer textarea), select):is(select):focus-visible {
+    box-shadow: var(--shadow-field-focus);
+  }
+
+  /* Where the browser allows it, the open list is the app's own popover. */
+  @supports (appearance: base-select) {
+    :is(.page, .summary-page, .onboarding-shell, .nova-request-form, .setup-card, .lesson-practice, .lesson-share-dialog, .lesson-studio, .exam-setup-field, .exam-check-in-retake-row, .exam-field, .calendar-field, .ds-form-grid)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]), textarea:not(.nova-composer textarea), select):is(select),
+    :is(.page, .summary-page, .onboarding-shell, .nova-request-form, .setup-card, .lesson-practice, .lesson-share-dialog, .lesson-studio, .exam-setup-field, .exam-check-in-retake-row, .exam-field, .calendar-field, .ds-form-grid) select::picker(select) {
+      appearance: base-select;
+      align-items: center;
+    }
+
+    select::picker-icon {
+      display: none;
+    }
+
+    select::picker(select) {
+      margin-block: 6px;
+      padding: 5px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--bg-card);
+      box-shadow: var(--shadow-popover);
+      color: var(--color-text);
+    }
+
+    select option {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    select option:is(:hover, :focus-visible) {
+      outline: none;
+      background: var(--color-surface-hover);
+    }
+
+    select option::checkmark {
+      order: 1;
+      margin-left: auto;
+    }
+  }
+
+  input[type="file"]::file-selector-button {
+    margin-right: 10px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--bg-button-secondary);
+    box-shadow: var(--shadow-button-secondary);
+    color: var(--color-text);
+    font: 500 12px var(--font-app);
+  }
+
+  /* Checkbox and radio: a small raised key that turns ink when chosen, like the active nav pill. */
+  input:is([type="checkbox"], [type="radio"]):not(.sr-only) {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border-radius: 6px;
+    background: var(--bg-button-secondary);
+    box-shadow: var(--shadow-button-secondary), 0 0 0 1px color-mix(in srgb, var(--color-text) 34%, transparent);
+    color: var(--color-action-ink);
+    cursor: pointer;
+    transition: box-shadow var(--motion-press), transform 90ms ease;
+  }
+
+  input[type="radio"]:not(.sr-only) {
+    border-radius: 50%;
+  }
+
+  input:is([type="checkbox"], [type="radio"]):not(.sr-only):hover {
+    box-shadow: var(--shadow-button-secondary-hover), 0 0 0 1px color-mix(in srgb, var(--color-text) 55%, transparent);
+  }
+
+  input:is([type="checkbox"], [type="radio"]):not(.sr-only):active {
+    transform: scale(0.94);
+  }
+
+  input:is([type="checkbox"], [type="radio"]):not(.sr-only):checked {
+    background: var(--bg-button-primary);
+    box-shadow: var(--shadow-button-primary);
+  }
+
+  input[type="checkbox"]:not(.sr-only):checked::before {
+    content: "";
+    width: 9px;
+    height: 5px;
+    border: solid currentColor;
+    border-width: 0 0 1.75px 1.75px;
+    transform: translateY(-1px) rotate(-45deg);
+  }
+
+  input[type="radio"]:not(.sr-only):checked::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  input:is([type="checkbox"], [type="radio"]):not(.sr-only):focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  :is(input, select, textarea):disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* Choices drawn by a label's span keep the real input for keyboard and forms. */
+  :is(.switch, .segmented-option, .day-toggle) {
+    position: relative;
+    cursor: pointer;
+  }
+
+  :is(.switch, .segmented-option, .day-toggle) input:is([type="checkbox"], [type="radio"]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  :is(.switch, .segmented-option, .day-toggle) input:focus-visible + span {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .switch {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .switch-track {
+    display: flex;
+    align-items: center;
+    width: 40px;
+    height: 24px;
+    padding: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-well);
+    box-shadow: var(--shadow-well);
+    transition: background var(--motion-ui);
+  }
+
+  .switch-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--bg-button-secondary);
+    box-shadow: var(--shadow-button-secondary);
+    transition: transform var(--motion-ui);
+  }
+
+  .switch input:checked + .switch-track {
+    background: var(--bg-button-primary);
+    box-shadow: var(--shadow-button-primary);
+  }
+
+  .switch input:checked + .switch-track .switch-thumb {
+    transform: translateX(16px);
+    background: var(--color-action-ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+
+  .segmented {
+    display: inline-flex;
+    gap: 2px;
+    margin: 0;
+    padding: 3px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--bg-well);
+    box-shadow: var(--shadow-well);
+  }
+
+  .segmented-option {
+    flex: 1;
+  }
+
+  .segmented-option span {
+    display: grid;
+    place-items: center;
+    min-height: 28px;
+    padding: 0 13px;
+    border-radius: var(--radius-pill);
+    color: var(--color-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition: color var(--motion-press);
+  }
+
+  .segmented-option:hover span {
+    color: var(--color-text);
+  }
+
+  .segmented-option input:checked + span {
+    background: var(--bg-button-primary);
+    box-shadow: var(--shadow-button-primary);
+    color: var(--color-action-ink);
+  }
+
+  .day-toggles {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .day-toggle span {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: var(--bg-tile);
+    box-shadow: var(--shadow-tile);
+    color: var(--color-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .day-toggle:hover span {
+    color: var(--color-text);
+  }
+
+  .day-toggle input:checked + span {
+    background: var(--bg-day-selected);
+    box-shadow: var(--shadow-day-selected);
+    color: var(--color-day-selected-ink);
+  }
+
+  .day-toggle abbr {
+    text-decoration: none;
+  }
+
+  @media (forced-colors: active) {
+    input:is([type="checkbox"], [type="radio"]):not(.sr-only) {
+      appearance: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .switch-thumb {
+      transition: none;
+    }
+  }
+
   .field {
     display: grid;
-    gap: 8px;
-    margin: 16px 0;
+    gap: 6px;
+    margin: 14px 0;
   }
   .field label {
+    font-size: 12.5px;
     font-weight: 500;
+    color: var(--color-ink);
   }
   .callout,
   [role="alert"] {
-    color: var(--color-danger);
+    color: var(--tint-danger-ink);
   }
   .callout {
-    padding: 14px;
-    background: var(--tint-danger-bg);
-    border-radius: 10px;
-    margin: 14px 0;
+    position: relative;
+    margin: 12px 0;
+    padding: 11px 16px 11px 34px;
+    border-radius: 14px;
+    background: var(--bg-tile);
+    box-shadow: var(--shadow-tile);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 18px;
+  }
+  .callout::before {
+    content: "";
+    position: absolute;
+    top: 17px;
+    left: 16px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-danger);
+    box-shadow: 0 0 0 3px var(--tint-danger-bg);
   }
   .field-note,
   .field-help {
@@ -114,7 +517,7 @@ input[type="range"] {
   .class-days-options label,
   .study-days-options label {
     display: flex;
-    gap: 5px;
+    gap: 6px;
     align-items: center;
   }
   .class-schedule-fields,
@@ -138,14 +541,15 @@ input[type="range"] {
     place-items: center;
     min-width: 38px;
     height: 38px;
-    border: 1px solid var(--color-line);
+    background: var(--bg-tile);
+    box-shadow: var(--shadow-tile);
     border-radius: 10px;
     font-size: 11px;
   }
   .study-day-option input:checked + span {
-    background: var(--color-action);
-    color: white;
-    border-color: var(--color-action);
+    background: var(--bg-day-selected);
+    box-shadow: var(--shadow-day-selected);
+    color: var(--color-day-selected-ink);
   }
   .study-day-option abbr {
     text-decoration: none;
@@ -159,7 +563,8 @@ input[type="range"] {
     text-align: center;
     min-width: 85px;
     padding: 14px;
-    border: 1px solid var(--color-line);
+    background: var(--bg-tile);
+    box-shadow: var(--shadow-tile);
     border-radius: 12px;
     font-size: 10px;
   }
@@ -168,8 +573,9 @@ input[type="range"] {
     font-weight: 500;
   }
   .study-pace-option input:checked + span {
-    border-color: var(--color-text);
-    background: var(--color-surface-soft);
+    background: var(--bg-day-selected);
+    box-shadow: var(--shadow-day-selected);
+    color: var(--color-day-selected-ink);
   }
   @media (max-width: 640px) {
     .study-pace-option > span {

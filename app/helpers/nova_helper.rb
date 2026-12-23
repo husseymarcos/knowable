@@ -7,18 +7,14 @@ module NovaHelper
   # pose: the file name in asset-sources/nova, such as "curious".
   # size: the width and height attributes, in CSS pixels.
   # sizes: the largest width the stylesheet shows it at, when that differs from size.
-  # pixelated: true where the stylesheet sets image-rendering: pixelated, so the files keep
-  # hard pixel edges instead of smoothed ones.
-  def nova_image_tag(pose, size:, sizes: "#{size}px", pixelated: false, **options)
-    pose = "#{pose}-pixel" if pixelated
+  def nova_image_tag(pose, size:, sizes: "#{size}px", **options)
     image_tag nova_variant(pose, size), alt: "", width: size, height: size, decoding: "async",
       srcset: nova_srcset(pose), sizes: sizes, **options
   end
 
   # Starts downloading an illustration that is the page's largest paint before the stylesheet
   # reaches it. Use with the same pose and sizes as the matching nova_image_tag.
-  def nova_preload_tag(pose, sizes:, pixelated: false)
-    pose = "#{pose}-pixel" if pixelated
+  def nova_preload_tag(pose, sizes:)
     tag.link rel: "preload", as: "image", type: "image/webp", fetchpriority: "high",
       imagesrcset: WIDTHS.map { |width| "#{image_path("nova/#{pose}-#{width}.webp")} #{width}w" }.join(", "),
       imagesizes: sizes

@@ -1,0 +1,20 @@
+<section class="dot-questions" id="questions" aria-labelledby="questions-h">
+  <div>
+    <h2 id="questions-h">Questions</h2>
+    <p>Something else? <%= mail_to "hello@updates.knowablestudy.com", "Email support" %></p>
+  </div>
+  <div>
+    <% [
+      [ "What is Knowable?", "Knowable is a web app that turns your own university coursework into a daily study plan, short lessons and practice. It lives at knowablestudy.com and is not related to Knowable Magazine or other products with the same name." ],
+      [ "How much does Knowable cost?", "Free is $0 for #{pluralize(Plan::FREE_COURSE_LIMIT, "course")} and up to #{Plan::FREE_MATERIAL_LIMIT} uploaded files. Pro is $#{Plan::PRO_MONTHLY_PRICE} a month#{" or $#{Plan::PRO_ANNUAL_PRICE} a year" if annual_billing_available?} for unlimited courses and up to #{Plan::PRO_MATERIAL_LIMIT} files per course." ],
+      [ "How do I start a study plan?", "Create an account, name your course and add your class materials. Your first topics are ready the same day." ],
+      [ "Do I need an exam date for my plan?", "No. Start studying now and add the exam date when you know it." ],
+      [ "What happens if I miss a study day?", "The topics you did not finish move to your next study days. If you added an exam date, Knowable schedules what it can before it and shows you the topics that no longer fit." ],
+      [ "What happens to the study files I upload?", safe_join([ "They are stored with your course, and their text is processed by AI services to build plans and lessons. Delete a file from the course whenever you like. ", link_to("Read about your files and privacy", privacy_path) ]) ],
+      [ "Can I study on my phone?", "Yes. The workspace fits small screens, with your main navigation in a bar at the bottom." ],
+      [ "How reliable are Knowable’s explanations?", "AI can make mistakes. Check important definitions, formulas, and claims against your original notes." ]
+    ].each do |question, answer| %>
+      <details name="landing-questions"><summary><%= question %><%= ui_icon "add", size: 14 %></summary><p><%= answer %></p></details>
+    <% end %>
+  </div>
+</section>

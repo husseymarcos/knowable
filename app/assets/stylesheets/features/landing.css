@@ -1,0 +1,145 @@
+/* Landing: Nova is the full stop of every heading, and the moving part of every answer. */
+.nova-star { --star: 100%; --star-eye: #16233b; position: relative; display: block; flex: none; width: var(--star); aspect-ratio: 1; }
+.nova-star img { display: block; width: 100%; height: 100%; }
+.nova-star-eyes { position: absolute; inset: 0; transform: translate(var(--look-x, 0), var(--look-y, 0)); transition: transform 120ms ease-out; }
+.nova-star-eyes i { position: absolute; top: 40.4%; left: 34.6%; width: 13%; height: 21%; border-radius: 50%; background: radial-gradient(ellipse at 34% 24%, rgba(255, 255, 255, 0.75) 0 9%, transparent 22%), var(--star-eye); transition: transform 90ms ease-out; }
+.nova-star-eyes i + i { left: 53.9%; }
+.nova-star-smile { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--star-eye); stroke-width: 3; stroke-linecap: round; opacity: 0; }
+.nova-star.is-blinking .nova-star-eyes i { transform: scaleY(0.08); }
+.nova-star.is-happy .nova-star-smile { opacity: 1; }
+.nova-star.is-happy .nova-star-eyes { opacity: 0; }
+.nova-star.is-worried .nova-star-eyes { transform: translateY(3%) scale(0.86); }
+
+/* Page rhythm and type. */
+.dot > main > section { max-width: 1400px; margin: 0 auto; padding: 0 36px; }
+.dot > main > section + section { padding-top: 170px; }
+.dot h2 { font-size: clamp(42px, 7vw, 112px); line-height: 0.95; letter-spacing: -0.062em; }
+.dot-end { white-space: nowrap; }
+.dot-end .nova-star { --star: 0.54em; display: inline-block; margin-left: 0.07em; vertical-align: -0.1em; filter: drop-shadow(0 0.025em 0.03em rgba(14, 40, 110, 0.42)); }
+
+.dot > main > .dot-hero { padding-top: 100px; }
+.lp.dot h1 { max-width: 9.4em; margin: 0 0 0 -0.06em; font-size: clamp(50px, min(10vw, 17vh), 164px); line-height: 0.91; letter-spacing: -0.068em; }
+.dot-hero h1 .nova-star { animation: dot-land 420ms 180ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+@keyframes dot-land { from { opacity: 0; transform: translateY(-90%) rotate(-30deg); } }
+.dot-lead { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 40px; margin-top: 52px; }
+.dot-lead p { max-width: 34em; color: var(--color-muted); font-size: 19px; text-wrap: pretty; }
+.dot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; }
+
+/* The sentence whose blanks are buttons. */
+.dot-sentence { font-size: clamp(36px, 6.3vw, 100px); font-weight: 600; line-height: 1.16; letter-spacing: -0.058em; }
+.dot-sentence button { display: inline-block; padding: 0 0.2em 0.04em; border: 0; border-radius: 0.24em; background: var(--bg-button-secondary); box-shadow: var(--shadow-button-secondary), 0 0.05em 0 -1px var(--color-line-strong); color: var(--color-accent); font: inherit; line-height: 1.06; letter-spacing: inherit; cursor: pointer; }
+html[data-theme="dark"] .dot-sentence button { color: var(--color-focus); }
+.dot-sentence button:hover { background: var(--bg-button-secondary-hover); }
+.dot-sentence button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; }
+.dot-result { display: grid; grid-template-columns: 1fr 1.4fr; align-items: center; gap: 14px 48px; margin-top: 56px; }
+.dot-result p { font-size: 22px; font-weight: 500; line-height: 1.3; letter-spacing: -0.025em; }
+.dot-result small { grid-column: 1 / -1; color: var(--color-muted); font-size: 14.5px; }
+.dot-strip { display: grid; grid-template-columns: repeat(28, 1fr); gap: 4px; }
+.dot-strip i { height: 46px; border-radius: 6px; background: var(--bg-well); box-shadow: var(--shadow-well); }
+.dot-strip .is-study { background: var(--color-accent); box-shadow: none; }
+.dot-strip .is-exam { background: var(--color-text); box-shadow: none; }
+.dot-strip .is-after { opacity: 0.4; }
+
+/* Ask the dot: pick a question, then play with the answer. */
+.dot-sub { margin-top: 22px; color: var(--color-muted); font-size: 19px; }
+.dot-asks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 44px; }
+.dot-asks button { padding: 20px 22px; border: 0; border-radius: 20px; background: var(--bg-button-secondary); box-shadow: var(--shadow-button-secondary); color: var(--color-text); font: 500 18px/1.3 var(--font-app); letter-spacing: -0.02em; text-align: left; text-wrap: balance; cursor: pointer; transition: background var(--motion-press), transform var(--motion-press); }
+.dot-asks button:hover { background: var(--bg-button-secondary-hover); }
+.dot-asks button:active { transform: scale(0.985); }
+.dot-asks button[aria-pressed="true"] { background: var(--bg-button-primary); box-shadow: var(--shadow-button-primary); color: var(--color-action-ink); }
+.dot-asks button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.dot-demo { display: grid; grid-template-columns: 1.7fr 1fr; margin-top: 12px; padding: 12px; border-radius: 32px; background: var(--bg-card); box-shadow: var(--shadow-card); }
+.dot-stage { position: relative; height: 440px; overflow: hidden; border-radius: 22px; background: var(--bg-well); box-shadow: var(--shadow-well); }
+.dot-says { display: flex; flex-direction: column; gap: 26px; padding: 26px 24px 22px 36px; }
+.dot-says > p { min-height: 5.2em; font-size: 25px; font-weight: 500; line-height: 1.3; letter-spacing: -0.03em; text-wrap: pretty; }
+.dot-control { display: grid; gap: 10px; margin-top: auto; }
+.dot-control span { display: flex; justify-content: space-between; color: var(--color-muted); font-size: 14.5px; }
+.dot-control output { color: var(--color-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dot-control input { width: 100%; }
+.dot-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; min-height: 44px; }
+.dot-foot a { font-size: 14.5px; }
+.dot-note { margin-top: 18px; color: var(--color-muted); font-size: 14.5px; }
+
+.dot-race { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 48px; padding: 0 44px; }
+.dot-race > div > span { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 12px; color: var(--color-muted); font-size: 14.5px; }
+.dot-race b { color: var(--color-text); font-variant-numeric: tabular-nums; }
+.dot-cells { position: relative; display: grid; grid-template-columns: repeat(var(--n, 8), 1fr); }
+.dot-cells i { aspect-ratio: 1; background: radial-gradient(circle, var(--color-muted) 0 14%, transparent 17%); opacity: 0.55; }
+.dot-cells .is-checked { background: radial-gradient(circle, var(--color-accent) 0 30%, transparent 33%); opacity: 1; }
+.dot-cells .nova-star { position: absolute; top: 0; left: 0; --star: calc(100% / var(--n, 8)); margin: 0; }
+.dot-cells .nova-star > * { scale: 1.25; }
+
+.dot-table { --table: 116px; }
+.dot-body { position: absolute; bottom: var(--table); left: 50%; display: flex; align-items: center; gap: 26px; translate: -50% 0; transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dot-body .nova-star { --star: var(--size, 102px); margin-bottom: calc(var(--size, 102px) * -0.05); transition: width 160ms ease-out; }
+.dot-arrow { position: relative; display: grid; justify-items: center; width: 54px; }
+.dot-arrow::before { content: ""; width: 4px; height: var(--force, 44px); border-radius: 2px; background: currentColor; transition: height 160ms ease-out; }
+.dot-arrow::after { content: ""; position: absolute; width: 15px; height: 15px; border: solid currentColor; border-width: 4px 0 0 4px; border-radius: 3px; }
+.dot-arrow b { position: absolute; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dot-arrow--up { color: var(--color-accent); }
+html[data-theme="dark"] .dot-arrow--up { color: var(--color-focus); }
+.dot-arrow--up::after { top: 0; rotate: 45deg; }
+.dot-arrow--up b { bottom: calc(100% + 10px); }
+.dot-arrow--down::after { bottom: 0; rotate: 225deg; }
+.dot-arrow--down b { bottom: calc(100% + 10px); }
+.dot-tabletop { position: absolute; bottom: calc(var(--table) - 22px); left: 50%; width: min(420px, 80%); height: 22px; border-radius: 8px; background: var(--bg-button-primary); box-shadow: var(--shadow-button-primary); translate: -50% 0; transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dot-tabletop::before, .dot-tabletop::after { content: ""; position: absolute; top: 100%; width: 14px; height: 110px; background: inherit; }
+.dot-tabletop::before { left: 34px; }
+.dot-tabletop::after { right: 34px; }
+.is-falling .dot-tabletop { transform: translateX(900px); }
+/* Falling speeds up, so this is the one place an ease-in belongs. */
+.is-falling .dot-body { transform: translateY(calc(var(--table) + var(--size, 102px) * 0.38)); transition: transform 380ms 90ms cubic-bezier(0.5, 0, 0.9, 0.5); }
+.is-falling .dot-arrow { opacity: 0; }
+
+.dot-curve { cursor: grab; touch-action: pan-y; }
+.dot-curve:active { cursor: grabbing; }
+.dot-curve svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dot-curve :is(path, line) { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.dot-curve-line { stroke: var(--color-text); stroke-width: 5; }
+.dot-curve-tangent { stroke: var(--color-focus); stroke-width: 3; }
+.dot-rider { position: absolute; width: 84px; translate: -50% -50%; rotate: var(--lean, 0deg); filter: drop-shadow(0 5px 6px rgba(14, 40, 110, 0.4)); }
+
+/* Plans, questions, close. */
+.dot-plans-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 48px; }
+.dot-plans .lp-plan { align-items: flex-start; }
+.dot-plans .lp-price strong { font-size: 64px; letter-spacing: -0.06em; line-height: 1; }
+.dot-plans .lp-plan.is-featured { box-shadow: var(--shadow-card); }
+.dot-plans .lp-plan .checks { width: 100%; }
+.dot-questions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 64px; }
+.dot-questions h2 { font-size: clamp(34px, 4vw, 60px); }
+.dot-questions div > h2 + p { margin-top: 18px; color: var(--color-muted); }
+.dot-questions details { border-bottom: 1px solid var(--color-line); }
+.dot-questions summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 0; font-size: 17px; font-weight: 500; letter-spacing: -0.015em; cursor: pointer; list-style: none; }
+.dot-questions summary::-webkit-details-marker { display: none; }
+.dot-questions summary .ui-icon { transition: transform var(--motion-ui) ease-out; }
+.dot-questions details[open] summary .ui-icon { transform: rotate(45deg); }
+.dot-questions details p { max-width: 62ch; padding: 0 40px 22px 0; color: var(--color-muted); }
+.dot > main > .dot-close { display: grid; justify-items: start; gap: 34px; padding-bottom: 90px; }
+.dot-close h2 { font-size: clamp(64px, 14vw, 220px); }
+
+@media (max-width: 900px) {
+  .dot > main > section { padding: 0 20px; }
+  .dot > main > section + section { padding-top: 104px; }
+  .dot > main > .dot-hero { padding-top: 56px; }
+  .lp.dot h1 { font-size: clamp(50px, 16vw, 110px); }
+  .dot-end .nova-star { --star: 0.6em; }
+  .dot-lead, .dot-result, .dot-questions, .dot-demo { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .dot-lead { margin-top: 32px; }
+  .dot-lead p { font-size: 17px; }
+  .dot-strip { grid-template-columns: repeat(14, 1fr); }
+  .dot-strip i { height: 30px; }
+  .dot-asks { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 32px; }
+  .dot-asks button { padding: 15px 18px; font-size: 17px; }
+  .dot-demo { gap: 0; padding: 8px; border-radius: 26px; }
+  .dot-stage { height: 320px; border-radius: 19px; }
+  .dot-says { padding: 22px 12px 14px; }
+  .dot-says > p { min-height: 6.5em; font-size: 20px; }
+  .dot-race { gap: 20px; padding: 0 16px; }
+  .dot-race > div > span { align-items: end; min-height: 3.2em; }
+  .dot-table { --table: 84px; }
+  .dot-body { gap: 10px; }
+  .dot-rider { width: 62px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot-hero h1 .nova-star { animation: none; }
+}

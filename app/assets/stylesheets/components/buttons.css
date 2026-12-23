@@ -51,6 +51,21 @@
   box-shadow: var(--shadow-button-primary-active);
 }
 
+.btn.accent {
+  background: var(--bg-button-accent);
+  color: var(--color-accent-ink);
+  box-shadow: var(--shadow-button-accent);
+}
+
+.btn.accent:hover {
+  background: var(--bg-button-accent-hover);
+  box-shadow: var(--shadow-button-accent-hover);
+}
+
+.btn.accent:active {
+  box-shadow: var(--shadow-button-accent-active);
+}
+
 .btn.danger {
   background: var(--bg-button-danger);
   color: #ffffff;
@@ -135,29 +150,50 @@
 }
 
 .action-pill {
-  display: flex;
-  gap: 0;
-  padding: 2px 3px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: 999px;
-  box-shadow: 0 2px 6px #00000007;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  padding: 2px;
+  background: var(--bg-button-secondary);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-button-secondary);
+  transition:
+    background var(--motion-press),
+    box-shadow var(--motion-press);
+}
+
+.action-pill:hover {
+  box-shadow: var(--shadow-button-secondary-hover);
 }
 
 .action-pill .icon-button {
-  width: 27px;
-  height: 26px;
-  border-radius: 999px;
-  padding: 5px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  padding: 0;
+  font-size: 13px;
   color: var(--color-ink-soft);
+  transition:
+    background var(--motion-press),
+    color var(--motion-press),
+    transform 90ms ease;
+}
+
+.action-pill .icon-button:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
 }
 
 .action-pill .icon-button:active {
-  background: var(--color-surface-soft);
+  background: var(--color-surface-hover);
+  transform: translateY(1px) scale(0.96);
 }
 
 @media (max-width: 640px) {
   .action-pill {
+    height: 36px;
     padding: 2px;
   }
   .action-pill .icon-button {
@@ -197,33 +233,37 @@
 .back-link {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   width: fit-content;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-muted);
+  color: var(--color-ink-soft);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
+  transition: color var(--motion-ui);
 }
 
 .back-link-control {
   display: grid;
   place-items: center;
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   background: var(--bg-button-secondary);
   color: var(--color-text);
   box-shadow: var(--shadow-button-secondary);
   transition:
-  background var(--motion-ui),
-  box-shadow var(--motion-ui);
+    background var(--motion-press),
+    box-shadow var(--motion-press),
+    transform 90ms ease;
 }
 
 .back-link-chevron {
@@ -251,14 +291,18 @@
 }
 
 .back-link:hover {
-  color: var(--color-ink);
+  color: var(--color-text);
   text-decoration: none;
 }
 
 .back-link:hover .back-link-control {
-  background: var(--color-panel);
-  border-color: var(--color-line);
-  box-shadow: 0 2px 5px #0000000d;
+  background: var(--bg-button-secondary-hover);
+  box-shadow: var(--shadow-button-secondary-hover);
+}
+
+.back-link:active .back-link-control {
+  box-shadow: var(--shadow-button-secondary-active);
+  transform: translateY(1px) scale(0.96);
 }
 
 .back-link:focus-visible {
@@ -305,6 +349,11 @@
     background: var(--bg-button-secondary);
     color: var(--color-text);
   }
+  .button.accent {
+    background: var(--bg-button-accent);
+    color: var(--color-accent-ink);
+    box-shadow: var(--shadow-button-accent);
+  }
   .button.danger {
     background: var(--bg-button-danger);
     color: #ffffff;
@@ -341,6 +390,11 @@
     --button-shadow: var(--shadow-button-secondary);
     --button-shadow-hover: var(--shadow-button-secondary-hover);
     --button-shadow-active: var(--shadow-button-secondary-active);
+  }
+  :is(.btn, .button).accent {
+    --button-shadow: var(--shadow-button-accent);
+    --button-shadow-hover: var(--shadow-button-accent-hover);
+    --button-shadow-active: var(--shadow-button-accent-active);
   }
   .btn.danger {
     --button-shadow: var(--shadow-button-danger);

@@ -1,13 +1,13 @@
 <%# Landing sections only exist for visitors: signed-in students are sent from the root page to Today. %>
 <%
   anchor = ->(id) { home ? "##{id}" : root_path(anchor: id) }
-  links = authenticated? ? [] : [ [ "How it works", "today" ], [ "Lessons", "try-a-lesson" ], [ "Nova", "nova" ] ].map { |label, id| [ label, anchor.(id) ] }
+  links = authenticated? ? [] : [ [ "How it works", "today" ], [ "Nova", "nova" ] ].map { |label, id| [ label, anchor.(id) ] }
   links << [ "Pricing", home ? anchor.("prices") : pricing_path ]
   links << [ "Questions", anchor.("questions") ] unless authenticated?
 %>
 <header class="lp-header">
   <div class="lp-bar">
-    <%= link_to home ? "#top" : root_path, class: "lp-brand" do %><%= image_tag "nova-sprite.webp", alt: "", width: 30, height: 30 %>Knowable<% end %>
+    <%= link_to home ? "#top" : root_path, class: "lp-brand" do %><%= image_tag "brand-mark.webp", alt: "", width: 26, height: 26 %>Knowable<% end %>
     <nav class="lp-nav" aria-label="Main">
       <% links.each do |label, url| %><%= link_to label, url, aria: { current: ("page" if !home && current_page?(url)) } %><% end %>
     </nav>

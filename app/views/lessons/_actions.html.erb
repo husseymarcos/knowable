@@ -13,7 +13,7 @@
   <% if @lesson.ready? %>
     <div class="lesson-tool-group" role="group" aria-label="<%= study_text(:lesson_tools) %>">
       <button type="button" class="nova-launcher" data-action="nova#toggle" data-nova-target="launcher" aria-controls="nova-panel" aria-expanded="false" title="<%= nova_text(:ask_nova) %> (⌘J)">
-        <%= image_tag "nova-sprite.webp", alt: "", width: 26, height: 26 %>
+        <%= image_tag "brand-mark.webp", alt: "", width: 26, height: 26 %>
         <span><%= nova_text(:ask_nova) %></span>
         <kbd>⌘J</kbd>
       </button>

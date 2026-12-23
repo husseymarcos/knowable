@@ -1,7 +1,7 @@
 <footer class="lp-footer" id="contact">
   <div class="lp-footer-links">
     <div>
-      <%= link_to home ? "#top" : root_path, class: "lp-brand" do %><%= image_tag "nova-sprite.webp", alt: "", width: 30, height: 30, loading: "lazy" %>Knowable<% end %>
+      <%= link_to home ? "#top" : root_path, class: "lp-brand" do %><%= image_tag "brand-mark.webp", alt: "", width: 26, height: 26, loading: "lazy" %>Knowable<% end %>
       <p>Daily study plans and short lessons from your own coursework.</p>
     </div>
     <div><h3>Product</h3><ul><li><%= link_to "Study plans", home ? "#today" : root_path(anchor: "today") %></li><li><%= link_to "Nova", home ? "#nova" : root_path(anchor: "nova") %></li><li><%= link_to "Pricing", pricing_path %></li><li><%= link_to "Slides to study plan", lecture_slides_to_study_plan_path %></li><li><%= link_to "Exam study plans", exam_study_plan_maker_path %></li><li><%= link_to "vs Gemini Notebook", compare_gemini_notebook_path %></li><li><%= link_to "vs StudyFetch", compare_studyfetch_path %></li></ul></div>

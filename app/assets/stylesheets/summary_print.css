@@ -13,12 +13,12 @@
   --button-text: var(--white);
   --danger: #b42332;
 
-  --brand-field: #18181b;
-  --sidebar-background: #f4f4f5;
-  --blue: #eaf4ff;
+  --brand-field: #171412;
+  --sidebar-background: #f2efeb;
+  --blue: #eaf3ff;
   --blue-dark: #b9dcff;
-  --progress: #c9f431;
-  --peach: #fff1f2;
+  --progress: #15803d;
+  --peach: #fff6f2;
 
   --radius: 0.75rem;
   --radius-sm: 0.5rem;
@@ -728,14 +728,6 @@
       display: none;
     }
   }
-}
-
-.nova-pixel {
-  image-rendering: pixelated;
-  object-fit: contain;
-}
-.home-setup-preview > .nova-pixel {
-  margin-bottom: 16px;
 }
 
 @layer app {

@@ -248,7 +248,7 @@ class SummaryTest < ActiveSupport::TestCase
     assert_includes text, "Aceleración"
     assert_includes text, "Laaceleracióncambialavelocidad."
     assert_includes Nokogiri::HTML5(html).at_css("sup").text, "2"
-    assert_match(/(?:2E=mc|E=mc2)/, text)
+    assert_includes text, "E=mc²"
     assert_includes text, "Newton"
     assert_includes text, "lecture.pdf,página3"
   end

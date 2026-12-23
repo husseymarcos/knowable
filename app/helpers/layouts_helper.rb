@@ -27,7 +27,7 @@ module LayoutsHelper
   DESIGN_STYLESHEETS = {
     app: ["base", *WORKSPACE_STYLESHEETS],
     document: ["base", *WORKSPACE_STYLESHEETS],
-    marketing: %w[base components/buttons components/topic_list features/today marketing],
+    marketing: %w[base components/forms components/buttons marketing features/landing],
     auth: ["base", "auth", *WORKSPACE_STYLESHEETS],
     onboarding: ["base", *WORKSPACE_STYLESHEETS, "onboarding"],
     design_system: ["base", *WORKSPACE_STYLESHEETS, "features/design_system"]

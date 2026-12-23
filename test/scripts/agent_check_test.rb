@@ -51,13 +51,20 @@ class AgentCheckTest < ActiveSupport::TestCase
     end
   end
 
+  test "deploys wait for the same checks pull requests run" do
+    # YAML reads the bare "on" key as true.
+    checks = YAML.load_file(Rails.root.join(".github/workflows/ci.yml")).fetch(true)
+    assert_equal %w[pull_request workflow_call], checks.keys
+
+    jobs = YAML.load_file(Rails.root.join(".github/workflows/cd.yml")).fetch("jobs")
+    assert_equal "./.github/workflows/ci.yml", jobs.dig("checks", "uses")
+    assert_equal "checks", jobs.dig("deploy", "needs")
+  end
+
   test "GitHub jobs execute exactly the same checks as the complete local runner" do
     workflow = YAML.load_file(Rails.root.join(".github/workflows/ci.yml"))
     local_checks = Checks.commands
     github_checks = workflow.fetch("jobs").flat_map do |name, job|
-      # Reusable-workflow calls (the deploy job) have no steps to map.
-      next [] if job.key?("uses")
-
       runners = job.fetch("steps").filter_map { |step| step["run"] if step["run"]&.start_with?("bin/agent-check") }
       assert_equal 1, runners.size, "Expected one bin/agent-check step in #{name}"
       shards = job.dig("strategy", "matrix", "shard") || [ nil ]

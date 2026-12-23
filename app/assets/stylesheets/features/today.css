@@ -72,9 +72,9 @@
   background: #b5b5b5;
 }
 
-/* Dots mark days with lessons; lime once every lesson that day is completed. */
+/* Dots mark days with lessons; green once every lesson that day is completed. */
 .day .dot--done {
-  background: var(--color-lime);
+  background: var(--color-done);
 }
 
 .day .dot--free {
@@ -86,10 +86,10 @@
   height: 13px;
   display: grid;
   place-items: center;
-  background: var(--color-lime);
+  background: var(--color-done);
   border-radius: 50%;
   font-size: 9px;
-  color: var(--color-lime-ink);
+  color: var(--color-done-ink);
 }
 
 .compact .topic-row {
@@ -507,6 +507,7 @@
 
 .desk-plan-list button[aria-pressed="true"] {
   background: var(--color-sidebar-active-bg);
+  color: var(--color-sidebar-active-ink);
   box-shadow: var(--shadow-sidebar-active);
 }
 
@@ -548,6 +549,14 @@
 .desk-plan-list em,
 .desk-plan-list .is-done b {
   color: var(--color-quiet);
+}
+
+.desk-plan-list button[aria-pressed="true"] :is(b, small, em) {
+  color: inherit;
+}
+
+.desk-plan-list button[aria-pressed="true"] :is(small, em) {
+  opacity: 0.72;
 }
 
 .desk-plan-list small {
