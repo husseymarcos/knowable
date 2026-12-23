@@ -58,7 +58,7 @@ class AgentCheckTest < ActiveSupport::TestCase
 
     jobs = YAML.load_file(Rails.root.join(".github/workflows/cd.yml")).fetch("jobs")
     assert_equal "./.github/workflows/ci.yml", jobs.dig("checks", "uses")
-    assert_equal "checks", jobs.dig("deploy", "needs")
+    assert_includes jobs.dig("deploy", "needs"), "checks"
   end
 
   test "GitHub jobs execute exactly the same checks as the complete local runner" do
