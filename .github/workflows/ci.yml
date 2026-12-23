@@ -1,12 +1,10 @@
 name: CI
 
+# Pull requests run these checks directly. On main, deploy.yml calls them first.
 on:
   pull_request:
-  push:
-    branches: [ main ]
+  workflow_call:
 
-# A deploy killed halfway leaves Kamal's lock on bulbasaur, so never cancel
-# runs on main; cancel only pull request runs.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -130,12 +128,3 @@ jobs:
 
       - name: Run Rails, JavaScript, and seed checks
         run: bin/agent-check --group test --shard ${{ matrix.shard }}/3
-
-  deploy:
-    needs: [scan_ruby, scan_js, lint, test]
-    if: github.ref == 'refs/heads/main'
-    permissions:
-      contents: read
-      packages: write
-    uses: husseymarcos/solarbeam/.github/workflows/deploy.yml@main
-    secrets: inherit

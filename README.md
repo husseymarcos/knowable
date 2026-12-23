@@ -59,7 +59,7 @@ mise exec "ruby@$ruby_version" -- bundle install
 
 The [Kamal launcher](bin/kamal) selects that Ruby explicitly when Mise is installed.
 
-Pushing to `main` deploys through [Solarbeam](https://github.com/husseymarcos/solarbeam): the CI workflow's deploy job (after every check passes) installs Kamal, connects to bulbasaur with the `KAMAL_SSH_KEY` repo secret, and runs `kamal deploy` with the repo secrets exported into the environment. [.kamal/secrets](.kamal/secrets) only reads environment variables; `KAMAL_REGISTRY_PASSWORD` comes from the run's `GITHUB_TOKEN`, so the GHCR package must grant this repo Write under its Actions access settings.
+Pushing to `main` deploys through [Solarbeam](https://github.com/husseymarcos/solarbeam): the [Deploy workflow](.github/workflows/deploy.yml) runs every CI check, then installs Kamal, connects to bulbasaur with the `KAMAL_SSH_KEY` repo secret, and runs `kamal deploy` with the repo secrets exported into the environment. [.kamal/secrets](.kamal/secrets) only reads environment variables; `KAMAL_REGISTRY_PASSWORD` comes from the run's `GITHUB_TOKEN`, so the GHCR package must grant this repo Write under its Actions access settings.
 
 For a manual deploy from this checkout, load the same variables first. Add `GHCR_TOKEN=github_pat_...` (needs `write:packages`) plus the PostHog values to the ignored project-root .env file, then:
 
