@@ -25,6 +25,14 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Please confirm your email before signing in.", flash[:alert]
   end
 
+  test "a refused sign-in explains why inside the card" do
+    post session_path, params: { email: users(:ada).email, password: "not-it" }
+    follow_redirect!
+
+    assert_select ".auth-panel:not([hidden]) [role='alert']", text: "Email or password is incorrect.", count: 1
+    assert_select "[role='alert']", count: 1
+  end
+
   test "expired session signs the user out" do
     sign_in_as users(:ada)
     users(:ada).sessions.update_all(created_at: (Session::LIFETIME + 1.day).ago)

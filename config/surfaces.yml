@@ -105,6 +105,14 @@ surfaces:
       - [settings CSS, app/assets/stylesheets/features/settings.css]
     browser:
       - [study pace, app/javascript/controllers/study_pace_controller.js]
+  - change: Sign in, sign up, password reset
+    start:
+      - [session form, app/views/sessions/new.html.erb]
+      - [password reset views, app/views/password_resets]
+      - [account card, app/views/shared/_auth_card.html.erb]
+      - [auth CSS, app/assets/stylesheets/auth.css]
+    browser:
+      - [auth controller, app/javascript/controllers/auth_controller.js]
   - change: Landing page
     start:
       - [home template, app/views/pages/home.html.erb]

@@ -9,11 +9,11 @@ surface selection and the explicit cascade order. See the
 | --- | --- |
 | [base.css](base.css) | Tokens, local fonts, reset, typography and focus defaults |
 | [shell.css](shell.css) | Workspace frame, navigation, sidebar, topbar and context geometry |
-| [components](components) | Buttons, forms, dialogs, context typography, topic lists and command search |
+| [components](components) | Buttons, forms, dialogs, context typography, topic lists, command search and Nova's star |
 | [features](features) | Calendar, courses, materials, Today, learning paths, lessons, Nova, settings, summaries and public documents |
-| [auth.css](auth.css) | Authentication frame and forms; its scenes reuse Today rows |
+| [auth.css](auth.css) | Account pages: the card, its forms and Nova behind it |
 | [marketing.css](marketing.css) | Public page frame (header, footer, plans), pricing and content pages |
-| [features/landing.css](features/landing.css) | Landing page sections, Nova's star and the three demos |
+| [features/landing.css](features/landing.css) | Landing page sections and the three demos |
 | [onboarding.css](onboarding.css) | Onboarding and upload steps |
 | [sample-lesson.css](sample-lesson.css) | Public sample lesson additions |
 | [lesson_print.css](lesson_print.css) | Standalone lesson downloads |
@@ -27,10 +27,10 @@ they belong to an existing standalone page or export.
 Controls and topic-list defaults load before the shell. Dialog defaults follow
 the shell; context typography follows dialogs. Feature styles follow the shared
 rules. Page-specific styles load last. This order preserves the existing frame,
-sidebar details and reader cascade. Each file loads once. Authentication and
-public documents share the control/feature set; their selectors remain scoped to
-the elements they own. Marketing loads base, forms and buttons before its page
-styles, so its controls and pricing cards match the workspace in both themes. Exports keep independent stylesheets.
+sidebar details and reader cascade. Each file loads once. Public
+documents share the control/feature set; their selectors remain scoped to the
+elements they own. Marketing and authentication load base, forms, buttons and
+Nova's star before their page styles, so their controls match the workspace in both themes. Exports keep independent stylesheets.
 
 Preserve specificity and scope when moving rules. The initial extraction kept
 selectors and declarations intact; it did not redesign the UI. Verify keyboard

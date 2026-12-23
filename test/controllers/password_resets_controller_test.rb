@@ -31,6 +31,13 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
     assert_empty user.sessions
   end
 
+  test "mismatched passwords explain why the reset failed" do
+    patch password_reset_path, params: { token: users(:ada).password_reset_token, user: { password: "new-password", password_confirmation: "other-password" } }
+
+    assert_response :unprocessable_content
+    assert_select ".auth-card [role='alert']", text: "Password confirmation doesn't match Password"
+  end
+
   test "expired reset link is rejected" do
     token = users(:ada).password_reset_token
 

@@ -329,8 +329,7 @@
 }
 
 @scope (body[data-design]) {
-  .button,
-  .auth-layout .button {
+  .button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
