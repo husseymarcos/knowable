@@ -1,5 +1,5 @@
 <%# The account pages' frame: Nova sits behind the card and auth_controller moves her. %>
-<main class="auth-page" data-controller="auth" data-auth-signup-path-value="<%= signup_path %>" data-action="popstate@window->auth#restore selectionchange@document->auth#react focusin->auth#react focusout->auth#react input->auth#type">
+<main class="auth-page" data-controller="auth" data-auth-signup-path-value="<%= signup_path %>" data-action="popstate@window->auth#restore pagehide@window->auth#conceal turbo:before-cache@document->auth#conceal selectionchange@document->auth#react focusin->auth#react focusout->auth#react input->auth#type">
   <%= link_to root_path, class: "auth-brand" do %><%= image_tag "brand-mark.webp", alt: "", width: 28, height: 28 %>Knowable<% end %>
   <div class="auth-seat">
     <div class="auth-nova" data-auth-target="nova"><%= render "shared/nova_star" %></div>

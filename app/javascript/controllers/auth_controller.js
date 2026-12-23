@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { calm, mood, mountNovaStars } from "ui/nova-star"
 
 // Switches between signing in and signing up, and lets Nova react to the form:
-// she reads along with the caret, ducks for passwords and peeks at a shown one.
+// she reads along, ducks for passwords and peeks at a shown one.
 export default class extends Controller {
   static targets = ["panel", "tab", "message", "nova"]
   static values = { signupPath: String }
@@ -23,6 +23,7 @@ export default class extends Controller {
   switch(event) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return
     event.preventDefault()
+    if (event.currentTarget.pathname === location.pathname) return
     history.pushState({}, "", event.currentTarget.href)
     this.messageTargets.forEach(message => message.remove())
     this.worried = false
@@ -50,10 +51,18 @@ export default class extends Controller {
   }
 
   reveal({ currentTarget }) {
-    const shown = currentTarget.getAttribute("aria-pressed") !== "true"
-    currentTarget.setAttribute("aria-pressed", String(shown))
-    currentTarget.firstChild.textContent = shown ? "Hide" : "Show"
-    currentTarget.closest("form").querySelectorAll('[autocomplete$="password"]').forEach(input => { input.type = shown ? "text" : "password" })
+    this.showPassword(currentTarget, currentTarget.getAttribute("aria-pressed") !== "true")
+  }
+
+  // Going back must not bring a readable password: browsers and Turbo restore the page as it was left.
+  conceal() {
+    this.element.querySelectorAll(".auth-password button[aria-pressed='true']").forEach(button => this.showPassword(button, false))
+  }
+
+  showPassword(button, shown) {
+    button.setAttribute("aria-pressed", String(shown))
+    button.firstChild.textContent = shown ? "Hide" : "Show"
+    button.closest("form").querySelectorAll('[autocomplete$="password"]').forEach(input => { input.type = shown ? "text" : "password" })
     this.react()
   }
 
@@ -76,7 +85,8 @@ export default class extends Controller {
     this.novaTarget.dataset.pose = !field ? "idle" : !secret ? "reading" : field.type === "password" ? "hiding" : "peeking"
     mood(star, this.worried ? "worried" : ready && !secret ? "happy" : undefined)
 
-    // While she reads, the caret leads her eyes instead of the pointer.
+    // While she reads, the text leads her eyes instead of the pointer. Email fields
+    // do not report a caret, so there she follows the end of the address.
     star.toggleAttribute("data-nova-star", !field)
     if (!field) return
     const along = Math.min(1, (field.selectionStart ?? field.value.length) / 28)
