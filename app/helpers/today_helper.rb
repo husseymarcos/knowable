@@ -7,23 +7,11 @@ module TodayHelper
     add_class_times: { title: "Add your class times", detail: "See your next class here", button: "Add", tab: "details" }
   }.freeze
 
-  def next_action_title(action)
-    case action.kind
-    when :get_ahead then "Get ahead: #{action.session.topic}"
-    when :practice then "Practice: #{action.session.topic}"
-    else SETUP_ACTIONS.fetch(action.kind).fetch(:title)
-    end
-  end
+  def next_action_title(action) = SETUP_ACTIONS.fetch(action.kind).fetch(:title)
 
-  def next_action_detail(action)
-    return "#{action.course.name} · #{action.session.minutes} min" if action.session
-
-    "#{action.course.name} · #{SETUP_ACTIONS.fetch(action.kind).fetch(:detail)}"
-  end
+  def next_action_detail(action) = "#{action.course.name} · #{SETUP_ACTIONS.fetch(action.kind).fetch(:detail)}"
 
   def next_action_button(action)
-    return button_to("Start", start_study_session_path(action.session), class: "btn secondary", aria: { label: "Start #{action.session.topic}" }) if action.session
-
     setup = SETUP_ACTIONS.fetch(action.kind)
     path = setup[:tab] ? course_path(action.course, tab: setup[:tab]) : course_path(action.course)
     link_to setup[:button], path, class: "btn secondary", aria: { label: "#{setup[:button]}: #{next_action_title(action)}, #{action.course.name}" }
@@ -78,11 +66,6 @@ module TodayHelper
     original && session.scheduled_on && original != session.scheduled_on
   end
 
-  # The sidebar and Today's phone layout show the same card, so it is built once per request.
-  def week_card
-    @week_card ||= WeekCard.new(Current.user, today: study_today, study_day: @study_day)
-  end
-
   def time_of_day = study_clock.time_of_day
 
   def greeting
@@ -90,27 +73,11 @@ module TodayHelper
     [ salutation, Current.user.name.to_s.split.first.presence ].compact.join(", ")
   end
 
-  # Nova's picture changes with the hour, cheers once the day is done and celebrates a free day.
-  def nova_pose(done: false, rest: false)
+  # Nova's picture changes with the hour, and cheers once a course is done.
+  def nova_pose(done: false)
     return "breakthrough" if done
-    return "celebrate" if rest
 
     { morning: "curious", afternoon: "puzzle" }.fetch(time_of_day, "planner")
-  end
-
-  # Nova states facts and reassures. Never guilt, never streaks.
-  def nova_day_line(study_day)
-    sessions = study_day.sessions
-    left = sessions.reject(&:completed?)
-    return "Nothing planned. Enjoy the space." if sessions.empty?
-    return "That’s everything. Go rest, you’ve earned it." if left.empty?
-    return "It’s late. Your plan moves with you, so tomorrow is fine too." if study_day.date == study_day.today && time_of_day == :night
-
-    done = sessions.size - left.size
-    minutes = left.sum(&:minutes)
-    return "#{pluralize(done, 'lesson')} down. About #{minutes} minutes to go." if done.positive?
-
-    "#{pluralize(left.size, 'lesson')}, about #{minutes} minutes."
   end
 
   def nova_course_line(progress)
@@ -140,6 +107,9 @@ module TodayHelper
   def study_clock = Current.study_clock
 
   def study_today = study_clock.today
+
+  # How long an unfinished lesson takes, and what kind it is when it isn't a first read.
+  def lesson_note(session) = [ (session.purpose.capitalize unless session.purpose == "learn"), "#{session.minutes} min" ].compact.join(" · ")
 
   def lesson_title(session) = session.lesson_card&.title.presence || session.topic
 end

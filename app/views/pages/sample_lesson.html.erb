@@ -2,30 +2,17 @@
 <% content_for(:description) { @sample_lesson.fetch("seo_description", @sample_lesson.fetch("description")) } %>
 <% content_for(:workspace_controllers, "sample-lesson") %>
 <% content_for(:nova_default_open, "true") %>
-<% content_for(:workspace_navigation) { render "pages/sample_navigation" } %>
 <% content_for(:workspace_topbar) { render "pages/sample_topbar" } %>
 <% content_for(:workspace_hide_overlays, "true") %>
 <% content_for(:head) do %>
   <%= seo_json_ld_tag(PublicSeo.learning_resource_json_ld(sample_lesson: @sample_lesson, path: sample_lesson_path(topic: @sample_lesson.fetch("slug")))) %>
 <% end %>
-<section id="lesson" class="sample-lesson">
-  <div class="lesson-frame">
-    <div class="dialog-body" id="nova-background">
+<section id="lesson" class="sample-lesson lesson-in-path">
+  <div class="path">
+    <div class="path-panel" id="nova-background" data-nova-target="panel">
       <header class="lesson-masthead">
-        <div class="lesson-context"><span><%= @sample_lesson.fetch("subject") %></span><span>Lesson 01</span><span><%= @sample_lesson.fetch("duration") %> study session</span></div>
+        <p><%= @sample_lesson.fetch("subject") %> · <%= @sample_lesson.fetch("duration") %></p>
         <h1><%= @document.title %></h1>
-        <div class="lesson-outcome"><span>Your goal</span><p><%= @sample_lesson.fetch("description") %></p></div>
-        <nav class="lesson-modes" aria-label="Study this lesson" data-turbo="false"><a href="#explanation">Understand</a><% if @sample_lesson.fetch("slug") == "big-o" %><a href="#growth-lab">Explore in 3D <span aria-hidden="true">↗</span></a><% end %><a href="#practice">Try it yourself <span aria-hidden="true">↗</span></a><a href="#reference">Keep for later</a></nav>
-        <% if @document.sections.size >= 2 %>
-          <nav class="lesson-toc" aria-label="On this page" data-turbo="false">
-            <span class="lesson-toc-label">On this page</span>
-            <ol>
-              <% @document.sections.each_with_index do |section, index| %>
-                <li><a href="#<%= section.anchor %>"><span><%= "%02d" % (index + 1) %></span><%= section.heading %></a></li>
-              <% end %>
-            </ol>
-          </nav>
-        <% end %>
       </header>
       <div class="study-notes lesson-document" id="explanation" data-nova-target="document" data-turbo="false"><%= @document.reader_html(title: false) %></div>
       <% if @sample_lesson.fetch("slug") == "big-o" %><div id="growth-lab" data-sample-lesson-target="lab"><%= render "pages/sample_growth_lab" %></div><% end %>

@@ -1,38 +1,8 @@
 <%# locals: (day:) %>
-<% focus = day.rest_focus %>
-<% today = day.date == day.today %>
-<section class="desk-rest" aria-labelledby="study-rest-title">
-  <div class="desk-rest-copy">
-    <small><%= today ? "Nothing planned today" : "Nothing planned for #{day.date.strftime('%A')}" %></small>
-    <% case focus&.kind %>
-    <% when :next_lesson %>
-      <% session = focus.session %>
-      <h2 id="study-rest-title"><span><%= relative_day(session.scheduled_on, today: day.today) %></span> <%= session.topic %></h2>
-      <p><span aria-hidden="true"><%= session.course.emoji %></span> <%= session.course.name %> · <%= session.purpose.capitalize %> · <%= session.minutes %> min</p>
-      <div class="desk-rest-actions">
-        <% unless session.purpose == "review" %>
-          <%= button_to "Start early", start_study_session_path(session), class: "btn primary", aria: { label: "Start early: #{session.topic}" } %>
-        <% end %>
-        <%= link_to "See the week", calendar_path, class: "btn secondary" %>
-      </div>
-    <% when :add_coursework %>
-      <h2 id="study-rest-title">Your plan starts with your coursework.</h2>
-      <p>Add <%= focus.course.name %> material and Nova lays out lessons across your week.</p>
-      <ol class="desk-rest-steps" aria-label="How lessons get planned">
-        <li aria-current="step"><span>1</span>Add coursework</li>
-        <li><span>2</span>Nova builds lessons</li>
-        <li><span>3</span>They land here</li>
-      </ol>
-      <div class="desk-rest-actions">
-        <%= link_to "Add coursework", course_path(focus.course, tab: "materials"), class: "btn primary" %>
-      </div>
-    <% else %>
-      <h2 id="study-rest-title">Room to breathe.</h2>
-      <p><%= today ? "No lessons planned today." : "No lessons planned for this day." %></p>
-      <div class="desk-rest-actions"><%= link_to "View courses", courses_path, class: "btn secondary" %></div>
-    <% end %>
-  </div>
-  <% if focus %>
-    <%= nova_image_tag(focus.kind == :add_coursework ? "reading" : "planner", size: 168, class: "desk-rest-nova", loading: "lazy") %>
-  <% end %>
-</section>
+<%# An empty today: ask for coursework when a course has none, otherwise leave the space. %>
+<% if (course = day.course_needing_coursework) %>
+  <p><b>Your plan starts with your coursework.</b> Add <%= course.name %> material and Nova lays out lessons across your week.</p>
+  <%= link_to "Add coursework", course_path(course, tab: "materials"), class: "btn primary" %>
+<% else %>
+  <p><%= day.preparing? ? "Your lessons will land here." : "Nothing planned today." %></p>
+<% end %>

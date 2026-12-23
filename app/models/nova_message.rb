@@ -33,7 +33,9 @@ class NovaMessage < ApplicationRecord
     def broadcast_answer
       broadcast_replace_to [ lesson, :nova ], target: self, partial: "nova_messages/message", locals: { nova_message: self, lesson: lesson }
       if ready? && lesson.saved_change_to_current_revision_id?
-        Turbo::StreamsChannel.broadcast_replace_to [ lesson, :nova ], target: "explanation", partial: "lessons/reader", locals: { lesson: lesson, url_options: Rails.application.config.action_mailer.default_url_options }
+        section = section_index || 0
+        Turbo::StreamsChannel.broadcast_replace_to [ lesson, :nova ], target: LessonsHelper::Part.new(section: section, html: nil).dom_id,
+          partial: "lessons/revised_part", locals: { lesson: lesson, section: section, url_options: Rails.application.config.action_mailer.default_url_options }
       end
     end
 end

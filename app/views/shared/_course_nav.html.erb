@@ -1,7 +1,8 @@
 <%# locals: (courses:, current_course: nil) %>
-<nav class="course-nav" id="navigation-courses" aria-label="Recent courses">
+<nav class="course-nav" id="navigation-courses" aria-label="Courses">
+  <%= link_to "Everything", home_path, class: "course-chip", aria: { current: ("page" if controller_name == "home") } %>
   <% courses.each do |course| %>
-    <% current = course == current_course %>
-    <%= link_to course_path(course), class: [ "nav-item", ("active" if current) ], aria: { label: nav_label(course.name, navigation_lessons_left[:courses][course.id]), current: ("page" if current) }, data: { tooltip: course.name } do %><span class="sidebar-course-emoji" aria-hidden="true"><%= course.emoji %></span><span class="nav-label"><%= course.name %></span><% end %>
+    <%= link_to course_path(course), class: "course-chip", style: "--hue: #{course_hue(course)}", aria: { current: ("page" if course == current_course) } do %><span class="course-chip-emoji" aria-hidden="true"><%= course.emoji %></span><span><%= course.name %></span><% end %>
   <% end %>
+  <%= link_to new_course_path, class: "course-chip", aria: { current: ("page" if controller_name == "courses" && action_name.in?(%w[new create])) } do %><%= ui_icon "add", size: 14 %>Course<% end %>
 </nav>

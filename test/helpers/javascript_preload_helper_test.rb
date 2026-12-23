@@ -8,8 +8,7 @@ class JavascriptPreloadHelperTest < ActionView::TestCase
     preloads = preloaded_modules(%(<div data-controller="app-shell focus-block"></div>))
 
     assert_includes preloads, "controllers/app_shell_controller"
-    assert_includes preloads, "ui/shell"
-    assert_includes preloads, "sidebar_state"
+    assert_includes preloads, "ui/command-search"
     assert_includes preloads, "controllers/focus_block_controller"
     assert_includes preloads, "ui/focus_timer"
     assert_includes preloads, "ui/lofi"

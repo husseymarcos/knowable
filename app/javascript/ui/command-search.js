@@ -76,7 +76,6 @@ export function mountCommandSearch() {
   }
 
   document.querySelector("#search")?.addEventListener("click", open, { signal })
-  document.querySelector("#sidebar-search-icon")?.addEventListener("click", open, { signal })
   dialog.querySelector("#command-close").addEventListener("click", () => dialog.close(), { signal })
   dialog.addEventListener("click", event => {
     if (event.target === dialog) {

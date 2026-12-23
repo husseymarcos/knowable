@@ -59,31 +59,11 @@ module ApplicationHelper
   end
 
   def design_navigation_courses
-    @design_navigation_courses ||= Current.user.courses.reverse_chronologically.limit(4).load
+    @design_navigation_courses ||= Current.user.courses.reverse_chronologically.limit(8).load
   end
 
   def design_icon(name)
     ui_icon(name, css_class: "icon")
-  end
-
-  def design_nav_link(name, path, icon:, active:, count: nil)
-    link_to path, class: [ "nav-item", ("active" if active) ], aria: { label: nav_label(name, count), current: ("page" if active) }, data: { tooltip: name } do
-      design_icon(icon) + content_tag(:span, name, class: "nav-label") + nav_count(count)
-    end
-  end
-
-  def nav_count(count)
-    count.to_i.positive? ? content_tag(:span, count, class: "nav-count", aria: { hidden: true }) : "".html_safe
-  end
-
-  def nav_label(name, count) = count.to_i.positive? ? "#{name}, #{count} left" : name
-
-  # Lessons still to do: today's for Today, every unfinished one for each course.
-  def navigation_lessons_left
-    @navigation_lessons_left ||= begin
-      unfinished = Current.user.study_sessions.unfinished
-      { today: unfinished.where(scheduled_on: study_today).count, courses: unfinished.group("learning_paths.course_id").count }
-    end
   end
 
   # Each course keeps its chosen colour, or one of four defaults by when it was added.

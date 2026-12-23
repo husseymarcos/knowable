@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 
 for (const [file, factories] of [
-  ["app_shell", ["mountAppShell", "mountNavigation"]],
+  ["app_shell", ["mountCommandSearch"]],
   ["landing", ["mountLanding", "mountNovaStars", "mountWeekSentence", "mountNovaDemos"]]
 ]) {
   let preview = false

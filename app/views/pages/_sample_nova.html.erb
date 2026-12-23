@@ -1,11 +1,11 @@
-<aside class="nova-panel" id="nova-panel" hidden aria-labelledby="nova-conversation-title" data-nova-context="sample-<%= @sample_lesson.fetch('slug') %>">
-  <header class="nova-head"><%= image_tag "brand-mark.webp", alt: "", width: 34, height: 34, class: "nova-head-avatar" %><div class="nova-head-copy"><span id="nova-conversation-title">Nova</span><small>Your tutor for this lesson</small></div><button type="button" class="nova-icon-button" data-action="nova#close" aria-label="Close Nova"><%= ui_icon "close", size: 16 %></button></header>
-  <div class="nova-frame">
-    <div class="nova-scroll">
-      <div class="nova-empty"><%= image_tag "brand-mark.webp", alt: "", width: 76, height: 76 %><strong>Stuck on something?</strong><p>Hi, I’m Nova. Choose a question below and we’ll work through it together.</p><p class="sample-nova-note">This sample uses prepared questions and answers. In your own lessons, you can ask me in your own words.</p></div>
-      <div class="chat-messages" id="nova-messages" data-nova-target="messages" data-sample-lesson-target="messages" role="log" aria-live="polite" aria-relevant="additions">
-      </div>
+<aside class="nova-card nova-card--right sample-nova" id="nova-panel" role="dialog" aria-labelledby="nova-conversation-title" hidden>
+  <span class="nova-card-character" aria-hidden="true"><% %w[curious breakthrough puzzle].each do |pose| %><%= nova_character_tag pose, size: 88, data: { pose: pose } %><% end %></span>
+  <div class="nova-card-body">
+    <header class="nova-head"><b id="nova-conversation-title">Nova</b><button type="button" class="nova-icon-button" data-action="nova#close" aria-label="Close Nova"><%= ui_icon "close", size: 14 %></button></header>
+    <div class="nova-scroll chat-messages" id="nova-messages" data-nova-target="messages" data-sample-lesson-target="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+    <div class="nova-request-form sample-nova-questions">
+      <p class="sample-nova-note">This sample uses prepared questions and answers. In your own lessons, you can ask me in your own words.</p>
+      <div class="nova-suggestions"><% @sample_lesson.fetch("nova").each do |reply| %><button type="button" data-action="sample-lesson#answer" data-question="<%= reply.fetch('question') %>" data-answer="<%= reply.fetch('answer') %>"><%= reply.fetch("question") %></button><% end %></div>
     </div>
-    <div class="nova-request-form sample-nova-questions"><p class="nova-ask-label">What would help?</p><div class="nova-suggestions"><% @sample_lesson.fetch("nova").each do |reply| %><button type="button" data-action="sample-lesson#answer" data-question="<%= reply.fetch('question') %>" data-answer="<%= reply.fetch('answer') %>"><%= reply.fetch("question") %><%= ui_icon "arrow-up-right", size: 12 %></button><% end %></div></div>
   </div>
 </aside>

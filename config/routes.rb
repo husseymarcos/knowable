@@ -47,7 +47,6 @@ Rails.application.routes.draw do
     resource :completion, only: :create, module: :onboardings
   end
   resource :study_preferences, only: :update
-  resource :week_card, only: :update
   resources :courses, only: %i[index show new create update destroy] do
     resources :exams, only: %i[create update destroy]
     resource :learning_path, only: %i[create show] do

@@ -64,17 +64,17 @@ class RemoteCoursesTest < ActionDispatch::IntegrationTest
       course.update!(remote: true, meeting_url: @url, class_days: [1], class_time: "09:10")
 
       get home_path
-      assert_select ".next-class-reminder a[href=?][target='_blank'][rel='noopener noreferrer']", @url, text: /Join meeting/
+      assert_select ".next-class a[href=?][target='_blank'][rel='noopener noreferrer']", @url, text: /Join meeting/
 
       course.update!(remote: false)
       get home_path
-      assert_select ".next-class-reminder a[href=?]", course_path(course), text: "Physics"
-      assert_select ".next-class-reminder a[href=?]", @url, count: 0
+      assert_select ".next-class a[href=?]", course_path(course), text: "Physics"
+      assert_select ".next-class a[href=?]", @url, count: 0
 
       course.update!(remote: true, meeting_url: "")
       get home_path
-      assert_select ".next-class-reminder a[href=?]", course_path(course), text: "Physics"
-      assert_select ".next-class-reminder a[target='_blank']", count: 0
+      assert_select ".next-class a[href=?]", course_path(course), text: "Physics"
+      assert_select ".next-class a[target='_blank']", count: 0
     end
   end
 end

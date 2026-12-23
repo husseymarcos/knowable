@@ -1,0 +1,28 @@
+<%# locals: (lesson:, task:, following: nil) %>
+<%# One problem's answer, Nova's feedback and the solution. The question sits above it. %>
+<% exercise, index, latest, follow_up = task.exercise, task.index, task.latest, task.follow_up? %>
+<% if latest %><%= render "feedback", attempt: latest, lesson: lesson %><% end %>
+<% if follow_up %><p class="practice-follow-up"><strong><%= study_text(:one_more_check) %></strong> <%= latest.follow_up["question"] %></p><% end %>
+<% unless latest&.in_flight? || task.solved? %>
+<%= form_with scope: :attempt, url: lesson_attempts_path(lesson) do |form| %>
+  <%= form.hidden_field :exercise_index, id: nil, value: index %><%= form.hidden_field :submission_token, id: nil, value: SecureRandom.uuid %>
+  <% if follow_up %><%= form.hidden_field :previous_attempt_id, value: latest.id %><% end %>
+  <%= form.label :response_text, study_text(:your_answer), for: "response-#{index}" %>
+  <%= form.text_area :response_text, id: "response-#{index}", rows: 3, required: true, maxlength: 4000, placeholder: study_text(:explain_your_thinking), value: (latest&.response_text unless follow_up || latest&.previous_attempt_id) %>
+  <div class="practice-submit"><%= form.submit study_text(follow_up ? :answer_follow_up : :get_feedback), class: "button" %><small><%= study_text(:nova_checks_your_reasoning) %></small></div>
+<% end %>
+<% end %>
+<% if task.solved? %>
+  <div class="lesson-explain-back">
+    <%= nova_character_tag "celebrate", size: 58 %>
+    <p><b><%= study_text(:explain_back_prompt) %></b></p>
+    <button type="button" class="btn secondary" data-action="nova#explainBack" data-question="<%= exercise["question"] %>"><%= study_text(:explain_back) %></button>
+  </div>
+  <% if following %><%= link_to study_text(:next_question), lesson_path(lesson, exercise_index: following, anchor: "exercise-#{following}"), class: "button secondary" %><% end %>
+<% end %>
+<% if task.revealed %>
+  <div class="practice-explanation"><strong><%= study_text(:answer_and_reasoning) %></strong><p><%= exercise["answer"] %></p><small><%= study_text(:revealed_answer_notice) %></small></div>
+<% else %>
+  <%= button_to study_text(:compare_with_the_explanation), reveal_lesson_path(lesson, exercise_index: index), class: "link-button" %>
+<% end %>
+<% if task.history.any? %><details class="practice-history"><summary><%= study_text(:earlier_responses) %></summary><% task.history.each do |attempt| %><%= render "feedback", attempt: attempt, lesson: lesson %><% end %></details><% end %>

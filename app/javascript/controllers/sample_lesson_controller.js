@@ -33,22 +33,12 @@ export default class extends Controller {
     const { question, answer } = event.currentTarget.dataset
     const article = document.createElement("article")
     article.className = "nova-message"
-    const prompt = document.createElement("div")
-    prompt.className = "nova-bubble nova-bubble--user"
-    prompt.append(Object.assign(document.createElement("p"), { textContent: question }))
+    article.dataset.status = "ready"
     const reply = document.createElement("div")
-    reply.className = "nova-reply"
-    const avatar = document.createElement("img")
-    avatar.className = "nova-reply-avatar"
-    avatar.src = this.element.querySelector(".nova-head-avatar")?.src || ""
-    avatar.alt = ""
-    const bubble = document.createElement("div")
-    bubble.className = "nova-bubble nova-bubble--nova"
-    bubble.append(Object.assign(document.createElement("p"), { textContent: answer }))
-    reply.append(avatar, bubble)
-    article.append(prompt, reply)
+    reply.className = "nova-answer"
+    reply.append(Object.assign(document.createElement("p"), { textContent: answer }))
+    article.append(Object.assign(document.createElement("p"), { className: "nova-question", textContent: question }), reply)
     this.messagesTarget.append(article)
-    this.messagesTarget.closest(".nova-scroll").scrollTop = this.messagesTarget.closest(".nova-scroll").scrollHeight
   }
 
   complete() {

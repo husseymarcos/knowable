@@ -18,16 +18,16 @@ class DismissalsController < ApplicationController
   end
 
   private
-    def study_day = StudyDay.new(Current.user, date: params[:date], clock: Current.study_clock)
+    def study_day = StudyDay.new(Current.user, clock: Current.study_clock)
 
     def respond_with_card(day)
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("next-actions",
             partial: "home/next_actions",
-            locals: { actions: day.next_actions, dismissed_count: day.dismissed_next_actions.size, date: day.date })
+            locals: { actions: day.next_actions, dismissed_count: day.dismissed_next_actions.size })
         end
-        format.html { redirect_to home_path(date: day.date), status: :see_other }
+        format.html { redirect_to home_path, status: :see_other }
       end
     end
 end

@@ -1,0 +1,16 @@
+<%# locals: (path:, days:, except: nil) %>
+<% days.each do |day| %>
+  <% sessions = day.sessions - [ except ] %>
+  <% if sessions.any? %>
+    <h2 class="path-day" id="day-<%= day.date.iso8601 %>"><%= relative_day(day.date, today: path.today) %></h2>
+    <% sessions.each do |session| %>
+      <%= render "study_paths/node", session: session, note: lesson_note(session) %>
+    <% end %>
+  <% end %>
+  <% day.exams.each do |exam| %><%= render "study_paths/exam", exam: exam, today: path.today %><% end %>
+<% end %>
+<% unplaced = path.unplaced - [ except ] %>
+<% if unplaced.any? %>
+  <h2 class="path-day">Doesn’t fit yet</h2>
+  <% unplaced.each do |session| %><%= render "study_paths/node", session: session, note: lesson_note(session) %><% end %>
+<% end %>

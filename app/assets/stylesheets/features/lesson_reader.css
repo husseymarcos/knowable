@@ -1,269 +1,16 @@
-.answer-options {
-  display: flex;
-  gap: 8px;
-  margin: 14px 0;
-}
-
-.answer-option {
-  border: 1px solid var(--color-line);
-  background: var(--color-surface);
-  border-radius: 9px;
-  padding: 8px 15px;
-  font-size: 12px;
-}
-
-.answer-option[aria-pressed="true"] {
-  border-color: var(--color-focus);
-  background: var(--tint-blue-strong);
-}
-
-.feedback {
-  background: var(--color-surface-soft);
-  border-radius: 10px;
-  padding: 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  margin-top: 15px;
-}
-
-.source {
-  font-size: 11px;
-  color: var(--color-muted);
-}
-
-#lesson .dialog-footer {
-  align-items: center;
-  justify-content: flex-start;
-}
-
-#lesson #complete {
-  margin-left: auto;
-}
-
-@media (max-width: 760px) {
-  #lesson #lesson .dialog-footer {
-    gap: 10px;
-  }
-  #lesson #complete {
-    margin-left: 0;
-  }
-}
-
-/* Lessons are full workspace pages. Nova expands beside the reading surface. */
+/* A lesson is a panel on the course's path: the text first, a problem after each part, Nova at its sides. */
 #lesson {
   position: relative;
-  min-height: 760px;
-  padding-bottom: 90px;
-  width: auto;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-#lesson .dialog-header {
-  border-bottom: 0;
-  padding: 12px 48px;
-  color: var(--color-muted);
-}
-
-#lesson .dialog-body {
-  max-width: 780px;
-  margin: 0 auto;
-  padding: 25px 48px 50px;
-}
-
-#lesson .dialog-body h1 {
-  font-size: 28px;
-}
-
-#lesson .dialog-body p {
-  max-width: none;
-}
-
-#lesson .dialog-footer {
-  justify-content: space-between;
-}
-
-#lesson #complete {
-  margin-left: auto;
-}
-
-@media (max-width: 900px) {
-  #lesson .dialog-header {
-    padding: 12px 25px;
-  }
-  #lesson .dialog-body {
-    padding: 25px;
-  }
-}
-
-@media (max-width: 640px) {
-  #lesson {
-    min-height: calc(100dvh - 54px);
-    padding-bottom: 90px;
-  }
-  #lesson .dialog-header {
-    padding: 10px 20px;
-    font-size: 10px;
-  }
-  #lesson .dialog-body {
-    padding: 18px 20px 30px;
-  }
-  #lesson .dialog-body h1 {
-    font-size: 24px;
-  }
-}
-
-#lesson {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  column-gap: 0;
-  padding-right: 0;
-}
-
-#lesson > .dialog-header {
-  grid-column: 1;
-  padding: 12px 32px;
-}
-
-#lesson .dialog-body {
-  grid-column: 1;
-  width: 100%;
-  max-width: none;
-  padding: 25px 32px 50px;
-  margin: 0;
-}
-
-#lesson-context {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  #lesson {
-    grid-template-columns: minmax(0, 1fr);
-    padding-right: 0;
-    gap: 0;
-  }
-}
-
-@media (max-width: 760px) {
-  #lesson {
-    display: block;
-    padding-right: 0;
-  }
-  #lesson-context {
-    display: none;
-  }
-}
-
-@media print {
-  #lesson {
-    display: block !important;
-    min-height: 0;
-    padding: 0;
-  }
-  #lesson .dialog-body {
-    max-width: none;
-    margin: 0;
-    padding: 0;
-  }
-  #lesson .answer-options button {
-    border: 1px solid var(--color-line-strong);
-  }
-  #lesson pre {
-    white-space: pre-wrap;
-  }
-}
-
-/* Hands-on lesson blocks, and a restrained conversation with a vivid activity header. */
-.lesson-path {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--color-muted);
-  font-size: 10px;
-  padding: 14px 0 5px;
-  margin-top: 14px;
-}
-
-.lesson-path small {
-  margin-left: auto;
-  font-size: 10px;
-  color: var(--color-muted);
-}
-
-.read-action {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin: 17px 0 24px;
-}
-
-.read-action .btn {
-  height: 25px;
-  font-size: 11px;
-}
-
-.read-action small {
-  font-size: 10px;
 }
 
 @scope (body[data-design]) {
   .lesson-frame {
     display: contents;
   }
-  #lesson > .lesson-frame > .dialog-body {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  #lesson > .lesson-frame > #lesson-context {
-    grid-column: 2;
-    grid-row: 1 / span 3;
-  }
   #lesson .lesson-tools {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-  }
-  #lesson .dialog-header {
-    justify-content: space-between;
-  }
-  #lesson .dialog-body {
-    overflow-wrap: anywhere;
-    line-height: 1.8;
-  }
-  #lesson .lesson-masthead h1 {
-    margin: 14px 0 18px;
-    font-size: 27px;
-    font-weight: 550;
-    line-height: 1.3;
-  }
-  #lesson .lesson-context {
-    display: flex;
-    gap: 12px;
-    color: var(--color-muted);
-    font-size: 11px;
-  }
-  .lesson-outcome {
-    font-size: 12px;
-    color: var(--color-muted);
-    margin-bottom: 18px;
-  }
-  .lesson-outcome > span {
-    display: block;
-    font-size: 10px;
-  }
-  .lesson-modes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding: 15px 0;
-    border-block: 1px solid var(--color-line);
-    margin: 20px 0 28px;
-    font-size: 11px;
-  }
-  .lesson-modes a {
-    text-decoration: none;
   }
   .lesson-practice,
   .lesson-reference {
@@ -421,9 +168,6 @@
     #lesson .lesson-tools .btn {
       font-size: 10px;
       padding: 0 10px;
-    }
-    #lesson .lesson-masthead h1 {
-      font-size: 24px;
     }
     .lesson-share-link {
       flex-wrap: wrap;
@@ -599,41 +343,6 @@
   }
 }
 
-/* Lesson navigation shares the action row instead of reserving another header. */
-.app #lesson {
-  align-content: start;
-}
-
-/* Give the lesson's round back control room below the curved frame. */
-.app .topbar:has(.lesson-tools) {
-  height: 52px;
-  padding-top: 8px;
-}
-
-@media (max-width: 640px) {
-  .app .topbar:has(.lesson-tools) {
-    height: calc(62px + env(safe-area-inset-top, 0px));
-    padding-top: calc(8px + env(safe-area-inset-top, 0px));
-  }
-}
-
-#lesson.lesson-nova-open {
-  width: min(1060px, calc(100% - 32px));
-}
-
-#lesson.lesson-nova-open {
-  width: auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 315px;
-  column-gap: 8px;
-  padding-bottom: 0;
-}
-
-#lesson:has(.lesson-document) {
-  padding-bottom: 100px;
-}
-
-/* Daily study */
 /* First value, source checks, and the second-course decision share the app's visual language. */
 @scope (body[data-design]) {
   .lesson-source-check {
@@ -713,154 +422,6 @@
 
 /* Digestible lesson reading hierarchy and semantic learning blocks */
 @scope (body[data-design]) {
-  #lesson .dialog-body {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 28px 36px 88px;
-  }
-
-  @media (min-width: 1120px) {
-    #lesson:not(.lesson-nova-open):has(#lesson-context) {
-      grid-template-columns: minmax(0, 1fr) 232px;
-      column-gap: 28px;
-      padding-right: 28px;
-    }
-
-    #lesson:not(.lesson-nova-open) #lesson-context {
-      display: block;
-      position: sticky;
-      top: 18px;
-      align-self: start;
-      padding: 24px 0 32px;
-    }
-
-    #lesson.lesson-nova-open #lesson-context {
-      display: none;
-    }
-  }
-
-  #lesson-context .detail-identity {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 20px;
-  }
-
-  #lesson-context .detail-identity h2 {
-    font-size: 13px;
-    font-weight: 600;
-    margin: 0;
-  }
-
-  #lesson-context .detail-identity p {
-    font-size: 11px;
-    color: var(--color-muted);
-    margin: 2px 0 0;
-  }
-
-  .lesson-outline ol {
-    list-style: none;
-    margin: 10px 0 0;
-    padding: 0;
-    display: grid;
-    gap: 4px;
-  }
-
-  .lesson-outline a {
-    display: block;
-    padding: 5px 8px;
-    border-radius: 8px;
-    color: var(--color-muted);
-    font-size: 12px;
-    line-height: 1.45;
-    text-decoration: none;
-    transition: background var(--motion-ui), color var(--motion-ui);
-  }
-
-  .lesson-outline a:hover {
-    background: var(--color-surface-soft);
-    color: var(--color-text);
-  }
-
-  #lesson .lesson-masthead h1 {
-    margin: 12px 0 14px;
-    font-size: 30px;
-    font-weight: 600;
-    letter-spacing: -0.6px;
-    line-height: 1.22;
-  }
-
-  .lesson-outcome {
-    padding: 14px 16px;
-    border-radius: 12px;
-    background: var(--color-surface-soft);
-    color: var(--color-text);
-    font-size: 13px;
-    line-height: 1.55;
-    margin-bottom: 18px;
-  }
-
-  .lesson-outcome > span {
-    display: block;
-    font-size: 10px;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    color: var(--color-muted);
-    margin-bottom: 4px;
-  }
-
-  .lesson-toc {
-    margin: 0 0 28px;
-    padding: 14px 16px;
-    border: 1px solid var(--color-line);
-    border-radius: 14px;
-    background: var(--color-surface-soft);
-  }
-
-  .lesson-toc-label {
-    display: block;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.45px;
-    text-transform: uppercase;
-    color: var(--color-muted);
-    margin-bottom: 10px;
-  }
-
-  .lesson-toc ol {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 6px 14px;
-  }
-
-  .lesson-toc a {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 4px 6px;
-    border-radius: 8px;
-    color: var(--color-text);
-    font-size: 12.5px;
-    line-height: 1.4;
-    text-decoration: none;
-    transition: background var(--motion-ui);
-  }
-
-  .lesson-toc a:hover {
-    background: var(--color-surface-soft);
-  }
-
-  .lesson-toc a span {
-    flex: none;
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--color-muted);
-    font-variant-numeric: tabular-nums;
-  }
-
   .lesson-document {
     font-size: 15px;
     line-height: 1.75;
@@ -1243,14 +804,6 @@
   }
 
   @media (max-width: 640px) {
-    #lesson .dialog-body {
-      padding: 20px 18px 80px;
-    }
-
-    #lesson .lesson-masthead h1 {
-      font-size: 24px;
-    }
-
     .lesson-document {
       font-size: 14.5px;
     }
@@ -1470,114 +1023,8 @@
   }
 }
 
-/* Lesson bites: reading progress, interactive widgets and the daily reward. */
+/* Interactive widgets and the daily reward. */
 @scope (body[data-design]) {
-  .lesson-progress {
-    position: sticky;
-    top: 49px;
-    z-index: 6;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 0 0 18px;
-    padding: 10px 0;
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .lesson-progress-track {
-    flex: 1;
-    height: 6px;
-    overflow: hidden;
-    border-radius: 999px;
-    background: var(--color-surface-soft);
-  }
-
-  .lesson-progress-track i {
-    display: block;
-    width: 100%;
-    height: 100%;
-    transform: scaleX(0);
-    transform-origin: left center;
-    border-radius: inherit;
-    background: var(--color-lime);
-    transition: transform var(--duration-300) cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .lesson-progress-xp,
-  .lesson-progress-day {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font: 600 11.5px var(--font-mono);
-    white-space: nowrap;
-    color: var(--color-text);
-  }
-
-  .lesson-progress-xp {
-    padding: 4px 9px;
-    border-radius: 999px;
-    background: var(--color-lime);
-    color: var(--color-lime-ink);
-  }
-
-  .lesson-progress-xp.is-bumped {
-    animation: lw-bump 0.4s ease-out;
-  }
-
-  .lesson-progress-day {
-    color: var(--color-muted);
-    font-family: var(--font-app);
-    font-size: 12px;
-  }
-
-  .lesson-progress-ring {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: conic-gradient(var(--color-lime) calc(var(--p) * 1%), var(--color-surface-soft) 0);
-  }
-
-  .lesson-progress-ring::after {
-    content: "";
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--color-surface);
-  }
-
-  /* Bite numbering comes from CSS so old lessons keep their markup. */
-  .lesson-document > article {
-    counter-reset: lesson-bite;
-  }
-
-  .lesson-document > article > section {
-    counter-increment: lesson-bite;
-  }
-
-  .lesson-document > article > section > h2::before {
-    content: counter(lesson-bite);
-    display: inline-grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    margin-right: 10px;
-    border-radius: 50%;
-    background: var(--color-surface-soft);
-    color: var(--color-muted);
-    font: 600 11px var(--font-mono);
-    vertical-align: middle;
-    transition: background var(--duration-200), color var(--duration-200);
-  }
-
-  .lesson-document > article > section.is-done > h2::before {
-    content: "✓";
-    background: var(--color-lime);
-    color: var(--color-lime-ink);
-  }
-
   /* Shared widget shell */
   .lesson-document [data-widget] {
     position: relative;
@@ -2336,19 +1783,6 @@
     animation: lw-burst 0.7s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
   }
 
-  .lw-xp-float {
-    position: fixed;
-    z-index: 96;
-    transform: translateX(-50%);
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: var(--color-lime);
-    color: var(--color-lime-ink);
-    font: 600 11.5px var(--font-mono);
-    pointer-events: none;
-    animation: lw-float 0.9s ease-out forwards;
-  }
-
   /* Today complete */
   .lesson-reward {
     position: fixed;
@@ -2525,11 +1959,6 @@
     to { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
   }
 
-  @keyframes lw-float {
-    from { opacity: 1; transform: translate(-50%, 0); }
-    to { opacity: 0; transform: translate(-50%, -44px); }
-  }
-
   @keyframes lw-bob {
     50% { transform: translateY(-6px) rotate(-3deg); }
   }
@@ -2539,10 +1968,6 @@
   }
 
   @media (max-width: 640px) {
-    .lesson-progress-day > span:last-child {
-      display: none;
-    }
-
     .lesson-document [data-key] {
       font-size: 22px;
     }
@@ -2584,4 +2009,320 @@
       animation: none;
     }
   }
+}
+
+/* The lesson in the path: large, plain text and problems under a rule in the course colour. */
+@scope (.lesson-in-path) {
+  .lesson-masthead > p {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+    margin: 0 0 6px;
+    color: var(--hue-ink);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .lesson-close {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-right: -10px;
+    border-radius: 50%;
+    color: var(--color-muted);
+  }
+
+  .lesson-close:hover {
+    background: var(--color-surface-soft);
+    color: var(--color-text);
+  }
+
+  .lesson-masthead h1 {
+    font-size: 44px;
+    font-weight: 650;
+    letter-spacing: -0.045em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .lesson-document {
+    font-size: 18px;
+    line-height: 1.62;
+    overflow-wrap: anywhere;
+  }
+
+  .lesson-document > article > header {
+    margin: 14px 0 0;
+    font-size: 18px;
+  }
+
+  .lesson-document section,
+  .lesson-document section:first-of-type {
+    padding: 34px 0 0;
+    border: 0;
+  }
+
+  .lesson-document h2 {
+    margin: 0 0 14px;
+    font-size: 30px;
+    font-weight: 650;
+    letter-spacing: -0.04em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .lesson-document h3 {
+    margin: 26px 0 8px;
+    font-size: 18px;
+    letter-spacing: -0.015em;
+  }
+
+  .lesson-document p {
+    margin: 0 0 0.95em;
+    text-wrap: pretty;
+  }
+
+  .lesson-document pre code {
+    font-size: 15px;
+  }
+
+  .lesson-document :is(aside, .lesson-formula, .lesson-diagram, .lesson-example, .lesson-callout--insight, .lesson-callout--jargon, .lesson-callout--trap) {
+    margin: 0 0 1.1em;
+    padding: 16px 20px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--hue-soft);
+    box-shadow: none;
+    font-size: 17px;
+  }
+
+  .lesson-document .lesson-callout--trap {
+    background: color-mix(in oklab, var(--color-exam) 10%, var(--color-surface));
+  }
+
+  .lesson-document :is(.lesson-diagram, .lesson-example) {
+    background: var(--color-surface-soft);
+  }
+
+  .lesson-document .lesson-formula pre {
+    border: 0;
+    background: none;
+    padding: 6px 0;
+    font-size: 19px;
+  }
+
+  .lesson-document :is(dl, table, details > summary, .lesson-steps > li, .lesson-formula dl) {
+    font-size: 16px;
+  }
+
+  .lesson-document figcaption {
+    font-size: 14.5px;
+  }
+
+  .lesson-document .lesson-steps > li {
+    background: var(--color-surface);
+  }
+
+  /* Problems */
+  .lesson-problem {
+    margin-top: 34px;
+    padding-top: 26px;
+    border-top: 3px solid var(--hue);
+    scroll-margin-top: 80px;
+  }
+
+  .lesson-problem.is-solved {
+    border-color: var(--color-done);
+  }
+
+  .lesson-problem-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    color: var(--hue-ink);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .is-solved > .lesson-problem-label {
+    color: var(--tint-done-ink);
+  }
+
+  .lesson-problem > h3,
+  .practice-task h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  :is(.lesson-problem, .practice-task-body) label {
+    display: block;
+    margin: 16px 0 8px;
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+
+  :is(.lesson-problem, .practice-task-body) textarea {
+    display: block;
+    width: 100%;
+    min-height: 96px;
+    padding: 13px 15px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--bg-field);
+    box-shadow: var(--shadow-field);
+    color: var(--color-text);
+    font: 400 17px/1.55 var(--font-app);
+    resize: vertical;
+  }
+
+  :is(.lesson-problem, .practice-task-body) textarea:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-field-focus);
+  }
+
+  :is(.lesson-problem, .practice-task-body) small,
+  :is(.lesson-problem, .practice-task-body) .link-button {
+    font-size: 14px;
+  }
+
+  :is(.practice-feedback, .practice-explanation) {
+    padding: 15px 18px;
+    border-radius: 14px;
+    font-size: 16.5px;
+    line-height: 1.55;
+  }
+
+  .practice-feedback p + p,
+  .practice-explanation p {
+    margin-top: 8px;
+  }
+
+  .practice-follow-up {
+    margin-top: 18px;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+
+  .practice-history {
+    font-size: 14.5px;
+  }
+
+  .lesson-explain-back {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 18px 0 10px;
+    font-size: 16.5px;
+  }
+
+  .lesson-explain-back p {
+    flex: 1 1 220px;
+    margin: 0;
+  }
+
+  .lesson-explain-back img {
+    margin-left: -4px;
+  }
+
+  /* What closes the lesson */
+  .lesson-practice,
+  .lesson-reference,
+  .lesson-source-check {
+    margin-top: 40px;
+    padding: 28px 0 0;
+    border: 0;
+    border-top: 1px solid var(--color-line);
+    border-radius: 0;
+    background: none;
+    font-size: 15.5px;
+    line-height: 1.55;
+  }
+
+  .lesson-practice > .lesson-completion:first-child {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .lesson-label {
+    display: none;
+  }
+
+  .lesson-practice h2,
+  .lesson-reference h2 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+  }
+
+  .practice-task {
+    padding: 20px 22px;
+    border-radius: 20px;
+  }
+
+  .practice-number {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lesson-completion {
+    align-items: center;
+    font-size: 16px;
+  }
+
+  .lesson-completion p {
+    max-width: 38ch;
+    margin-top: 2px;
+    font-size: 14.5px;
+  }
+
+  @media (max-width: 640px) {
+    .lesson-masthead h1 {
+      font-size: 34px;
+    }
+
+    .lesson-document h2 {
+      font-size: 26px;
+    }
+
+    .lesson-document {
+      font-size: 17px;
+    }
+  }
+}
+
+.lesson-focus {
+  position: fixed;
+  inset: 72px 24px auto auto;
+  width: min(300px, calc(100vw - 32px));
+  margin: 0;
+  padding: 20px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  color: var(--color-text);
+}
+
+/* The bar already groups them. */
+.topbar .lesson-tools .lesson-tool-group {
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.topbar .lesson-tools .lesson-tool {
+  width: 34px;
+  height: 38px;
 }

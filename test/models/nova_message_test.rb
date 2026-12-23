@@ -13,6 +13,22 @@ class NovaMessageTest < ActiveSupport::TestCase
     @message = @lesson.nova_messages.create!(base_revision: @revision, request_text: "Explain better", section_index: 0)
   end
 
+  test "a revised part is broadcast with its source links, in place of only that part" do
+    material = create_material(courses(:physics), filename: "notes.pdf")
+    @revision.update!(html: "<article><h1>Forces</h1><section><h2>Interactions</h2><p>Identify each force.</p></section><section><h2>Diagrams</h2><p>Draw them.</p></section></article>")
+    @lesson.study_session.learning_path.update!(material_ids: [ material.id ])
+    @message.update!(section_index: 1)
+    result = { "action" => "revise", "answer" => "Changed", "section_html" => "<section><h2>Diagrams</h2><p>Draw each arrow, as in notes.pdf, p. 2.</p></section>" }
+
+    broadcasts = Ai::Teaching.stub(:nova, result) { capture_turbo_stream_broadcasts([ @lesson, :nova ]) { @message.generate! } }
+
+    part = broadcasts.find { |stream| stream["target"] == "lesson-part-1" }
+    assert_not_nil part, broadcasts.map { |stream| stream["target"] }.inspect
+    assert_includes part.to_html, "Draw each arrow"
+    assert_not_includes part.to_html, "Identify each force"
+    assert_includes part.to_html, 'id="lesson-part-1"'
+  end
+
   test "an invalid document revision cannot publish lesson history" do
     Ai::Teaching.stub(:nova, { "action" => "revise", "answer" => "Changed", "section_html" => "<section><h2>Different topic</h2><p>Changed.</p></section>" }) do
       assert_no_difference "LessonRevision.count" do

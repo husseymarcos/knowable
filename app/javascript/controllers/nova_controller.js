@@ -1,265 +1,366 @@
 import { Controller } from "@hotwired/stimulus"
+import { fitsBoth, isSheet, placeCards } from "ui/nova_cards"
+import { knownIdeas, markTerms } from "ui/nova_terms"
 
+const POSES = { pending: "curious", generating: "curious", ready: "breakthrough", error: "puzzle" }
+
+// Nova beside the lesson. The right card answers; the left card brings back something already learned.
 export default class extends Controller {
   static values = { defaultOpen: Boolean }
-  static targets = ["document", "selection", "section", "passage", "question", "launcher", "mode", "messages", "expand", "selectionPrompt", "passageText", "picker"]
+  static targets = [
+    "panel", "document", "stuck", "launcher", "messages", "history", "question", "section", "selection", "passage", "passageText", "about",
+    "selectionPrompt", "recall", "recallTitle", "recallTerm", "recallMeaning", "recallSource"
+  ]
 
-  get storageKey() {
-    return `nova-${this.element.querySelector("#nova-panel")?.dataset.novaContext || "lesson"}`
+  connect() {
+    this.listeners = new AbortController()
+    const listen = (target, name, handler, options = {}) => target.addEventListener(name, handler, { signal: this.listeners.signal, ...options })
+    listen(document, "keydown", event => this.keydown(event))
+    listen(document, "selectionchange", () => { clearTimeout(this.selectionTimer); this.selectionTimer = setTimeout(() => this.capture(), 120) })
+    listen(document, "turbo:before-cache", () => { this.closeRecall(); this.close(); this.hideSelectionPrompt() })
+    listen(window, "resize", () => { this.hideSelectionPrompt(); this.keepOne(); this.place() })
+    listen(window, "scroll", () => this.hideSelectionPrompt(), { capture: true })
+    listen(this.element, "click", event => this.clicked(event))
+    this.helped = new Set()
+    this.connected = true
+    if (this.card && (location.hash === "#nova" || (this.defaultOpenValue && !isSheet(this.width)))) this.open()
   }
 
-  // The panel state owns its effects. Actions never reconcile CSS, accessibility
-  // and persistence separately; selection mechanics remain independent below.
-  get panelState() {
-    return this._panelState ||= { open: false, mode: "sidebar", expanded: false }
+  disconnect() {
+    this.connected = false
+    this.listeners.abort()
+    this.messagesObserver?.disconnect()
+    clearTimeout(this.selectionTimer)
+    window.CSS?.highlights?.delete("nova-passage")
   }
 
-  updatePanel(changes = {}, { focus = false } = {}) {
-    const panel = this.element.querySelector("#nova-panel")
-    if (!panel) return
-    const wasOpen = this.panelState.open
-    Object.assign(this.panelState, changes)
-    const { open, mode, expanded } = this.panelState
-    const sidebar = open && mode === "sidebar"
-    const mobile = open && matchMedia("(max-width:760px)").matches
-    if (open && !wasOpen) this.returnFocus = document.activeElement
+  get card() { return this.element.querySelector("#nova-panel") }
+  get scroller() { return this.element.querySelector("#main-content") }
+  get width() { return this.scroller?.clientWidth || window.innerWidth }
+  get recallOpen() { return this.hasRecallTarget && !this.recallTarget.hidden }
+  get ideas() { return this._ideas ||= this.hasRecallTarget ? JSON.parse(this.recallTarget.dataset.ideas) : [] }
+  get lessonId() { return Number(this.recallTarget.dataset.lessonId) }
 
-    panel.hidden = !open
-    this.element.classList.toggle("nova-quick", open && !sidebar)
-    this.element.classList.toggle("nova-split", sidebar)
-    this.element.classList.toggle("nova-expanded", sidebar && expanded)
-    this.element.querySelector("#lesson")?.classList.toggle("lesson-nova-open", sidebar)
-    this.modeTargets?.forEach(button => button.setAttribute("aria-pressed", String(mode === "sidebar")))
-    this.expandTargets?.forEach(button => button.setAttribute("aria-pressed", String(sidebar && expanded)))
-    this.launcherTargets?.forEach(button => button.setAttribute("aria-expanded", String(open)))
-    this.element.querySelector("#open-nova")?.setAttribute("aria-expanded", String(open))
-    const main = this.element.querySelector("#main-content")
-    if (main) main.inert = mobile
-    if (mobile) { panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true") }
-    else { panel.removeAttribute("role"); panel.removeAttribute("aria-modal") }
-    try { sessionStorage.setItem(this.storageKey, JSON.stringify({ open, mode })) } catch { /* Storage is optional. */ }
-
-    if (open && (focus || !wasOpen)) {
-      this.element.querySelector("textarea[name='nova_message[request_text]']")?.focus({ preventScroll: true })
-    } else if (!open && wasOpen) {
-      if (this.returnFocus?.isConnected && this.returnFocus.getClientRects().length) this.returnFocus.focus()
-      else this.element.querySelector("#nova-quick-question")?.focus()
-    }
-  }
-
-  expand() {
-    this.updatePanel({ mode: "sidebar", expanded: !this.panelState.expanded })
-  }
-
+  // Right: the conversation.
   toggle(event) {
     event?.preventDefault()
-    if (this.panelState.open) this.close()
-    else this.open(event)
+    if (this.card?.hidden) this.open()
+    else this.close()
   }
 
-  toggleMode() {
-    this.updatePanel({ mode: this.panelState.mode === "quick" ? "sidebar" : "quick", expanded: false })
+  open({ y = window.innerHeight * 0.22, box = null, focus = true } = {}) {
+    if (!this.card) return
+    this.returnFocus = document.activeElement
+    if (this.recallOpen && !fitsBoth(this.width, this.lessonWidth)) this.closeRecall()
+    this.y = box ? box.top - 6 : y
+    this.latest = "right"
+    this.card.hidden = false
+    this.launcherTargets.forEach(button => button.setAttribute("aria-expanded", "true"))
+    this.showAbout()
+    this.place()
+    this.keepInView(this.card, box)
+    if (focus && this.hasQuestionTarget) this.questionTarget.focus({ preventScroll: true })
   }
 
-  quickReply() {
-    this.updatePanel({ open: true, mode: "quick", expanded: false })
+  close() {
+    if (!this.card || this.card.hidden) return
+    this.shut(this.card)
+    this.launcherTargets.forEach(button => button.setAttribute("aria-expanded", "false"))
+    this.clearPassage()
+  }
+
+  suggest(event) { this.send(event.currentTarget.dataset.prompt) }
+
+  send(text) {
+    this.questionTarget.value = text
+    this.questionTarget.form.requestSubmit()
   }
 
   sendOnEnter(event) {
-    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-      event.preventDefault()
-      event.target.form.requestSubmit()
-    }
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return
+    event.preventDefault()
+    event.target.form.requestSubmit()
   }
 
   grow(event) {
     const field = event.target
     field.style.height = "auto"
     field.style.height = `${Math.min(field.scrollHeight, 140)}px`
-  }
-
-  suggest(event) {
-    this.questionTarget.value = event.currentTarget.dataset.prompt
-    this.questionTarget.form.requestSubmit()
-  }
-
-  pickSection(event) {
-    if (this.hasSectionTarget) this.sectionTarget.value = event.currentTarget.value
+    this.place()
   }
 
   sent(event) {
-    if (!event.detail.success) return
-    this.clearPassage()
-    this.focusAfterStream = true
-  }
-
-  messagesTargetConnected(element) {
-    if (element.querySelector("article")) element.scrollTop = element.scrollHeight
-  }
-
-  open(event) {
-    event?.preventDefault()
-    if (this.element.querySelector("#nova-panel")) {
-      if (event) {
-        const quickQuestion = this.element.querySelector("#nova-quick-question")
-        if (quickQuestion?.value && this.hasQuestionTarget) {
-          this.questionTarget.value = quickQuestion.value
-          quickQuestion.value = ""
-        }
-      }
-      this.updatePanel({ open: true, ...(event ? { mode: "sidebar" } : {}) }, { focus: true })
+    if (!event.detail.success) {
+      this.aboutTarget.textContent = this.aboutTarget.dataset.failed
       return
     }
-    const companion = this.element.querySelector(".nova-companion")
-    if (!companion) return
-    companion.open = true
-    this.element.querySelector("textarea[name='nova_message[request_text]']")?.focus({ preventScroll: true })
+    this.clearPassage()
+    this.refocus = matchMedia("(pointer: fine)").matches
+  }
+
+  // The composer is replaced after each question; carry on where the student was.
+  questionTargetConnected(field) {
+    if (!this.connected || this.card.hidden) return
+    this.showAbout()
+    if (this.refocus) field.focus({ preventScroll: true })
+    this.refocus = false
+  }
+
+  messagesTargetConnected(list) {
+    this.messagesObserver = new MutationObserver(() => this.showLatest())
+    this.messagesObserver.observe(list, { childList: true, subtree: true })
+    this.showLatest()
+  }
+
+  showLatest() {
+    const messages = this.messagesTarget.querySelectorAll(".nova-message")
+    if (this.count !== undefined && messages.length > this.count) delete this.card.dataset.fresh
+    this.count = messages.length
+    this.card.dataset.pose = POSES[messages[messages.length - 1]?.dataset.status] || "curious"
+    this.card.classList.toggle("has-messages", messages.length > 0)
+    if (this.hasHistoryTarget) this.historyTarget.hidden = messages.length < (this.card.dataset.fresh ? 1 : 2)
+    this.place()
+  }
+
+  toggleHistory() {
+    const open = this.card.classList.toggle("is-history")
+    this.historyTarget.setAttribute("aria-pressed", String(open))
+    this.messagesTarget.scrollTop = this.messagesTarget.scrollHeight
+    this.place()
   }
 
   editLesson(event) {
-    this.open(event)
-    if (this.hasQuestionTarget && !this.questionTarget.value.trim()) {
-      this.questionTarget.value = event.currentTarget.dataset.prompt
-      this.questionTarget.focus()
-    }
+    this.open()
+    if (!this.questionTarget.value.trim()) this.questionTarget.value = event.currentTarget.dataset.prompt
   }
 
-  close() {
-    this.updatePanel({ open: false, expanded: false })
+  explainBack(event) {
+    const button = event.currentTarget
+    this.setPassage(button.dataset.question, this.sectionOf(button))
+    this.questionTarget.placeholder = this.questionTarget.dataset.explainBack
+    this.open({ box: button.parentElement.getBoundingClientRect() })
   }
 
-  preserveSelection(event) {
-    event.preventDefault()
+  // The part being read, so an edit or a question lands on the right one.
+  showAbout() {
+    if (!this.hasSectionTarget || !this.passageTarget.hidden) return
+    const parts = this.documentTargets.filter(part => part.dataset.section)
+    const reading = parts.filter(part => part.getBoundingClientRect().top < window.innerHeight * 0.5).at(-1) || parts[0]
+    this.sectionTarget.value = reading?.dataset.section || "0"
+    const heading = reading?.querySelector("h2")?.textContent.trim()
+    this.aboutTarget.textContent = heading ? this.aboutTarget.dataset.text.replace("SECTION", heading) : ""
   }
+
+  // A selected passage.
+  preserveSelection(event) { event.preventDefault() }
 
   hideSelectionPrompt() {
     if (this.hasSelectionPromptTarget) this.selectionPromptTarget.hidden = true
     this.pendingSelection = null
   }
 
-  showSelectionPrompt(range, text, sectionIndex) {
-    if (!this.hasSelectionPromptTarget) return
-    this.pendingSelection = { range: range.cloneRange(), text, sectionIndex }
-    const prompt = this.selectionPromptTarget
+  capture() {
+    if (!this.hasSelectionPromptTarget || this.selectionPromptTarget.contains(document.activeElement)) return
+    const selection = window.getSelection()
+    const range = selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null
+    const text = range && this.documentTargets.some(part => part.contains(range.startContainer)) && this.documentTargets.some(part => part.contains(range.endContainer))
+      ? selection.toString().trim().slice(0, 4000) : ""
+    if (!text) return this.hideSelectionPrompt()
+
+    this.pendingSelection = { range: range.cloneRange(), text, section: this.sectionOf(range.startContainer) }
+    const prompt = this.selectionPromptTarget, box = range.getBoundingClientRect()
     prompt.hidden = false
-    const rect = range.getBoundingClientRect()
-    const width = prompt.offsetWidth, height = prompt.offsetHeight
-    const left = Math.max(12, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 12))
-    const above = rect.top - height - 10
-    const top = above >= 12 ? above : Math.min(rect.bottom + 10, window.innerHeight - height - 12)
-    prompt.style.left = `${left}px`
-    prompt.style.top = `${Math.max(12, top)}px`
+    const edge = this.panelTarget.getBoundingClientRect().right
+    const left = isSheet(this.width) ? box.left + box.width / 2 - prompt.offsetWidth / 2 : edge - 18
+    const top = isSheet(this.width) ? box.bottom + 12 : box.top - 8
+    prompt.style.left = `${Math.max(10, Math.min(left, this.width - prompt.offsetWidth - 12))}px`
+    prompt.style.top = `${Math.max(64, Math.min(top, window.innerHeight - prompt.offsetHeight - 12))}px`
   }
 
   askSelection(event) {
-    const selected = this.pendingSelection
-    if (!selected) return
-    this.selectionTarget.value = selected.text
-    if (this.hasSectionTarget) this.sectionTarget.value = selected.sectionIndex
-    this.passageTextTarget.textContent = selected.text
-    this.passageTarget.hidden = false
-    if (window.CSS?.highlights && window.Highlight) {
-      window.CSS.highlights.set("nova-passage", new window.Highlight(selected.range))
-    }
+    const picked = this.pendingSelection
+    if (!picked) return
+    const prompt = event.currentTarget.dataset.prompt
+    const box = picked.range.getBoundingClientRect()
+    this.setPassage(picked.text, picked.section)
+    if (window.CSS?.highlights && window.Highlight) window.CSS.highlights.set("nova-passage", new window.Highlight(picked.range))
     this.hideSelectionPrompt()
     window.getSelection()?.removeAllRanges()
-    this.open(event)
+    this.open({ box, focus: !prompt })
+    if (prompt) this.send(prompt)
+  }
+
+  setPassage(text, section) {
+    this.selectionTarget.value = text
+    this.sectionTarget.value = section
+    this.passageTextTarget.textContent = text
+    this.passageTarget.hidden = false
+    this.aboutTarget.textContent = ""
+    this.card.dataset.fresh = "true"
+    this.showLatest()
   }
 
   clearPassage() {
+    window.CSS?.highlights?.delete("nova-passage")
+    if (this.card) delete this.card.dataset.fresh
+    if (!this.hasPassageTarget) return
     this.selectionTarget.value = ""
-    if (this.hasSectionTarget) this.sectionTarget.value = "0"
     this.passageTextTarget.textContent = ""
     this.passageTarget.hidden = true
-    window.CSS?.highlights?.delete("nova-passage")
+    this.showAbout()
   }
 
-  connect() {
-    this.panelKeyboard = event => {
-      if (event.key === "Escape" && this.hasSelectionPromptTarget && !this.selectionPromptTarget.hidden) {
-        event.preventDefault()
-        this.hideSelectionPrompt()
-        return
-      }
-      const panel = this.element.querySelector("#nova-panel")
-      if (!panel || panel.hidden) return
-      if (event.key === "Escape") { event.preventDefault(); this.close() }
-      if (event.key === "Tab" && matchMedia("(max-width:760px)").matches) {
-        const controls = Array.from(panel.querySelectorAll("button,input,textarea,select,summary,a[href],[tabindex='0']")).filter(control => control.getClientRects().length && !control.disabled)
-        const first = controls[0], last = controls.at(-1)
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
-      }
-    }
-    this.element.addEventListener("keydown", this.panelKeyboard)
-    this.shortcut = event => {
-      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "j") {
-        event.preventDefault()
-        this.toggle()
-      }
-    }
-    document.addEventListener("keydown", this.shortcut)
-    this.streamRendered = () => {
-      if (this.hasMessagesTarget) this.messagesTarget.scrollTop = this.messagesTarget.scrollHeight
-      if (!this.focusAfterStream) return
-      this.focusAfterStream = false
-      this.element.querySelector("textarea[name='nova_message[request_text]']")?.focus({ preventScroll: true })
-    }
-    document.addEventListener("turbo:after-stream-render", this.streamRendered)
-    this.panelViewport = () => this.updatePanel()
-    window.addEventListener("resize", this.panelViewport)
-    let saved
-    try { saved = JSON.parse(sessionStorage.getItem(this.storageKey) || "null") } catch { /* Storage is optional. */ }
-    this._panelState = { open: false, mode: saved?.mode === "quick" ? "quick" : "sidebar", expanded: false }
-    const open = this.element.querySelector("#nova-panel") && (location.hash === "#nova" || !!saved?.open || (!saved && this.defaultOpenValue && !matchMedia("(max-width:760px)").matches))
-    this.updatePanel({ open: !!open })
-    this.rememberPanel = () => this.updatePanel()
-    document.addEventListener("turbo:before-cache", this.rememberPanel)
-    this.capture = () => {
-      if (this.hasSelectionPromptTarget && this.selectionPromptTarget.contains(document.activeElement)) return
-      const selection = window.getSelection()
-      if (!selection?.rangeCount || selection.isCollapsed || !this.hasDocumentTarget || !this.hasSelectionTarget) {
-        this.hideSelectionPrompt()
-        return
-      }
-      const range = selection.getRangeAt(0)
-      // Only a selection wholly inside the explanation can become question context.
-      if (!this.documentTarget.contains(range.startContainer) || !this.documentTarget.contains(range.endContainer)) {
-        this.hideSelectionPrompt()
-        return
-      }
-      const text = selection.toString().trim().slice(0, 4000)
-      if (!text) { this.hideSelectionPrompt(); return }
-      const node = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement
-      const section = node?.closest("section[id^='lesson-section-']")
-      this.showSelectionPrompt(range, text, section?.id.replace("lesson-section-", "") || "0")
-    }
-    this.selectionChanged = () => {
-      clearTimeout(this.selectionTimer)
-      this.selectionTimer = setTimeout(this.capture, 120)
-    }
-    this.dismissSelection = () => this.hideSelectionPrompt()
-    this.element.addEventListener("pointerup", this.capture)
-    this.element.addEventListener("keyup", this.capture)
-    document.addEventListener("selectionchange", this.selectionChanged)
-    window.addEventListener("scroll", this.dismissSelection, true)
-    window.addEventListener("resize", this.dismissSelection)
+  // Left: something from earlier.
+  documentTargetConnected(part) {
+    if (!this.hasRecallTarget) return
+    // A problem comes after its part, so that part's own terms count as learned.
+    // The opening lines come before every part, so only earlier lessons count there.
+    const section = part.id === "lesson-part-intro" ? -1 : part.dataset.section ? Number(part.dataset.section) : this.sectionAfter(part)
+    markTerms(part, knownIdeas(this.ideas, this.lessonId, section))
   }
 
-  disconnect() {
-    clearTimeout(this.selectionTimer)
-    window.CSS?.highlights?.delete("nova-passage")
-    document.removeEventListener("selectionchange", this.selectionChanged)
-    window.removeEventListener("scroll", this.dismissSelection, true)
-    window.removeEventListener("resize", this.dismissSelection)
-    this.element.removeEventListener("keydown", this.panelKeyboard)
-    document.removeEventListener("keydown", this.shortcut)
-    document.removeEventListener("turbo:after-stream-render", this.streamRendered)
-    window.removeEventListener("resize", this.panelViewport)
-    const main = this.element.querySelector("#main-content")
-    if (main) main.inert = false
-    document.removeEventListener("turbo:before-cache", this.rememberPanel)
-    this.element.removeEventListener("pointerup", this.capture)
-    this.element.removeEventListener("keyup", this.capture)
+  // Two misses in a row bring back the idea the problem leans on. Not on a small screen, where it would cover the problem.
+  stuckTargetConnected(problem) {
+    if (!this.connected || this.helped.has(problem.id) || isSheet(this.width)) return
+    const section = Number(problem.dataset.section ?? -1)
+    const idea = this.ideas.find(item => item.lesson_id === this.lessonId && item.section === section) || problem.querySelector(".nova-term")?.idea
+    if (!idea) return
+    this.helped.add(problem.id)
+    this.remind(idea, problem.getBoundingClientRect(), { help: true })
+  }
+
+  remind(idea, box, { help = false, focus = false } = {}) {
+    if (!fitsBoth(this.width, this.lessonWidth)) this.close()
+    this.idea = idea
+    this.cameFrom = null
+    const own = idea.lesson_id === this.lessonId
+    this.recallTitleTarget.textContent = this.recallTitleTarget.dataset[help ? "help" : "remember"]
+    this.recallTermTarget.textContent = idea.term
+    this.recallMeaningTarget.textContent = idea.meaning
+    const source = this.recallSourceTarget
+    source.textContent = source.dataset[own ? "here" : "there"].replace("SOURCE", idea.source)
+    source.href = `${own ? "" : this.recallTarget.dataset.lessonPath.replace("LESSON", idea.lesson_id)}#lesson-part-${idea.section}`
+    this.recallTarget.hidden = false
+    this.recallY = box.top - 6
+    this.latest = "left"
+    this.place()
+    this.keepInView(this.recallTarget, box)
+    if (focus) this.recallTarget.querySelector("button").focus({ preventScroll: true })
+  }
+
+  closeRecall() {
+    if (!this.recallOpen) return
+    this.element.querySelectorAll(".nova-term.is-open").forEach(term => term.classList.remove("is-open"))
+    this.shut(this.recallTarget)
+  }
+
+  followRecall(event) {
+    if (this.idea.lesson_id !== this.lessonId) return
+    event.preventDefault()
+    const source = this.recallSourceTarget, behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+    if (this.cameFrom === null) {
+      this.cameFrom = this.scroller.scrollTop
+      this.sourceText = source.textContent
+      source.textContent = source.dataset.back
+      this.element.querySelector(`#lesson-part-${this.idea.section}`)?.scrollIntoView({ block: "start", behavior })
+    } else {
+      this.scroller.scrollTo({ top: this.cameFrom, behavior })
+      this.cameFrom = null
+      source.textContent = this.sourceText
+    }
+  }
+
+  askRecall() {
+    const box = this.recallTarget.getBoundingClientRect()
+    this.setPassage(this.idea.term, this.idea.lesson_id === this.lessonId ? this.idea.section : 0)
+    this.open({ y: box.top })
+  }
+
+  // Both cards.
+  // Without room for two, the one used last stays.
+  keepOne() {
+    if (!this.card || this.card.hidden || !this.recallOpen || fitsBoth(this.width, this.lessonWidth)) return
+    if (this.latest === "left") this.close()
+    else this.closeRecall()
+  }
+
+  get lessonWidth() { return this.hasPanelTarget ? this.panelTarget.offsetWidth : this.width }
+
+  place() {
+    if (!this.card || !this.connected) return
+    const right = !this.card.hidden && { y: this.y, height: this.card.offsetHeight }
+    const left = this.recallOpen && { y: this.recallY, height: this.recallTarget.offsetHeight }
+    const at = placeCards({ width: this.width, height: window.innerHeight, lesson: this.lessonWidth, right, left })
+    this.element.style.setProperty("--nova-slide", `${at.slide}px`)
+    this.element.classList.toggle("nova-out", Boolean(right || left))
+    ;[[this.card, at.right, "right"], [this.hasRecallTarget && this.recallTarget, at.left, "left"]].forEach(([card, spot, side]) => {
+      if (!card || card.hidden) return
+      card.classList.toggle("is-sheet", at.sheet)
+      card.classList.toggle("is-quiet", Boolean(right && left) && this.latest !== side)
+      card.style.left = spot ? `${spot.left}px` : ""
+      card.style.top = spot ? `${spot.top}px` : ""
+      card.style.width = spot ? `${spot.width}px` : ""
+    })
+  }
+
+  // A sheet sits at the bottom, so bring what it is about above it.
+  keepInView(card, box) {
+    if (!box || !card.classList.contains("is-sheet")) return
+    const over = box.bottom - (window.innerHeight - card.offsetHeight - 56)
+    if (over > 0) this.scroller.scrollBy({ top: Math.min(over, box.top - 80) })
+  }
+
+  shut(card) {
+    const hadFocus = card.contains(document.activeElement)
+    card.hidden = true
+    this.latest = card === this.card ? "left" : "right"
+    if (hadFocus && this.returnFocus?.isConnected) this.returnFocus.focus({ preventScroll: true })
+    this.place()
+  }
+
+  clicked(event) {
+    const term = event.target.closest(".nova-term")
+    if (term) {
+      if (!window.getSelection().isCollapsed) return
+      event.preventDefault()
+      return this.toggleTerm(term)
+    }
+    const kept = ".nova-card, .nova-pill, .nova-launcher, [data-action*='nova#']"
+    if (event.detail && isSheet(this.width) && !event.target.closest(kept) && event.target.isConnected) { this.close(); this.closeRecall() }
+  }
+
+  toggleTerm(term, options) {
+    const wasOpen = term.classList.contains("is-open")
+    this.closeRecall()
+    if (wasOpen) return
+    this.returnFocus = term
+    this.remind(term.idea, term.getBoundingClientRect(), options)
+    term.classList.add("is-open")
+  }
+
+  keydown(event) {
+    if (event.target.matches?.(".nova-term") && ["Enter", " "].includes(event.key)) {
+      event.preventDefault()
+      return this.toggleTerm(event.target, { focus: true })
+    }
+    const typing = event.target.closest?.("input, textarea, select, [contenteditable]")
+    if (((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "j") || (event.key === "/" && !typing && this.card)) return this.toggle(event)
+    if (event.key !== "Escape" || document.querySelector("dialog[open], :popover-open")) return
+    if (this.hasSelectionPromptTarget && !this.selectionPromptTarget.hidden) {
+      this.hideSelectionPrompt()
+      window.getSelection()?.removeAllRanges()
+    } else if (this.latest === "left" && this.recallOpen) this.closeRecall()
+    else if (this.card && !this.card.hidden) this.close()
+    else this.closeRecall()
+  }
+
+  sectionOf(node) {
+    const element = node.nodeType === 1 ? node : node.parentElement
+    return element?.closest("[data-section]")?.dataset.section || "0"
+  }
+
+  sectionAfter(node) {
+    const problem = node.closest(".lesson-problem[data-section]")
+    return problem ? Number(problem.dataset.section) + 1 : Infinity
   }
 }

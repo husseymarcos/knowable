@@ -16,69 +16,10 @@ class StudyDayTest < ActiveSupport::TestCase
     day = StudyDay.new(@user)
 
     assert_equal [completed.id, missed.id], day.sessions.map(&:id)
-    assert_equal missed, day.recommended_session
-    assert_equal day.today, day.recommended_session.scheduled_on
-    assert_equal Date.new(2026, 10, 5), day.recommended_session.original_scheduled_on
+    assert_equal missed, day.path.next_session
+    assert_equal day.today, day.path.next_session.scheduled_on
+    assert_equal Date.new(2026, 10, 5), day.path.next_session.original_scheduled_on
     assert_equal 30, day.minutes
-  end
-
-  test "a selected day changes the plan but the week still starts at local today" do
-    travel_to Time.utc(2027, 1, 1, 1)
-    path = courses(:physics).create_learning_path!(status: :ready)
-    session = path.study_sessions.create!(position: 0, topic: "Tomorrow", minutes: 15, not_before: Date.new(2027, 1, 1))
-
-    day = StudyDay.new(@user, date: "2027-01-01")
-
-    assert_equal Date.new(2026, 12, 31), day.today
-    assert_equal Date.new(2027, 1, 1), day.date
-    assert_equal (Date.new(2026, 12, 31)..Date.new(2027, 1, 6)).to_a, day.week
-    assert_equal session, day.recommended_session
-    assert_equal 15, day.minutes
-  end
-
-  test "missing or invalid dates fall back to local today" do
-    [nil, "", "invalid", "2026-02-30", ["2026-10-07"], {}].each do |date|
-      day = StudyDay.new(@user, date: date)
-
-      assert_equal day.today, day.date, date.inspect
-    end
-  end
-
-  test "a day away from today has no lessons and nothing left" do
-    travel_to Time.utc(2027, 1, 1, 1)
-    path = courses(:physics).create_learning_path!(status: :ready)
-    path.study_sessions.create!(position: 0, topic: "Completed", minutes: 15, completed_at: Time.current)
-
-    day = StudyDay.new(@user, date: "2027-01-10")
-
-    assert_empty day.sessions
-    assert_nil day.recommended_session
-    assert_equal 0, day.minutes
-    assert_equal 0, day.minutes_left
-  end
-
-  test "minutes left counts only today's unfinished lessons" do
-    path = courses(:physics).create_learning_path!(status: :ready)
-    path.study_sessions.create!(position: 0, topic: "Done", minutes: 15, completed_at: Time.current, scheduled_on: Date.new(2026, 10, 6))
-    path.study_sessions.create!(position: 1, topic: "Open", minutes: 20)
-
-    day = StudyDay.new(@user)
-
-    assert_equal 35, day.minutes
-    assert_equal 20, day.minutes_left
-  end
-
-  test "week minutes done counts lessons finished since Monday in the student's time zone" do
-    path = courses(:physics).create_learning_path!(status: :ready)
-    path.study_sessions.create!(position: 0, topic: "Sunday night", minutes: 10, completed_at: Time.utc(2026, 10, 5, 2), scheduled_on: Date.new(2026, 10, 4))
-    path.study_sessions.create!(position: 1, topic: "Monday", minutes: 15, completed_at: Time.utc(2026, 10, 5, 4), scheduled_on: Date.new(2026, 10, 5))
-    path.study_sessions.create!(position: 2, topic: "Today", minutes: 20, completed_at: Time.current, scheduled_on: Date.new(2026, 10, 6))
-    path.study_sessions.create!(position: 3, topic: "Open", minutes: 25, scheduled_on: Date.new(2026, 10, 6))
-
-    day = StudyDay.new(@user)
-
-    assert_equal 35, day.week_minutes_done
-    assert_equal 20, day.minutes_done
   end
 
   test "fortnight marks two calendar weeks with planned, done and exam days" do
@@ -115,7 +56,7 @@ class StudyDayTest < ActiveSupport::TestCase
     assert day.preparing?
   end
 
-  test "blocked topics are reported without becoming the daily recommendation" do
+  test "blocked topics are reported without becoming the lesson to start" do
     @user.update!(study_minutes: 15)
     path = courses(:physics).create_learning_path!(status: :ready)
     blocked = path.study_sessions.create!(position: 0, topic: "Needs more time", minutes: 30)
@@ -124,43 +65,18 @@ class StudyDayTest < ActiveSupport::TestCase
 
     assert_equal [blocked], day.conflicts
     assert_empty day.sessions
-    assert_nil day.recommended_session
+    assert_nil day.path.next_session
   end
 
-  test "next actions offer upcoming learning only once today is finished" do
-    @user.update!(study_minutes: 15)
-    path = courses(:physics).create_learning_path!(status: :ready)
-    today = path.study_sessions.create!(position: 0, topic: "Today", minutes: 15)
-    tomorrow = path.study_sessions.create!(position: 1, topic: "Tomorrow", minutes: 15)
-
-    assert_not_includes StudyDay.new(@user).next_actions.map(&:session), tomorrow
-
-    today.update!(completed_at: Time.current)
-    tomorrow.update!(not_before: Date.new(2026, 10, 7))
-
-    action = StudyDay.new(@user).next_actions.first
-    assert_equal [:get_ahead, tomorrow], [action.kind, action.session]
-  end
-
-  test "next actions leave spaced reviews on their planned day and offer practice" do
-    path = courses(:physics).create_learning_path!(status: :ready)
-    path.study_sessions.create!(position: 0, topic: "Review", minutes: 10, purpose: "review", not_before: Date.new(2026, 10, 8))
-    practice = path.study_sessions.create!(position: 1, topic: "Practice", minutes: 15, purpose: "practice", not_before: Date.new(2026, 10, 9))
-
-    actions = StudyDay.new(@user).next_actions.select(&:session)
-
-    assert_equal [[:practice, practice]], actions.map { |action| [action.kind, action.session] }
-  end
-
-  test "next actions suggest missing setup without repeating the Next exam prompt" do
+  test "next actions suggest missing setup" do
     courses(:physics).create_learning_path!(status: :ready).study_sessions.create!(position: 0, topic: "Today", minutes: 15)
     empty = @user.courses.create!(name: "Chemistry", created_at: courses(:physics).created_at + 1.minute)
 
     actions = StudyDay.new(@user).next_actions.map { |action| [action.kind, action.course] }
     assert_includes actions, [:add_coursework, empty]
     assert_not_includes actions, [:add_coursework, courses(:physics)]
-    assert_not_includes actions, [:add_exam, empty]
     assert_includes actions, [:add_exam, courses(:physics)]
+    assert_includes actions, [:add_exam, empty]
     assert_operator actions.size, :<=, StudyDay::NEXT_ACTIONS_LIMIT
 
     courses(:physics).exams.create!(title: "Midterm", date: Date.new(2026, 10, 20))
@@ -169,21 +85,18 @@ class StudyDayTest < ActiveSupport::TestCase
     assert_includes actions, [:add_exam, empty]
   end
 
-  test "an empty day points to the next lesson, else to a course without coursework, and leaves it out of next actions" do
+  test "an empty path asks for a course's coursework once, on the path instead of the to-do list" do
     empty = @user.courses.create!(name: "Chemistry", created_at: courses(:physics).created_at + 1.minute)
 
     day = StudyDay.new(@user)
-    assert_equal [:add_coursework, empty, nil], day.rest_focus.to_h.values_at(:kind, :course, :session)
+    assert_equal empty, day.course_needing_coursework
     assert_not_includes day.next_actions.map { |action| [action.kind, action.course] }, [:add_coursework, empty]
 
-    later = courses(:physics).create_learning_path!(status: :ready)
+    courses(:physics).create_learning_path!(status: :ready)
       .study_sessions.create!(position: 0, topic: "Later", minutes: 15, not_before: Date.new(2026, 10, 9))
     day = StudyDay.new(@user)
-    assert_equal [:next_lesson, later], day.rest_focus.to_h.values_at(:kind, :session)
-    assert_not_includes day.next_actions.map(&:session), later
+    assert_nil day.course_needing_coursework
     assert_includes day.next_actions.map { |action| [action.kind, action.course] }, [:add_coursework, empty]
-
-    assert_nil StudyDay.new(@user, date: "2026-10-09").rest_focus
   end
 
   test "a finished course asks for newer coursework and only setup actions are dismissible" do
@@ -244,26 +157,6 @@ class StudyDayTest < ActiveSupport::TestCase
     assert_includes actions, [ :add_class_times, errored ]
   end
 
-  test "dismissing setup leaves study rows and the next-class prompt alone" do
-    path = courses(:physics).create_learning_path!(status: :ready)
-    today = path.study_sessions.create!(position: 0, topic: "Today", minutes: 15)
-    ahead = path.study_sessions.create!(position: 1, topic: "Tomorrow", minutes: 15)
-    today.update!(completed_at: Time.current)
-    ahead.update!(not_before: Date.new(2026, 10, 7))
-    @user.dismissals.create!(course: courses(:physics), kind: "add_class_times", resumes_on: Date.new(2026, 10, 13))
-
-    day = StudyDay.new(@user)
-
-    assert_equal [ :get_ahead, ahead ], day.next_actions.first.to_h.values_at(:kind, :session)
-    assert_nil day.class_times_prompt
-  end
-
-  test "recall is absent until a completed lesson has questions" do
-    lesson = create_ready_lesson(topic: "Forces", exercises: [])
-    lesson.study_session.update!(completed_at: Time.current)
-    assert_nil StudyDay.new(@user).recall
-  end
-
   test "the reward waits for today's last lesson and counts the week" do
     today = Date.new(2026, 10, 6)
     path = courses(:physics).create_learning_path!(status: :ready)
@@ -315,14 +208,13 @@ class StudyDayTest < ActiveSupport::TestCase
     assert_equal [ visible_exam ], StudyDay.new(@user).exam_check_ins
   end
 
-  test "mode picks one Today layout for the selected day" do
+  test "mode picks one Today layout" do
     assert_equal :welcome, StudyDay.new(users(:new_student)).mode
 
     assert_equal :semester, StudyDay.new(@user).mode
 
     start_period
     assert_equal :exam_period, StudyDay.new(@user).mode
-    assert_equal :semester, StudyDay.new(@user, date: "2026-10-07").mode, "another day keeps the semester desk"
 
     courses(:physics).exams.create!(title: "Physics final", date: Date.new(2026, 10, 6))
     assert_equal :exam_day, StudyDay.new(@user).mode
@@ -331,7 +223,9 @@ class StudyDayTest < ActiveSupport::TestCase
       day = StudyDay.new(@user)
       assert_equal :break, day.mode
       assert day.clock.break?
-      assert_equal :semester, StudyDay.new(@user, date: "2026-10-23").mode, "the day the semester resumes"
+    end
+    travel_to Time.utc(2026, 10, 23, 12) do
+      assert_equal :semester, StudyDay.new(@user).mode, "the day the semester resumes"
     end
   end
 

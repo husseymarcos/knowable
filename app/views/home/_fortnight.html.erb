@@ -1,11 +1,13 @@
-<%# locals: (days:, today:, exams: nil) %>
+<%# locals: (days:, today:, exams:, path:) %>
+<%# Days still ahead link to their place on the path, when the page shows it. %>
 <div class="fortnight">
   <% %w[M T W T F S S].each do |initial| %><small aria-hidden="true"><%= initial %></small><% end %>
   <% days.each do |day| %>
-    <% day_exams = exams ? exams.select { |item| item.date == day.date } : [ day.exam ].compact %>
+    <% day_exams = exams.select { |item| item.date == day.date } %>
     <% exam = day_exams.first %>
     <% label = [ day.date.strftime("%A, %B %-d"), ("today" if day.date == today), day_exams.map(&:title).presence&.join(", "), { planned: "lessons planned", done: "lessons done" }[day.status] ].compact.join(", ") %>
-    <%= link_to home_path(date: day.date.iso8601), data: { turbo_frame: "study-calendar" }, class: class_names("is-today": day.date == today, "is-past": day.date < today), aria: { label: label } do %>
+    <% ahead = path && day.date > today && day.status == :planned %>
+    <%= content_tag (ahead ? :a : :span), href: ("#day-#{day.date.iso8601}" if ahead), role: ("img" unless ahead), class: class_names("fortnight-day", "is-today": day.date == today, "is-past": day.date < today), data: { turbo: false }, aria: { label: label } do %>
       <%= day.date.day %><span class="<%= class_names("fortnight-mark", "is-exam": exam, "is-done": !exam && day.status == :done, "is-planned": !exam && day.status == :planned) %>" aria-hidden="true"></span>
     <% end %>
   <% end %>

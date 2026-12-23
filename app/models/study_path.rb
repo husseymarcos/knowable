@@ -1,0 +1,80 @@
+# One scroll through a student's time: lessons already learned, today, then the days and exams ahead.
+# Today shows every course; a course page shows the same path for that course alone.
+class StudyPath
+  Day = Data.define(:date, :sessions, :exams)
+
+  attr_reader :today
+
+  def initialize(user, clock: StudyClock.new(user), course: nil)
+    @user = user
+    @clock = clock
+    @course = course
+    @today = clock.today
+    # A lesson missed yesterday moves forward before anything is shown.
+    StudySchedule.new(user, clock: clock).refresh!
+  end
+
+  # Finished before today, oldest first, so the latest one sits right above today.
+  def finished = @finished ||= sessions.select { |session| session.completed? && finished_on(session) < today }.sort_by(&:completed_at)
+
+  # What is planned for today, plus anything finished today ahead of its date.
+  def current
+    @current ||= sessions.select { |session| session.completed? ? finished_on(session) == today : session.scheduled_on == today }
+      .sort_by { |session| [ session.completed? ? 0 : 1, session.completed_at.to_i, *session.plan_position ] }
+  end
+
+  # The one lesson to start now.
+  def next_session = current.find { |session| !session.completed? }
+
+  # The lesson after everything already done, today or later.
+  def next_up = next_session || days.flat_map(&:sessions).first || unplaced.first
+
+  def done_for_today? = current.any? && next_session.nil?
+
+  # Every later day that holds lessons or an exam.
+  def days
+    @days ||= begin
+      planned = sessions.select { |session| !session.completed? && session.scheduled_on&.after?(today) }
+        .sort_by(&:plan_position).group_by(&:scheduled_on)
+      later_exams = exams.select { |exam| exam.date > today }.group_by(&:date)
+      (planned.keys | later_exams.keys).sort.map do |date|
+        Day.new(date: date, sessions: planned.fetch(date, []), exams: later_exams.fetch(date, []))
+      end
+    end
+  end
+
+  def exams_today = exams.select { |exam| exam.date == today }
+
+  # Lessons the plan could not place before their exam or inside the study time available.
+  # A course paused for the exam period is waiting on purpose, so its lessons stay out.
+  def unplaced
+    @unplaced ||= sessions.select { |session| !session.completed? && session.scheduled_on.nil? && !clock.course_paused?(session.course) }.sort_by(&:plan_position)
+  end
+
+  # A finished lesson whose latest answer to some problem still missed the idea.
+  def needs_another_look?(session) = shaky_session_ids.include?(session.id)
+
+  private
+    attr_reader :user, :clock, :course
+
+    def sessions
+      @sessions ||= begin
+        scope = user.study_sessions.includes(:lesson_card, learning_path: :course)
+        scope = scope.where(learning_paths: { course_id: course.id }) if course
+        scope.to_a
+      end
+    end
+
+    def exams
+      @exams ||= Exam.includes(:course).where(course: course || user.courses, date: today..).order(:date, :id).to_a
+    end
+
+    def finished_on(session) = clock.date_of(session.completed_at)
+
+    def shaky_session_ids
+      @shaky_session_ids ||= Attempt.ready.joins(:lesson).where(lessons: { study_session_id: finished.map(&:id) }).order(:id)
+        .pluck("lessons.study_session_id", :exercise_index, :outcome)
+        .to_h { |session_id, exercise_index, outcome| [ [ session_id, exercise_index ], outcome ] }
+        .filter_map { |(session_id, _), outcome| session_id if outcome == "needs_practice" }.to_set
+    end
+end

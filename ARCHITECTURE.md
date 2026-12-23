@@ -22,7 +22,7 @@ provides the document envelope and flash messages:
   [workspace shell](app/views/layouts/_workspace.html.erb). Pages declare
   topbar and layout chrome through `content_for` slots (`:topbar_back`,
   `:page_actions`, `:topbar_menu_items`, `:topbar_dialogs`, `:workspace_class`,
-  `:workspace_navigation`, `:workspace_topbar`) resolved by
+  `:workspace_topbar`) resolved by
   [LayoutsHelper](app/helpers/layouts_helper.rb).
 - Documents: public lessons, shared summaries and the sample summary use the
   [document shell](app/views/layouts/_document.html.erb).
@@ -37,14 +37,12 @@ The app-shell and landing controllers own mounting and cleanup of specialized
 [UI modules](app/javascript/ui). They destroy behavior before Turbo caches a page
 and on disconnect. There is no second global Turbo mounting dispatcher.
 
-[Sidebar state](app/javascript/sidebar_state.js) and
-[theme state](app/javascript/theme_state.js) own the prepaint `localStorage`
-contracts for sidebar width/collapse and Light/Dark theme selection. Classic
-scripts apply them before first paint; shell interactions and the
-[theme controller](app/javascript/controllers/theme_controller.js) call the same
-read/write functions. Storage failure falls back to an open sidebar and system or
-light theme. Keep these small prepaint exceptions here; new interactions belong
-in a controller. Analytics is isolated in its own
+[Theme state](app/javascript/theme_state.js) owns the prepaint `localStorage`
+contract for Light/Dark theme selection. A classic script applies it before first
+paint; the [theme controller](app/javascript/controllers/theme_controller.js) calls
+the same read/write functions. Storage failure falls back to the system or light
+theme. Keep this small prepaint exception here; new interactions belong in a
+controller. Analytics is isolated in its own
 [head partial](app/views/layouts/_analytics.html.erb).
 
 ## Workflows and side effects

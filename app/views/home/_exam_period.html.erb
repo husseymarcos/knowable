@@ -1,6 +1,6 @@
 <%# locals: (day:, period:, light: false) %>
 <% today = day.today %>
-<% tile_exams = light ? period.exams.reject { |exam| exam.date == day.date } : period.exams %>
+<% tile_exams = light ? period.exams.reject { |exam| exam.date == day.today } : period.exams %>
 <% if tile_exams.any? %>
   <div class="desk-tiles exam-tiles">
     <% tile_exams.each do |exam| %>
@@ -27,7 +27,7 @@
     <small><%= t("study.exam_period.studied_since", date: period.starts_on.strftime("%b %-d")) %></small>
   </section>
   <section class="desk-tile desk-tile--wide" aria-label="<%= t("study.exam_period.two_weeks") %>">
-    <%= render "home/fortnight", days: day.fortnight, today: today, exams: period.exams %>
+    <%= render "home/fortnight", days: day.fortnight, today: today, exams: period.exams, path: !light %>
   </section>
 </div>
 <% paused = period.paused_courses %>

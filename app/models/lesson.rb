@@ -100,6 +100,19 @@ class Lesson < ApplicationRecord
     @document
   end
 
+  RECALL_LESSONS = 12
+
+  # What Nova can bring back while the student reads: terms explained earlier in this
+  # lesson, and terms from the lessons of this course they already finished.
+  def recall_ideas
+    own = recall_entries(self)
+    path = study_session.learning_path
+    earlier = Lesson.ready.joins(:study_session).includes(:current_revision, :study_session)
+      .where(study_sessions: { learning_path_id: path.id }).where.not(id: id).where.not(study_sessions: { completed_at: nil })
+      .order("study_sessions.completed_at DESC").limit(RECALL_LESSONS)
+    own + earlier.select(&:current_revision).flat_map { |lesson| recall_entries(lesson) }.uniq { |entry| entry[:term].downcase }
+  end
+
   def reference_document
     html = reference_html
     if @reference_document.nil? || @reference_document_html != html
@@ -110,6 +123,13 @@ class Lesson < ApplicationRecord
   end
 
   private
+    def recall_entries(lesson)
+      sections = lesson.document.sections
+      lesson.document.ideas.map do |idea|
+        { term: idea.term, meaning: idea.meaning, section: idea.section, source: sections[idea.section]&.heading.presence || lesson.title, lesson_id: lesson.id }
+      end
+    end
+
     # The student may have left the waiting card; both the card and the workspace notice update live.
     def broadcast_generation_update
       stream = [ course.user, :lesson_updates ]

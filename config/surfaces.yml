@@ -1,12 +1,13 @@
 # Navigation manifest for agent-map. Paths are validated by bin/check-agent-context.
 surfaces:
-  - change: Frame, sidebar, topbar, context columns
+  - change: Frame, top bar, course chips, account menu
     start:
       - [workspace layout, app/views/layouts/_workspace.html.erb]
+      - [top bar, app/views/shared/_app_topbar.html.erb]
       - [shell CSS, app/assets/stylesheets/shell.css]
     browser:
       - [app shell controller, app/javascript/controllers/app_shell_controller.js]
-      - [shell interactions, app/javascript/ui/shell.js]
+      - [command search, app/javascript/ui/command-search.js]
   - change: Calendar, add event, class meetings
     start:
       - [calendar views, app/views/calendar]
@@ -24,15 +25,13 @@ surfaces:
       - [StudyDay, app/models/study_day.rb]
     browser:
       - [frame refresh, app/javascript/controllers/refresh_frame_controller.js]
-      - [desk, app/javascript/controllers/desk_controller.js]
     notes: StudyDay#mode picks the layout.
-  - change: '"This week" card (sidebar, Today on phones, course path)'
+  - change: The path (Today, course page, around an open lesson)
     start:
-      - [WeekCard, app/models/week_card.rb]
-      - [week card partial, app/views/shared/_week_card.html.erb]
-      - [StudyDay, app/models/study_day.rb]
-    browser:
-      - [week card controller, app/javascript/controllers/week_card_controller.js]
+      - [StudyPath, app/models/study_path.rb]
+      - [path views, app/views/study_paths]
+      - [path CSS, app/assets/stylesheets/features/study_path.css]
+    notes: One scroll through time; the same partials render every course, one course, or a lesson's neighbours.
   - change: Course directory, course page tabs, setup, editing
     start:
       - [course views, app/views/courses]
@@ -65,7 +64,7 @@ surfaces:
     browser:
       - [Nova controller, app/javascript/controllers/nova_controller.js]
       - [lesson widgets, app/javascript/controllers/lesson_widget_controller.js]
-      - [reading progress and reward, app/javascript/controllers/lesson_progress_controller.js]
+      - [answer streak and daily reward, app/javascript/controllers/lesson_progress_controller.js]
   - change: Focus blocks (timer, lock, lo-fi music)
     start:
       - [focus block views, app/views/focus_blocks]
@@ -83,14 +82,16 @@ surfaces:
       - [Summary::HtmlDocument, app/models/summary/html_document.rb]
       - [LearningPath::HtmlDocument, app/models/learning_path/html_document.rb]
     notes: Sanitized HTML renders in lesson, summary, and study-map readers; lesson widgets hydrate only the declarative allowlist and degrade to readable markup in print and export.
-  - change: Nova panel, selection, conversation
+  - change: Nova cards, selection, conversation
     start:
       - [Nova partial, app/views/lessons/_design_nova.html.erb]
       - [Nova CSS, app/assets/stylesheets/features/nova.css]
       - [NovaMessage, app/models/nova_message.rb]
     browser:
       - [Nova controller, app/javascript/controllers/nova_controller.js]
-    notes: Panel resizing belongs to the shell.
+      - [card placement, app/javascript/ui/nova_cards.js]
+      - [learned terms, app/javascript/ui/nova_terms.js]
+    notes: Right card answers, left card recalls Lesson#recall_ideas; nova_cards.js keeps both off the text.
   - change: Saved summaries
     start:
       - [summary views, app/views/summaries]

@@ -16,6 +16,9 @@ globalThis.document = {
 }
 let nextId = 0
 let reloads = 0
+const fields = []
+const newFields = {}
+globalThis.CSS = { escape: value => value }
 const refresh = new Refresh()
 refresh.intervalValue = 3000
 refresh.urlValue = "/lessons/1"
@@ -23,6 +26,9 @@ refresh.element = {
   get src() { return this.url },
   set src(value) { this.url = value; reloads++ },
   reload: () => reloads++,
+  querySelectorAll: () => fields,
+  querySelector: selector => newFields[selector],
+  contains: field => fields.includes(field),
   addEventListener: (name, listener) => listeners.set(name, listener),
   removeEventListener: (name, listener) => {
     assert.equal(listeners.get(name), listener)
@@ -31,7 +37,7 @@ refresh.element = {
 }
 const render = controller => listeners.get("turbo:before-frame-render")({
   target: refresh.element,
-  detail: { newFrame: { dataset: { controller } } }
+  detail: { newFrame: { dataset: { controller }, querySelector: selector => newFields[selector] } }
 })
 const tick = () => {
   assert.equal(timers.size, 1)
@@ -67,7 +73,26 @@ try {
   visibilityListeners.get("visibilitychange")()
   assert.equal(timers.size, 0)
   refresh.disconnect()
+
+  refresh.idleValue = true
   refresh.connect()
+  assert.equal(timers.size, 0, "an idle frame does not poll")
+  const draft = { id: "response-1", value: "half an ans", defaultValue: "", matches: () => true, selectionStart: 4, selectionEnd: 4 }
+  let focused = null
+  newFields["#response-1"] = { value: "", focus() { focused = this }, setSelectionRange(...range) { this.range = range } }
+  newFields["#response-2"] = { value: "saved" }
+  fields.push(draft, { id: "response-2", value: "saved", defaultValue: "saved" }, { id: "response-0", value: "sent", defaultValue: "" })
+  globalThis.document.activeElement = draft
+  render("refresh-frame")
+  assert.equal(timers.size, 1, "content that is still pending starts the polling")
+  listeners.get("turbo:frame-render")()
+  assert.equal(newFields["#response-1"].value, "half an ans", "a draft survives the reload")
+  assert.equal(focused, newFields["#response-1"])
+  assert.deepEqual(focused.range, [4, 4])
+  listeners.delete("turbo:frame-render")
+  globalThis.document.activeElement = null
+  render(undefined)
+  assert.equal(timers.size, 0)
   refresh.disconnect()
   assert.equal(timers.size, 0)
   assert.equal(listeners.size, 0)
@@ -77,4 +102,4 @@ try {
   globalThis.setTimeout = originalTimeout
   globalThis.clearTimeout = originalClear
 }
-console.log("Frame refresh: repeated pending responses, completion and disconnect pass")
+console.log("Frame refresh: pending, idle, drafts, completion and disconnect pass")

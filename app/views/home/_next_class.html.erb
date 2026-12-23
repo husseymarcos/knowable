@@ -1,0 +1,5 @@
+<%# locals: (day:) %>
+<% course, starts_at = day.next_class %>
+<% if course %>
+  <p class="next-class">Next class: <%= link_to course.name, course_path(course) %>, <time datetime="<%= starts_at.iso8601 %>"><%= relative_day(starts_at.to_date, today: day.today) %> at <%= starts_at.strftime("%-I:%M %p") %></time><% if course.meeting_link %> · <%= link_to "Join meeting ↗", course.meeting_link, target: "_blank", rel: "noopener noreferrer" %><% end %></p>
+<% end %>

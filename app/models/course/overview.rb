@@ -10,6 +10,9 @@ class Course::Overview
 
   def learning_path = @learning_path ||= course.learning_path
 
+  # This course's part of the student's path: learned, today, and what is ahead.
+  def study_path = @study_path ||= StudyPath.new(user, clock: clock, course: course)
+
   def materials = @materials ||= course.materials.with_attached_file.reverse_chronologically.load
 
   def sessions
@@ -52,11 +55,6 @@ class Course::Overview
 
   # The topics an exam covers, in plan order. An exam without positions covers the whole course.
   def exam_topics(exam) = sessions.select { |session| exam.covers?(session) }
-
-  # Upcoming lessons by the week they fall in; unscheduled ones come last.
-  def weeks = sessions.reject(&:completed?).group_by { |session| session.scheduled_on&.beginning_of_week }
-
-  def completed_sessions = sessions.select(&:completed?)
 
   # The lessons the plan built from a file, matched on the file name the plan cites.
   def lessons_from(material) = lessons_by_source.fetch(source_key(material.display_name), [])

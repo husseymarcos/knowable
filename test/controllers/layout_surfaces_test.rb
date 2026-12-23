@@ -31,7 +31,7 @@ class LayoutSurfacesTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_surface(:app)
       assert_select "#app[data-controller~='app-shell']", count: 1
-      assert_select "#app > script[src*='sidebar_state-']", count: 1
+      assert_select ".topbar .course-nav a.course-chip[href=?]", home_path, count: 1
     end
 
     sign_in_as users(:new_student)

@@ -6,8 +6,7 @@ class LessonsController < ApplicationController
     @previous_session, @next_session = @lesson.study_session.learning_path.sessions_around(@lesson.study_session)
     ActiveRecord::Associations::Preloader.new(records: [ @previous_session, @next_session ].compact, associations: :lesson_card).call
     @practice = Lesson::Practice.new(@lesson)
-    total, done = Current.user.study_sessions.where(scheduled_on: Current.study_clock.today).pick(Arel.sql("COUNT(*)"), Arel.sql("COUNT(completed_at)"))
-    @today_progress = { done: done.to_i, total: total.to_i } if total.to_i.positive?
+    @path = StudyPath.new(Current.user, clock: Current.study_clock)
     @reward = StudyDay.new(Current.user, clock: Current.study_clock).reward if params[:celebrate] == "1"
   end
 

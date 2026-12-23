@@ -1,0 +1,27 @@
+<%# locals: (path:, today_tag: :h1, heading_id: "page-title", course: nil, rest: nil) %>
+<%# One scroll through time: learned lessons above, today in the middle, later days and exams below. %>
+<div class="path">
+  <% earlier, recent = path.finished[0...-3], path.finished.last(3) %>
+  <% if earlier.any? %>
+    <details class="path-earlier">
+      <summary><%= pluralize(earlier.size, "earlier lesson") %></summary>
+      <%= render "study_paths/finished", path: path, sessions: earlier %>
+    </details>
+  <% end %>
+  <%= render "study_paths/finished", path: path, sessions: recent %>
+  <%= content_tag today_tag, "Today", class: "path-today", id: heading_id %>
+  <% path.exams_today.each do |exam| %><%= render "study_paths/exam", exam: exam, today: path.today %><% end %>
+  <% path.current.each do |session| %>
+    <% if session == path.next_session %>
+      <%= render "study_paths/now", session: session, today: path.today, course: course %>
+    <% else %>
+      <%= render "study_paths/node", session: session, note: (session.completed? ? "Done" : lesson_note(session)), done: session.completed? %>
+    <% end %>
+  <% end %>
+  <% if path.done_for_today? %>
+    <div class="path-rest"><%= nova_character_tag "celebrate", size: 92 %><p><b>That’s everything for today.</b></p></div>
+  <% elsif path.current.empty? %>
+    <div class="path-rest"><%= rest || tag.p("Nothing planned today.") %></div>
+  <% end %>
+  <%= render "study_paths/ahead", path: path, days: path.days %>
+</div>
