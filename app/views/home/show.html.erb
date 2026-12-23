@@ -1,18 +1,18 @@
 <% content_for(:title, "Today — Knowable") %>
-<% content_for(:workspace_class, "desk-bare") %>
 <% day = @study_day %>
 <% mode = day.mode %>
 <% period = day.exam_period %>
 <% break_period = day.break_period %>
 <% exam_day_exams = day.exam_day_exams %>
-<%= turbo_frame_tag "study-calendar", target: "_top", "data-refresh-frame-url-value": (home_path(date: day.date.iso8601) if day.preparing? && !turbo_frame_request?), data: { turbo_action: "advance", **(day.preparing? ? { controller: "refresh-frame", refresh_frame_interval_value: 3000 } : {}) } do %>
-  <div class="content desk" id="today-view" data-controller="desk">
+<%= turbo_frame_tag "study-calendar", target: "_top", "data-refresh-frame-url-value": (home_path if day.preparing? && !turbo_frame_request?), data: (day.preparing? ? { controller: "refresh-frame", refresh_frame_interval_value: 3000 } : {}) do %>
+  <div class="content desk" id="today-view">
+    <% unless mode == :semester %>
     <header class="desk-head<%= " exam-hero" if mode == :exam_day %><%= " break-hero" if mode == :break %>">
       <% hero = mode.in?(%i[exam_day break]) %>
-      <%= nova_image_tag(hero ? "celebrate" : nova_pose(done: day.sessions.any? && day.sessions.all?(&:completed?), rest: day.sessions.empty?), size: 76, sizes: (hero ? "(max-width: 640px) 84px, 132px" : "76px"), class: "desk-nova") %>
+      <%= nova_image_tag(hero ? "celebrate" : nova_pose, size: 76, sizes: (hero ? "(max-width: 640px) 84px, 132px" : "76px"), class: "desk-nova") %>
       <div>
         <% if mode == :exam_day %>
-          <small class="exam-hero-date"><%= day.date.strftime("%A, %B %-d") %></small>
+          <small class="exam-hero-date"><%= day.today.strftime("%A, %B %-d") %></small>
           <h1 id="page-title"><%= exam_day_heading(exam_day_exams) %></h1>
           <%= render "shared/exam_period_days", period: period, today: day.today, exams: period.exams_in_period %>
           <p><%= exam_day_line(exam_day_exams) %></p>
@@ -28,20 +28,14 @@
           <%= render "shared/exam_period_days", period: break_period, today: day.today, exams: break_period.wrap_up_exams %>
           <p><%= t("study.exam_period.break_line", date: break_period.break_last_day.strftime("%b %-d")) %></p>
         <% elsif mode == :exam_period %>
-          <h1 id="page-title"><%= t("study.exam_period.today_heading", day: period.day_number(day.date)) %></h1>
+          <h1 id="page-title"><%= t("study.exam_period.today_heading", day: period.day_number(day.today)) %></h1>
           <%= render "shared/exam_period_days", period: period, today: day.today, exams: period.exams_in_period %>
         <% else %>
-          <h1 id="page-title"><%= greeting %></h1><p><%= mode == :welcome ? "Let’s set up your first course." : nova_day_line(day) %></p>
+          <h1 id="page-title"><%= greeting %></h1><p>Let’s set up your first course.</p>
         <% end %>
       </div>
-      <% if day.courses.any? %>
-        <nav class="day-picker" aria-label="Choose a day">
-          <% day.week.each do |date| %>
-            <%= link_to (date == day.today ? "Today" : date.strftime("%a")), home_path(date: date.iso8601), data: { turbo_frame: "study-calendar" }, class: ("selected" if date == day.date), aria: { current: ("date" if date == day.date), label: "#{date.strftime('%A, %B %-d')}#{', today' if date == day.today}" } %>
-          <% end %>
-        </nav>
-      <% end %>
     </header>
+    <% end %>
     <% if mode != :welcome && day.exam_check_ins.any? %>
       <div class="exam-check-ins">
         <% day.exam_check_ins.each do |exam| %>
@@ -57,21 +51,12 @@
       <%= render "home/notices", day: day %>
       <% if mode == :exam_day %>
         <%= render "home/exam_day", day: day, exams: exam_day_exams %>
-      <% elsif day.sessions.any? %>
-        <div class="desk-grid">
-          <%= render "home/lessons", day: day %>
-        </div>
       <% else %>
-        <%= render "home/rest", day: day %>
+        <%= render "study_paths/path", path: day.path, today_tag: (mode == :semester ? :h1 : :h2), heading_id: (mode == :semester ? "page-title" : "path-today"), rest: capture { render "home/rest", day: day } %>
       <% end %>
-      <%= render "home/widgets", day: day unless mode == :exam_day %>
-      <% if period %>
-        <%= render "home/exam_period", day: day, period: period, light: mode == :exam_day %>
-      <% else %>
-        <%= render "home/tiles", day: day %>
-      <% end %>
-      <%= render "shared/week_card", card: week_card, css_class: "desk-week" %>
-      <%= render "home/next_actions", actions: day.next_actions, dismissed_count: day.dismissed_next_actions.size, date: day.date %>
+      <%= render "home/next_class", day: day %>
+      <%= render "home/exam_period", day: day, period: period, light: mode == :exam_day if period %>
+      <%= render "home/next_actions", actions: day.next_actions, dismissed_count: day.dismissed_next_actions.size %>
     <% end %>
   </div>
 <% end %>

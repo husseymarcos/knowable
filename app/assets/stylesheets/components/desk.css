@@ -1,5 +1,4 @@
-/* The desk: the page frame, header and small parts that Today, Courses and a course page share,
-   plus the sidebar's counts and "This week" card. */
+/* The desk: the page frame, header and small parts that Today, Courses and a course page share. */
 
 .content.desk,
 .content.course-home {
@@ -42,38 +41,6 @@
   width: 76px;
   height: 76px;
   object-fit: contain;
-}
-
-/* Today and the days after it, as one segmented control */
-.day-picker {
-  display: flex;
-  gap: 2px;
-  max-width: 100%;
-  padding: 3px;
-  overflow-x: auto;
-  border-radius: 11px;
-  background: var(--color-surface-soft);
-  scrollbar-width: none;
-}
-
-.day-picker a {
-  padding: 7px 14px;
-  border-radius: 9px;
-  color: var(--color-quiet);
-  font-size: 13.5px;
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.day-picker a:hover {
-  color: var(--color-text);
-}
-
-.day-picker a.selected {
-  background: var(--bg-tile);
-  box-shadow: var(--shadow-tile);
-  color: var(--color-text);
 }
 
 .cover-emoji {
@@ -154,194 +121,6 @@
   }
 }
 
-@keyframes desk-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-/* Sidebar: lessons left, and the rule between the app and the course list */
-.nav-count {
-  margin-left: auto;
-  padding: 1px 8px;
-  border-radius: 99px;
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.sidebar-rule {
-  width: calc(100% - 20px);
-  margin: 14px 10px 0;
-  border: 0;
-  border-top: 1px solid var(--color-sidebar-border);
-}
-
-.sidebar-bottom > * {
-  min-width: 0;
-}
-
-.collapsed .nav-count,
-.collapsed .sidebar-rule,
-.collapsed .sidebar .week-card {
-  display: none;
-}
-
-/* "This week": entries rotate like a story, one per beat */
-.week-card {
-  position: relative;
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 18px;
-  background: var(--bg-gloss);
-  box-shadow: var(--shadow-card);
-  color: var(--color-text);
-}
-
-.sidebar .week-card {
-  margin-bottom: 8px;
-}
-
-.week-card-close {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--color-quiet);
-  font: inherit;
-  cursor: pointer;
-  opacity: 0.6;
-  transition: opacity 0.15s, background 0.15s, color 0.15s;
-}
-
-.week-card-close:hover,
-.week-card-close:focus-visible {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-  opacity: 1;
-}
-
-.week-card-close .ui-icon {
-  font-size: 16px;
-}
-
-.week-card-stage {
-  display: grid;
-}
-
-.week-card-stage article {
-  display: grid;
-  grid-area: 1 / 1;
-  gap: 4px;
-  justify-items: start;
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-  pointer-events: none;
-}
-
-.week-card-stage article.is-active {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-
-.week-card-emoji {
-  margin-bottom: 4px;
-  font-size: 24px;
-  line-height: 1;
-}
-
-.week-card small,
-.week-card p {
-  color: var(--color-quiet);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.week-card b {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.week-card .btn {
-  margin-top: 6px;
-}
-
-.week-card summary {
-  width: fit-content;
-  list-style: none;
-  cursor: pointer;
-}
-
-.week-card summary::-webkit-details-marker {
-  display: none;
-}
-
-.week-card details p {
-  margin-top: 8px;
-  color: var(--color-text);
-  font-size: 13px;
-}
-
-.week-card-dots {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.week-card-dots button {
-  position: relative;
-  flex: 1;
-  height: 4px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  overflow: hidden;
-  background: var(--color-surface-soft);
-  cursor: pointer;
-}
-
-.week-card-dots button i {
-  display: block;
-  width: 0;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--color-text);
-}
-
-.week-card-dots button.is-seen i {
-  width: 100%;
-}
-
-.week-card-dots button.is-active i {
-  animation: week-card-fill 6s linear forwards;
-}
-
-.week-card:hover .week-card-dots button.is-active i,
-.week-card:focus-within .week-card-dots button.is-active i {
-  animation-play-state: paused;
-}
-
-@keyframes week-card-fill {
-  to {
-    width: 100%;
-  }
-}
-
 @media (max-width: 640px) {
   .content.desk,
   .content.course-home {
@@ -357,40 +136,11 @@
     width: 56px;
     height: 56px;
   }
-  .day-picker {
-    width: 100%;
-  }
-  .day-picker a {
-    flex: 1;
-    padding: 7px 10px;
-    text-align: center;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .week-card-stage article,
   .progress-ring circle.is-done,
   .course-tile-ring circle.is-done {
     animation: none;
-  }
-
-  .week-card-stage article,
-  .week-card-dots button i {
-    transition: none;
-    animation: none;
-  }
-
-  .week-card-dots button.is-active i {
-    animation: none;
-  }
-}
-
-/* Today has nothing in its top bar on wider screens, so the page starts at the top. */
-@media (min-width: 641px) {
-  .app.desk-bare .topbar {
-    display: none;
-  }
-  .app.desk-bare .content.desk {
-    padding-top: 40px;
   }
 }

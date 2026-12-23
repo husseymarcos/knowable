@@ -1,0 +1,5 @@
+<%# locals: (session:, note:, done: false, shaky: false) %>
+<%= button_to start_study_session_path(session), class: "path-line", form: { class: class_names("path-node", "is-done": done, "is-shaky": shaky), style: "--hue: #{course_hue(session.course)}" }, aria: { label: "#{done ? "Revisit" : "Start"} lesson: #{lesson_title(session)}, #{session.course.name}, #{note}" } do %>
+  <span class="path-dot" aria-hidden="true"><% if done %><%= ui_icon "check", size: 13 unless shaky %><% else %><%= session.course.emoji %><% end %></span>
+  <b><%= lesson_title(session) %></b><small><%= note %></small>
+<% end %>

@@ -161,9 +161,6 @@
     0 0 0 1px rgba(23, 20, 18, 0.86);
 
   --app-inset: 0px;
-  --sidebar-width: 224px;
-  --sidebar-width-collapsed: 56px;
-  --nova-width: 340px;
   --motion-press: 0.12s;
   --motion-ui: 0.15s;
   /* Motion durations used by interactive readers. */

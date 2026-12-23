@@ -1,37 +1,4 @@
-.detail-sidebar {
-  font-size: 12px;
-  min-width: 0;
-}
 
-.detail-identity {
-  padding: 0 0 20px;
-  border-bottom: 1px solid var(--color-line);
-  margin-bottom: 20px;
-}
-
-.detail-identity .detail-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  background: var(--color-surface-soft);
-  border-radius: 10px;
-  font-size: 21px;
-  margin-bottom: 12px;
-}
-
-.detail-identity h2 {
-  font-size: 14px;
-  line-height: 1.5;
-  margin-bottom: 7px;
-}
-
-.detail-identity p,
-.detail-sidebar p {
-  font-size: 12px;
-  line-height: 1.65;
-  color: var(--color-muted);
-}
 
 .detail-section {
   border-bottom: 1px solid var(--color-line);
@@ -119,12 +86,6 @@ a.detail-event:hover:before {
   margin-top: 3px;
 }
 
-@media (max-width: 900px) {
-  .detail-sidebar {
-    max-width: none;
-  }
-}
-
 /* Streamline Flex Line icons align context labels, metadata and actions. */
 .detail-icon {
   width: 14px;
@@ -132,11 +93,4 @@ a.detail-event:hover:before {
   flex: 0 0 14px;
   color: var(--color-muted);
   vertical-align: middle;
-}
-
-@scope (body[data-design]) {
-  .detail-mark.course-overview-emoji {
-    border: 0;
-    cursor: pointer;
-  }
 }

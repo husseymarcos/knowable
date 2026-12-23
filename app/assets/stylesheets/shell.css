@@ -12,24 +12,14 @@
 .app {
   --inset: var(--app-inset);
   display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   height: 100dvh;
   margin: 0;
-  background: var(--color-sidebar);
+  background: var(--color-surface);
   border: 0;
   border-radius: 0;
   overflow: hidden;
-}
-
-.sidebar {
-  color: var(--color-sidebar-ink);
-  background: var(--color-sidebar);
-  border-right: 1px solid var(--color-sidebar-border);
-  display: flex;
-  flex-direction: column;
-  padding: 14px 12px 14px;
-  min-width: 0;
 }
 
 .brand {
@@ -60,10 +50,6 @@
   margin-left: auto;
 }
 
-.sidebar .icon {
-  opacity: 0.95;
-}
-
 .search {
   display: flex;
   align-items: center;
@@ -88,67 +74,6 @@ nav {
   gap: 3px;
 }
 
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  height: 34px;
-  padding: 0 12px;
-  background: none;
-  border: 0;
-  color: var(--color-sidebar-ink);
-  text-align: left;
-  border-radius: var(--radius-pill);
-  font-size: 13px;
-  font-weight: 500;
-  transition: background var(--motion-press), color var(--motion-press), box-shadow var(--motion-press), transform 90ms ease;
-}
-
-.nav-item:active {
-  transform: translateY(1px) scale(0.985);
-}
-
-.nav-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.nav-item:hover {
-  background: var(--color-sidebar-hover);
-  color: var(--color-sidebar-ink-strong);
-}
-
-.nav-item.active {
-  background: var(--color-sidebar-active-bg);
-  box-shadow: var(--shadow-sidebar-active);
-  color: var(--color-sidebar-active-ink);
-}
-
-.nav-item.active .icon {
-  opacity: 1;
-}
-
-.section-label {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--color-sidebar-muted);
-  padding: 18px 10px 6px;
-}
-
-.course-nav .nav-item {
-  font-size: 13px;
-}
-
-.sidebar-bottom {
-  margin-top: auto;
-  padding-top: 24px;
-  display: grid;
-  gap: 6px;
-}
-
 .profile {
   display: flex;
   gap: 9px;
@@ -170,15 +95,6 @@ nav {
   font-weight: 700;
 }
 
-.profile .profile-name {
-  flex: 1;
-  color: var(--color-sidebar-ink-strong);
-}
-
-.sidebar .icon-button:hover {
-  background: var(--color-sidebar-hover);
-}
-
 .main {
   position: relative;
   background: var(--color-surface);
@@ -187,22 +103,6 @@ nav {
   padding-bottom: 85px;
 }
 
-.topbar {
-  height: 49px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 17px;
-  border-bottom: 1px solid transparent;
-  color: var(--color-muted);
-  font-size: 12px;
-}
-
-.crumb {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
 
 .top-actions {
   display: flex;
@@ -303,14 +203,6 @@ nav {
   margin-top: 17px;
 }
 
-.demo-tag {
-  font-size: 10px;
-  background: var(--color-surface-soft);
-  border-radius: 5px;
-  color: var(--color-muted);
-  padding: 3px 6px;
-}
-
 .toast {
   position: fixed;
   bottom: 25px;
@@ -339,43 +231,6 @@ pre {
   overflow: auto;
 }
 
-.app.collapsed {
-  grid-template-columns: var(--sidebar-width-collapsed) minmax(0, 1fr);
-}
-
-.collapsed .brand-name,
-.collapsed .nav-label,
-.collapsed .section-label,
-.collapsed .search,
-.collapsed .profile-name,
-.collapsed .profile .icon,
-.collapsed .course-nav,
-.collapsed .brand > img,
-.collapsed .brand > .brand-logo {
-  display: none;
-}
-
-.collapsed .brand {
-  padding: 0 0 12px;
-}
-
-.collapsed .brand .collapse {
-  margin: auto;
-}
-
-.collapsed .nav-item {
-  justify-content: center;
-  padding: 0;
-}
-
-.collapsed .profile {
-  padding: 8px 5px;
-}
-
-.mobile-toggle {
-  display: none;
-}
-
 @media (max-width: 1200px) {
   .app {
     --inset: 10px;
@@ -390,9 +245,6 @@ pre {
 }
 
 @media (max-width: 900px) {
-  .app {
-    grid-template-columns: 190px minmax(0, 1fr);
-  }
   .workspace {
     grid-template-columns: 1fr;
     gap: 28px;
@@ -418,8 +270,7 @@ pre {
   body {
     background: var(--color-canvas);
   }
-  .app,
-  .app.collapsed {
+  .app{
     --inset: 0px;
     width: 100%;
     height: 100dvh;
@@ -430,33 +281,9 @@ pre {
     min-height: 100vh;
     box-shadow: none;
   }
-  .sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 220px;
-    background: var(--color-sidebar);
-    z-index: 20;
-    transform: translateX(-100%);
-    transition: transform var(--motion-ui);
-  }
-  .app.mobile-open .sidebar {
-    transform: translateX(0);
-  }
   .main {
     min-height: 100vh;
     border-radius: 0;
-  }
-  .mobile-toggle {
-    display: inline-flex;
-  }
-  .topbar {
-    padding: 0 15px;
-    border-bottom: 1px solid var(--color-line);
-  }
-  .top-actions .demo-tag {
-    display: none;
   }
   .content {
     padding: 0 20px;
@@ -484,40 +311,8 @@ pre {
     font-size: 11px;
     gap: 18px;
   }
-  .sidebar-bottom {
-    padding-top: 30px;
-  }
   .list-heading h2 {
     font-size: 14px;
-  }
-  .collapsed .brand-name,
-  .collapsed .nav-label,
-  .collapsed .section-label,
-  .collapsed .search,
-  .collapsed .profile-name,
-  .collapsed .profile .icon,
-  .collapsed .course-nav,
-  .collapsed .brand > img,
-  .collapsed .brand > .brand-logo {
-    display: initial;
-  }
-  .collapsed .nav-item {
-    justify-content: flex-start;
-  }
-  .collapsed .search {
-    display: flex;
-  }
-  .collapsed .brand {
-    padding: 0 5px 12px;
-  }
-  .collapsed .brand .collapse {
-    margin-left: auto;
-  }
-  .collapsed .brand {
-    display: flex;
-  }
-  .collapsed .profile {
-    padding: 6px 9px;
   }
 }
 
@@ -539,12 +334,6 @@ body.app-page {
   overflow: hidden;
 }
 
-.app > .sidebar {
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-
 .app > .main {
   height: 100%;
   min-height: 0;
@@ -553,72 +342,174 @@ body.app-page {
   scrollbar-width: thin;
 }
 
-.app .topbar {
+/* One bar for the whole app: home, the courses, what this page needs, search and the account. */
+.topbar {
   position: sticky;
   top: 0;
-  background: var(--color-surface);
-  z-index: 7;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(66px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 24px 0;
+  background: linear-gradient(var(--color-surface) 78%, transparent);
+  font-size: 15px;
 }
 
-/* Compact, aligned course directory with editable course emojis. */
-.app.collapsed .course-nav {
+.topbar-mark {
+  flex: none;
+  margin-right: 6px;
+  border-radius: 9px;
+}
+
+.topbar-mark img {
+  display: block;
+}
+
+.course-nav {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.course-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  max-width: 240px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 999px;
+  color: var(--color-ink-soft);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.course-chip > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.course-chip:hover {
+  background: var(--color-surface-soft);
+}
+
+.course-chip[aria-current] {
+  background: var(--color-action);
+  color: var(--color-action-ink);
+}
+
+.course-chip[style][aria-current] {
+  background: var(--hue-fill);
+  color: var(--color-accent-ink);
+}
+
+.course-chip:focus-visible {
+  outline-offset: -2px;
+}
+
+.topbar .top-actions {
+  align-items: center;
+  flex: none;
+  gap: 8px;
+}
+
+.topbar-search {
   display: grid;
-  gap: 2px;
-  margin-top: 0;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-ink-soft);
+  cursor: pointer;
 }
 
-.app.collapsed .course-nav .nav-item:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+.topbar-search:hover {
+  background: var(--color-surface-soft);
 }
 
-@media (max-width: 640px) {
-  .app.collapsed .course-nav {
-    display: none;
+.topbar-account {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  anchor-name: --account;
+}
+
+.topbar-account .avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 600;
+  object-fit: cover;
+}
+
+.account-menu {
+  position: fixed;
+  position-anchor: --account;
+  inset: auto;
+  top: anchor(bottom);
+  right: anchor(right);
+  width: 240px;
+  margin: 8px 0 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+@supports not (top: anchor(bottom)) {
+  .account-menu {
+    inset: 66px 24px auto auto;
   }
 }
 
-.knowable-tooltip {
-  position: fixed;
-  z-index: 1000;
-  display: block;
-  max-width: calc(100vw - 16px);
-  padding: 9px 12px;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 10px;
-  background: var(--color-action);
-  color: var(--color-action-ink);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
+.account-menu > p {
+  overflow: hidden;
+  padding: 8px 12px;
+  color: var(--color-muted);
+  font-size: 13.5px;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  box-shadow: 0 8px 24px #0003;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(2px);
-  pointer-events: none;
-  transition:
-  opacity 120ms ease,
-  transform 120ms ease,
-  visibility 120ms ease;
 }
 
-.knowable-tooltip.is-visible {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
+.account-menu > a,
+.account-menu form button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.knowable-tooltip[hidden] {
-  display: none;
+.account-menu > a[aria-current] {
+  font-weight: 600;
 }
 
-.sidebar-course-emoji {
-  width: 16px;
-  text-align: center;
-  font-size: 14px;
-  line-height: 1;
-  flex-shrink: 0;
+.account-menu > a:hover,
+.account-menu form button:hover {
+  background: var(--color-surface-soft);
 }
 
 .mobile-dock {
@@ -627,16 +518,11 @@ body.app-page {
 
 @media (max-width: 640px) {
   .app,
-  .app.collapsed,
   .main {
     min-height: 100dvh;
   }
   .main {
     padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
-  }
-  .topbar {
-    height: calc(54px + env(safe-area-inset-top, 0px));
-    padding-top: env(safe-area-inset-top, 0px);
   }
   .mobile-dock {
     position: fixed;
@@ -700,17 +586,10 @@ body.app-page {
   .dock-item.active:active {
     background: var(--bg-button-primary-hover);
   }
-  .mobile-toggle {
-    width: 44px;
-    height: 44px;
-  }
   .toast {
     bottom: calc(96px + env(safe-area-inset-bottom, 0px));
     max-width: calc(100% - 32px);
     width: max-content;
-  }
-  .app.mobile-open ~ .mobile-dock {
-    visibility: hidden;
   }
 }
 
@@ -745,8 +624,23 @@ body.app-page {
   .context-actions {
     gap: 4px;
   }
-  .top-actions {
+  .topbar {
     gap: 4px;
+    padding-inline: 14px;
+  }
+  .topbar .top-actions {
+    gap: 4px;
+  }
+  .topbar-search {
+    width: 34px;
+  }
+  /* A lesson's own tools need the width; the dock and the lesson's close button lead back. */
+  .topbar:has([popovertarget="lesson-actions"]) .course-nav,
+  .topbar .sample-print {
+    display: none;
+  }
+  .topbar:has([popovertarget="lesson-actions"]) .top-actions {
+    margin-left: auto;
   }
 }
 
@@ -755,8 +649,7 @@ body.app-page {
     background: white;
     overflow: visible;
   }
-  .app,
-  .app.collapsed {
+  .app{
     display: block;
     margin: 0;
     width: 100%;
@@ -765,14 +658,8 @@ body.app-page {
     box-shadow: none;
     min-height: 0;
   }
-  .sidebar,
   .topbar,
   .mobile-dock,
-  .nova-bar,
-  #lesson-context,
-  #nova-panel,
-  #lesson > .dialog-header,
-  #lesson .dialog-footer,
   .toast,
   dialog {
     display: none !important;
@@ -800,10 +687,6 @@ body.app-page {
   .context-layout .hero {
     grid-column: 1 / -1;
     grid-row: 1;
-  }
-  .context-layout .detail-identity {
-    padding-top: 0;
-    margin-bottom: 20px;
   }
 }
 
@@ -938,16 +821,6 @@ body.app-page {
   flex-shrink: 0;
 }
 
-.app.collapsed .brand .brand-logo {
-  display: none;
-}
-
-@media (max-width: 640px) {
-  .app.collapsed .brand .brand-logo {
-    display: inline-flex;
-  }
-}
-
 .context-block h2,
 .detail-section h3 {
   display: flex;
@@ -983,112 +856,6 @@ body.app-page {
   color: inherit;
 }
 
-/* The compact rail retains its brand and search entry point. */
-.collapsed-search {
-  display: none;
-}
-
-@media (min-width: 641px) {
-  .app.collapsed .brand {
-    flex-direction: row;
-    justify-content: center;
-    gap: 3px;
-    padding: 0 0 12px;
-  }
-  .app.collapsed .brand .brand-logo {
-    display: flex;
-    width: 34px;
-    height: 34px;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .app.collapsed .brand-logo > span {
-    display: none;
-  }
-  .app.collapsed .brand .brand-sprite {
-    width: 28px;
-    height: 28px;
-  }
-  .app.collapsed .collapsed-search {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 32px;
-    border: 0;
-    border-radius: 10px;
-    background: var(--color-search-bg);
-    color: var(--color-sidebar-ink);
-    cursor: pointer;
-    margin: 0 0 8px;
-    box-shadow: var(--shadow-search);
-  }
-  .app.collapsed .collapsed-search:hover {
-    background: var(--color-sidebar-hover);
-    color: var(--color-sidebar-ink-strong);
-  }
-  .app.collapsed .collapsed-search:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-}
-
-/* The sidebar edge is the resize affordance; keep the rail itself visually quiet. */
-@media (min-width: 641px) {
-  .app > .sidebar {
-    position: relative;
-  }
-}
-
-.sidebar-resize {
-  position: absolute;
-  z-index: 10;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 8px;
-  cursor: col-resize;
-  touch-action: none;
-  display: flex;
-  justify-content: flex-end;
-  outline: 0;
-}
-
-.sidebar-resize::after {
-  content: "";
-  width: 2px;
-  margin: 10px 1px 10px 0;
-  border-radius: 2px;
-  background: transparent;
-  transition: background var(--motion-ui);
-}
-
-.sidebar-resize:hover::after,
-.sidebar-resize:focus-visible::after,
-.sidebar-resize.dragging::after {
-  background: var(--color-line-strong);
-}
-
-.sidebar-resize:focus-visible::after {
-  background: var(--color-focus);
-}
-
-body.sidebar-resizing {
-  cursor: col-resize !important;
-  user-select: none !important;
-}
-
-body.sidebar-resizing * {
-  cursor: col-resize !important;
-  user-select: none !important;
-}
-
-@media (max-width: 640px) {
-  .sidebar-resize {
-    display: none;
-  }
-}
-
 #context-edit svg {
   flex-shrink: 0;
 }
@@ -1099,7 +866,6 @@ body.sidebar-resizing * {
 }
 
 /* Native links and Rails forms use the same controls as the reference buttons. */
-a.nav-item,
 a.btn,
 a.day,
 a.profile,
@@ -1127,12 +893,8 @@ a.command-result {
     width: 100%;
     height: 100dvh;
     margin: 0;
-    background: var(--color-sidebar);
+    background: var(--color-surface);
     border: 0;
-    border-radius: 0;
-  }
-  .app-page > .app > .sidebar {
-    background: var(--color-sidebar);
     border-radius: 0;
   }
   .app-page > .app > .main {
@@ -1141,7 +903,7 @@ a.command-result {
   }
 }
 
-/* Theme picker (Light A / Dark C) in sidebar footer and Settings. */
+/* Theme picker in the account menu and Settings. */
 .theme-picker {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1152,10 +914,8 @@ a.command-result {
   box-shadow: inset 0 1px 2px rgba(9, 9, 11, 0.08), 0 0 0 1px var(--color-line);
 }
 
-.theme-picker--sidebar {
-  margin-bottom: 4px;
-  background: var(--color-sidebar-hover);
-  box-shadow: inset 0 1px 2px rgba(9, 9, 11, 0.08), 0 0 0 1px var(--color-sidebar-border);
+.theme-picker--menu {
+  margin: 6px 4px;
 }
 
 .theme-picker--settings {
@@ -1186,204 +946,6 @@ a.command-result {
   background: var(--color-sidebar-active-bg);
   color: var(--color-sidebar-active-ink);
   box-shadow: var(--shadow-sidebar-active);
-}
-
-.app.collapsed .theme-picker--sidebar {
-  grid-template-columns: 1fr;
-  padding: 2px;
-}
-
-.app.collapsed .theme-picker--sidebar .theme-option {
-  padding: 0;
-  height: 26px;
-}
-
-.app.collapsed .theme-picker--sidebar .theme-option-label {
-  display: none;
-}
-
-@media (max-width: 640px) {
-  .app.collapsed .theme-picker--sidebar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .app.collapsed .theme-picker--sidebar .theme-option-label {
-    display: inline;
-  }
-}
-
-/* One geometry for the open, closed and dragged desktop sidebar. */
-@media screen and (min-width: 641px) {
-  .app > .sidebar {
-    overflow: hidden;
-  }
-  .app .sidebar .brand {
-    justify-content: flex-start;
-    gap: 3px;
-    padding: 0 0 12px;
-    height: 52px;
-    flex-shrink: 0;
-    overflow: hidden;
-  }
-  .app .sidebar .brand .brand-logo {
-    display: flex;
-    flex: 0 0 auto;
-    min-width: 0;
-    width: auto;
-    height: 40px;
-    justify-content: flex-start;
-    white-space: nowrap;
-  }
-  .app .sidebar .brand .brand-sprite {
-    width: 26px;
-    height: 26px;
-  }
-  .app .sidebar .brand-logo > span {
-    display: block;
-    opacity: var(--sidebar-label-opacity, 1);
-  }
-  .app .sidebar .collapsed-search {
-    display: none;
-  }
-  .app .sidebar .search {
-    display: flex;
-    flex: 0 0 32px;
-    height: 32px;
-    min-width: 0;
-    margin: 0 0 8px;
-    padding: 0 9px;
-    gap: 8px;
-    overflow: hidden;
-    border-radius: 10px;
-  }
-  .app .sidebar .search input,
-  .app .sidebar .search kbd {
-    opacity: var(--sidebar-label-opacity, 1);
-  }
-  .app .sidebar .nav-item {
-    justify-content: flex-start;
-    padding: 0 9px;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .app .sidebar .nav-label {
-    display: block;
-    opacity: var(--sidebar-label-opacity, 1);
-    white-space: nowrap;
-  }
-  .app .sidebar .section-label {
-    display: block;
-    white-space: nowrap;
-    overflow: hidden;
-    opacity: var(--sidebar-label-opacity, 1);
-  }
-  .app .sidebar .course-nav {
-    display: grid;
-    gap: 2px;
-    margin-top: 0;
-  }
-  .app .sidebar .profile {
-    padding: 8px 5px;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .app .sidebar .profile .avatar {
-    flex: 0 0 20px;
-  }
-  .app .sidebar .profile-name {
-    min-width: 0;
-  }
-  .app .sidebar .profile-name,
-  .app .sidebar .profile > .icon {
-    display: block;
-    opacity: var(--sidebar-label-opacity, 1);
-  }
-
-  /* Collapsed rail: one axis and at least 32px hit area for every row.
-     The tighter horizontal padding leaves room for the hit area after the 1px edge. */
-  .app.collapsed > .sidebar {
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-  .app.collapsed .brand {
-    justify-content: center;
-  }
-  .app.collapsed .brand .brand-logo {
-    width: 100%;
-    height: 32px;
-    flex: 1 1 auto;
-    justify-content: center;
-  }
-  .app.collapsed .brand .brand-logo > span {
-    display: none;
-  }
-  .app.collapsed .brand .brand-sprite {
-    width: 28px;
-    height: 28px;
-  }
-  .app.collapsed .search {
-    display: none;
-  }
-  .app.collapsed .collapsed-search {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 32px;
-    padding: 0;
-    margin: 0 0 8px;
-    border: 0;
-    border-radius: 10px;
-    background: transparent;
-    color: var(--color-sidebar-ink);
-    box-shadow: none;
-  }
-  .app.collapsed .collapsed-search:hover {
-    background: var(--color-sidebar-hover);
-    color: var(--color-sidebar-ink-strong);
-  }
-  .app.collapsed .section-label {
-    display: none;
-  }
-  .app.collapsed .nav-item {
-    justify-content: center;
-    padding: 0;
-  }
-  .app.collapsed .nav-item .nav-label {
-    display: none;
-  }
-  .app.collapsed .course-nav {
-    display: grid;
-    gap: 2px;
-    margin-top: 6px;
-  }
-  .app.collapsed .course-nav .sidebar-course-emoji {
-    width: 18px;
-  }
-  .app.collapsed .theme-picker--sidebar {
-    grid-template-columns: 1fr;
-    gap: 2px;
-    padding: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-  .app.collapsed .theme-picker--sidebar .theme-option {
-    width: 100%;
-    height: 32px;
-    padding: 0;
-    border-radius: 10px;
-  }
-  .app.collapsed .theme-picker--sidebar .theme-option:hover:not(.is-active) {
-    background: var(--color-sidebar-hover);
-    color: var(--color-sidebar-ink-strong);
-  }
-  .app.collapsed .profile {
-    min-height: 32px;
-    justify-content: center;
-    padding: 0;
-  }
-  .app.collapsed .profile .profile-name {
-    display: none;
-  }
 }
 
 @scope (body[data-design]) {
@@ -1446,8 +1008,3 @@ a.command-result {
   }
 }
 
-@media (min-width: 641px) {
-  .app .topbar {
-    height: 40px;
-  }
-}

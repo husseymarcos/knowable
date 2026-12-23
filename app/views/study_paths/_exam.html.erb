@@ -1,0 +1,5 @@
+<%# locals: (exam:, today:) %>
+<%= link_to course_path(exam.course, tab: "exams"), class: "path-exam", style: "--hue: #{course_hue(exam.course)}" do %>
+  <span><b><%= exam.title %></b><small><%= exam.course.name %></small></span>
+  <time datetime="<%= exam.date.iso8601 %>"><%= relative_day(exam.date, today: today) %></time>
+<% end %>

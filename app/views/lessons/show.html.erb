@@ -1,39 +1,32 @@
 <% content_for(:lang, @lesson.reading_language) %>
 <% content_for(:title, "#{@lesson.title} — Knowable") %>
-<% content_for(:topbar_back) do %><%= link_to course_path(@lesson.course), class: "icon-button", aria: { label: "Back to #{@lesson.course.name}" } do %><%= ui_icon("back", size: 16) %><% end %><% end %>
 <% content_for :page_actions do %><%= render "lessons/actions" %><% end %>
-<section id="lesson" data-controller="dialog lesson-progress">
+<section id="lesson" class="lesson-in-path" style="--hue: <%= course_hue(@lesson.course) %>" data-controller="dialog lesson-progress">
   <%= render "lessons/sharing" %>
-  <% pending = @practice.in_flight? %>
-  <%= turbo_frame_tag dom_id(@lesson), class: "lesson-frame", "data-refresh-frame-url-value": (lesson_path(@lesson) if pending && !turbo_frame_request?), data: (pending ? { controller: "refresh-frame", refresh_frame_interval_value: 3000 } : {}) do %>
-    <% if @lesson.ready? %><% document = @lesson.document %>
-      <div class="dialog-body" id="nova-background">
-        <%= render "progress", lesson: @lesson, document: document, today_progress: @today_progress %>
-        <%= render "masthead", lesson: @lesson, document: document %>
-        <%= render "reader", lesson: @lesson %>
-        <%= render "practice", lesson: @lesson, practice: @practice, next_session: @next_session %><%= render "reference_sheet", lesson: @lesson %><%= render "sources", lesson: @lesson %><%= render "print_answers", lesson: @lesson %>
-      </div>
-      <aside class="detail-sidebar lesson-rail" id="lesson-context" aria-label="Lesson details">
-        <header class="detail-identity"><span class="detail-mark" aria-hidden="true"><%= @lesson.course.emoji %></span><div><h2><%= @lesson.course.name %></h2><p><%= study_text(:lesson) %> <%= @lesson.study_session.position + 1 %> · <%= @lesson.study_session.minutes %> min</p></div></header>
-        <%= render "focus_blocks/start", lesson: @lesson if @lesson.ready? %>
-        <% if document.sections.any? %>
-          <nav class="detail-section lesson-outline" aria-label="<%= study_text(:on_this_page) %>" data-turbo="false">
-            <h3><%= study_text(:on_this_page) %></h3>
-            <ol>
-              <% document.sections.each_with_index do |section, index| %>
-                <li><a href="#<%= section.anchor %>"><%= section.heading.presence || study_text(:section, number: index + 1) %></a></li>
-              <% end %>
-              <li><a href="#practice"><%= study_text(:try_it_yourself) %></a></li>
-              <li><a href="#reference"><%= study_text(:keep_for_later) %></a></li>
-            </ol>
-          </nav>
-        <% end %>
-        <section class="detail-section nova-help-section"><button type="button" class="nova-help-action" data-action="nova#open" id="open-nova" aria-expanded="false" aria-controls="nova-panel"><%= image_tag "brand-mark.webp", alt: "", width: 24, height: 24 %><span><%= nova_text(:ask_nova) %></span><%= ui_icon "arrow-up-right", size: 16 %></button><p><%= nova_text(:nova_selection_hint) %></p></section>
-        <section class="detail-section"><h3><%= study_text(:source_material) %></h3><a href="#sources" class="subtle-link" data-turbo="false"><%= study_text(:check_coursework) %></a></section>
-      </aside>
-    <% elsif @lesson.error? %><%= render "lessons/generation_failed", lesson: @lesson %>
-    <% else %><%= render "lessons/generating", lesson: @lesson %><% end %>
-  <% end %>
+  <div class="path">
+    <div class="path-around" lang="en"><%= render "study_paths/finished", path: @path, sessions: (@path.finished - [ @lesson.study_session ]).last(2) %></div>
+    <% pending = @practice.in_flight? %>
+    <%# The whole page always carries the controller: answers are sent inside this frame, and only its content is replaced. %>
+    <% refreshes = pending || (@lesson.ready? && !turbo_frame_request?) %>
+    <%= turbo_frame_tag dom_id(@lesson), class: "lesson-frame", "data-refresh-frame-url-value": (lesson_path(@lesson) if refreshes && !turbo_frame_request?), data: (refreshes ? { controller: "refresh-frame", refresh_frame_interval_value: 3000, refresh_frame_idle_value: !pending } : {}) do %>
+      <% if @lesson.ready? %><% document = @lesson.document %>
+        <div class="path-panel" id="nova-background" data-nova-target="panel">
+          <%= render "masthead", lesson: @lesson, document: document %>
+          <%= render "reader", lesson: @lesson, practice: @practice %>
+          <%= render "practice", lesson: @lesson, practice: @practice, next_session: @next_session %><%= render "reference_sheet", lesson: @lesson %><%= render "sources", lesson: @lesson %><%= render "print_answers", lesson: @lesson %>
+        </div>
+      <% elsif @lesson.error? %><%= render "lessons/generation_failed", lesson: @lesson %>
+      <% else %><%= render "lessons/generating", lesson: @lesson %><% end %>
+    <% end %>
+    <div class="path-around" lang="en">
+      <% current = @path.current - [ @lesson.study_session ] %>
+      <% if current.any? %>
+        <h2 class="path-day">Today</h2>
+        <% current.each do |session| %><%= render "study_paths/node", session: session, note: (session.completed? ? "Done" : lesson_note(session)), done: session.completed? %><% end %>
+      <% end %>
+      <%= render "study_paths/ahead", path: @path, days: @path.days, except: @lesson.study_session %>
+    </div>
+  </div>
   <%= render "reward", reward: @reward if @reward %>
 </section>
 <% content_for :design_nova do %><%= render "lessons/design_nova", lesson: @lesson %><% end %>

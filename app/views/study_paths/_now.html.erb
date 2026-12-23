@@ -1,0 +1,12 @@
+<%# locals: (session:, today:, course: nil) %>
+<article class="path-now" style="--hue: <%= course_hue(session.course) %>" aria-labelledby="path-now-title">
+  <span class="path-dot" aria-hidden="true"><%= session.course.emoji %></span>
+  <div class="path-card">
+    <small><%= [ (session.course.name unless course), (session.purpose.capitalize unless session.purpose == "learn"), "#{session.minutes} min" ].compact.join(" · ") %></small>
+    <h2 id="path-now-title"><%= lesson_title(session) %></h2>
+    <p><%= next_step_reason(session, exam_period: (study_clock.exam_period if study_clock.exam_period?), today: today) %></p>
+    <% if rescheduled?(session) %><p class="topic-origin"><%= "Your unfinished topic has moved here. " if session.original_scheduled_on < session.scheduled_on %>Originally scheduled for <%= session.original_scheduled_on.strftime("%b %-d, %Y") %></p><% end %>
+    <% if session.sources.any? %><p class="path-from"><%= ui_icon "file", size: 13 %>From <%= session.sources.to_sentence %></p><% end %>
+    <%= button_to "Start here", start_study_session_path(session), class: "btn primary", aria: { label: "Start lesson: #{lesson_title(session)}" } %>
+  </div>
+</article>

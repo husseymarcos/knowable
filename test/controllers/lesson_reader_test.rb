@@ -25,6 +25,20 @@ class LessonReaderTest < ActionDispatch::IntegrationTest
     assert_select "#nova-panel .nova-message#nova_message_#{message.id} .nova-working"
   end
 
+  test "the page polls for feedback only while an answer is waiting, including one sent inside the frame" do
+    frame = "turbo-frame##{ActionView::RecordIdentifier.dom_id(@lesson)}"
+    get lesson_path(@lesson)
+    assert_select "#{frame}[data-controller='refresh-frame'][data-refresh-frame-idle-value='true']"
+
+    post lesson_attempts_path(@lesson), params: { attempt: { exercise_index: 0, response_text: "Gravity", submission_token: SecureRandom.uuid } }
+    get lesson_path(@lesson), headers: { "Turbo-Frame" => ActionView::RecordIdentifier.dom_id(@lesson) }
+    assert_select "#{frame}[data-controller='refresh-frame']"
+
+    perform_enqueued_jobs
+    get lesson_path(@lesson), headers: { "Turbo-Frame" => ActionView::RecordIdentifier.dom_id(@lesson) }
+    assert_select "#{frame}[data-controller]", count: 0
+  end
+
   test "page citations keep the current host and authenticated session" do
     host! "127.0.0.1:3000"
     sign_in_as users(:ada)
@@ -134,11 +148,7 @@ class LessonReaderTest < ActionDispatch::IntegrationTest
       get url
       assert_response :success
       assert_select "html[lang='es']"
-      assert_select ".lesson-context", text: /Lección 01.*15 min de estudio/
-      assert_select ".lesson-outcome span", "Tu objetivo"
-      assert_select ".lesson-modes a", text: "Comprender"
-      assert_select ".lesson-modes a", text: /Ponelo en práctica/
-      assert_select ".lesson-modes a", text: "Para repasar"
+      assert_select ".lesson-masthead p", text: /15 min/ unless url == download_lesson_path(@lesson)
       assert_select "#practice label", text: "Tu respuesta", count: 2
       assert_select "#reference h2", "Tu hoja de repaso"
       assert_select ".lesson-completion", text: /Tus respuestas ayudan a Nova/ if url == lesson_path(@lesson)
@@ -153,18 +163,18 @@ class LessonReaderTest < ActionDispatch::IntegrationTest
     spanish.update!(current_revision: revision)
     @lesson.update!(language: "en")
 
-    [[spanish, "es", "Tu objetivo"], [@lesson, "en", "Your goal"], [spanish, "es", "Tu objetivo"]].each do |lesson, language, label|
+    [[spanish, "es", "Tu hoja de repaso"], [@lesson, "en", "Your reference sheet"], [spanish, "es", "Tu hoja de repaso"]].each do |lesson, language, label|
       get lesson_path(lesson)
       assert_response :success
       assert_select "html[lang=?]", language
-      assert_select ".lesson-outcome span", label
+      assert_select "#reference h2", label
       assert_not_includes response.body, "Translation missing"
       assert_equal :en, I18n.locale
     end
     course.update!(language: "en")
     get lesson_path(spanish)
     assert_select "html[lang='es']"
-    assert_select ".lesson-outcome span", "Tu objetivo"
+    assert_select "#reference h2", "Tu hoja de repaso"
   end
 
   test "revealing a later task reopens that task and preserves assisted practice" do
@@ -179,7 +189,9 @@ class LessonReaderTest < ActionDispatch::IntegrationTest
     perform_enqueued_jobs
     follow_redirect!
     assert_select "#exercise-1[open] .practice-feedback", text: /Answer was revealed/
-    assert_select "#exercise-1 textarea", text: "No normal force"
+    assert_select "#exercise-1 .practice-feedback", text: /No normal force/
+    assert_select "#exercise-1 textarea", count: 0
+    assert_select "#exercise-1 .lesson-explain-back button[data-action='nova#explainBack']"
   end
 
   test "download is self contained with native offline practice and the same design" do

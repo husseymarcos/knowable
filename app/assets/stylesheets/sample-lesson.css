@@ -1,42 +1,8 @@
-/* The sample inherits the signed-in lesson reader and Nova surfaces. */
-.sample-sidebar-bottom {
-  padding-top: 32px;
-  gap: 16px;
-}
-.sample-sidebar-bottom > p {
-  padding: 0 9px;
-  color: var(--color-muted);
-  font-size: 11px;
-  line-height: 1.8;
-}
-.sidebar .sample-signup {
-  background: var(--color-lime);
-  color: var(--color-lime-ink);
-  font-size: 11px;
-  white-space: normal;
-  text-align: center;
-}
-.app.collapsed .sample-sidebar-bottom > p,
-.app.collapsed .sample-signup {
-  display: none;
-}
-.sample-lesson .dialog-body {
-  max-width: 900px !important;
-  margin-inline: auto !important;
-}
-.sample-lesson .lesson-document aside {
-  border-left: 3px solid var(--color-lime);
-  background: var(--color-panel);
-  padding: 15px 18px;
-  border-radius: 0 12px 12px 0;
-  margin: 22px 0;
-  font-size: 13px;
-}
 .sample-lesson .lesson-document header > p {
   color: var(--color-muted);
 }
 .sample-lesson :is(section, [id]) {
-  scroll-margin-top: 24px;
+  scroll-margin-top: 80px;
 }
 .sample-lesson summary {
   cursor: pointer;
@@ -76,19 +42,16 @@
   color: var(--color-muted);
 }
 #nova-panel .sample-nova-note {
-  font-size: 11px;
-  line-height: 1.7;
+  padding: 4px 20px;
+  font-size: 13.5px;
+  line-height: 1.5;
   color: var(--color-muted);
 }
 #nova-panel .sample-nova-questions .nova-suggestions {
   display: grid;
-  gap: 6px;
 }
-#nova-panel .sample-nova-questions .nova-suggestions button {
-  justify-content: space-between;
-  min-height: 40px;
-  text-align: left;
-  border-radius: 12px;
+#nova-panel .sample-nova-questions .nova-suggestions button:nth-child(n) {
+  display: block;
 }
 /* The same local 3D explorer used on the landing, sized for the reader. */
 .sample-lesson .lp-lab {
@@ -220,9 +183,6 @@
   height: 13px;
 }
 @media (max-width: 760px) {
-  #nova-panel .sample-nova-questions button {
-    min-height: 44px;
-  }
   .sample-reference {
     grid-template-columns: 1fr;
     gap: 6px;
@@ -232,21 +192,8 @@
   }
 }
 @media (max-width: 640px) {
-  .sample-lesson .lesson-context {
-    flex-wrap: wrap;
-    gap: 6px 12px;
-  }
-  .topbar .demo-tag {
-    display: none;
-  }
   .sample-lesson .lp-lab-stage {
     height: 240px;
-  }
-  .sample-sidebar-bottom .sample-signup {
-    display: flex !important;
-  }
-  .sample-sidebar-bottom > p {
-    display: block !important;
   }
   .sample-lesson .lp-lab-toolbar {
     padding: 12px;
@@ -276,24 +223,6 @@
   }
 }
 @media (max-width: 640px) {
-  .app:has(.sample-lesson) > .sidebar {
-    position: fixed;
-    height: 100dvh;
-  }
-  .app:has(.sample-lesson) .topbar {
-    padding-inline: 10px;
-    gap: 6px;
-  }
-  .app:has(.sample-lesson) .crumb {
-    min-width: 0;
-    gap: 4px;
-  }
-  .app:has(.sample-lesson) .crumb .back-link-label {
-    max-width: 95px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   .sample-lesson .practice-task-body textarea {
     font-size: 16px;
   }

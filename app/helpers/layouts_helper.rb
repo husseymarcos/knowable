@@ -12,6 +12,7 @@ module LayoutsHelper
     components/desk
     features/today
     features/learning_path
+    features/study_path
     features/courses
     features/materials
     features/calendar
@@ -44,20 +45,12 @@ module LayoutsHelper
     DESIGN_LAYOUTS.fetch(design_surface, "standalone")
   end
 
-  def workspace_classes
-    [ "app", content_for(:workspace_class) ].compact_blank.join(" ")
-  end
-
   def workspace_controllers
     [ "app-shell", "nova", "focus-block", content_for(:workspace_controllers) ].compact_blank.join(" ")
   end
 
   def workspace_nova_default_open?
     content_for(:nova_default_open) == "true"
-  end
-
-  def topbar_options_menu?
-    content_for?(:topbar_menu_items)
   end
 
   def sample_lesson_page?

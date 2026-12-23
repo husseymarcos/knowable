@@ -93,9 +93,8 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
       assert_select "#course-emoji-picker button[value='🎨'][aria-pressed='true']"
     end
     assert_select 'turbo-stream[action="replace"][target="navigation-courses"]' do
-      assert_select "a.nav-item[href='#{course_path(@course)}'] .sidebar-course-emoji", text: "🎨"
+      assert_select "a.course-chip[href='#{course_path(@course)}'] .course-chip-emoji", text: "🎨"
     end
-    assert_select 'turbo-stream[action="replace"][target="sidebar-week-card"]'
   end
 
   test "editing course details still redirects when no picker asked for an in-place update" do
@@ -251,12 +250,10 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".topbar a.back-link, .topbar .course-crumb", count: 0
     assert_select ".course-path", count: 1
     assert_select "#exams", count: 1
-    assert_select ".path-up[aria-current='step'] h2", session.topic
-    assert_select ".path-up form[action=?]", start_study_session_path(session), text: "Start lesson"
-    assert_select ".path-lesson h3", other_session.topic
-    assert_select ".path-lesson form[action=?]", start_study_session_path(other_session), text: "Start early"
-    assert_select ".path-week-card", count: 0
-    assert_select ".path-summary", text: /35 min left/
+    assert_select ".path-now h2", session.topic
+    assert_select ".path-now form[action=?]", start_study_session_path(session), text: "Start here"
+    assert_select "form.path-node[action=?]", start_study_session_path(other_session), text: /Apply Newton’s laws.*20 min/m
+    assert_select ".path-exam", text: /Midterm/
     assert_select "#course-context .progress-ring[aria-label='0 of 2 lessons done']"
     assert_select "#course-context .course-facts", text: /35 min/
     assert_select "#course-context .course-facts", text: /Midterm/
@@ -270,8 +267,8 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     get course_path(@course)
     assert_select "#course-context .progress-ring[aria-label='1 of 2 lessons done']"
     assert_select "#course-context .course-facts", text: /20 min/
-    assert_select ".path-up form[action=?]", start_study_session_path(other_session), count: 1
-    assert_select ".path-done form[action=?]", start_study_session_path(session), text: /Identify forces/
+    assert_select "form[action=?]", start_study_session_path(other_session), count: 1
+    assert_select "form.path-node.is-done[action=?]", start_study_session_path(session), text: /Identify forces/
 
     other_session.update!(scheduled_on: nil)
     get course_path(@course)
@@ -281,8 +278,8 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     get course_path(@course)
     assert_select "#course-context .progress-ring[aria-label='2 of 2 lessons done']"
     assert_select "#course-context .course-facts", text: /0 min/
-    assert_select ".path-lesson", count: 0
-    assert_select ".path-done form[action*='study_sessions']", count: 2
+    assert_select ".path-now", count: 0
+    assert_select "form.path-node.is-done[action*='study_sessions']", count: 2
     assert_equal saved_map, path.reload.presentation_html
   end
 

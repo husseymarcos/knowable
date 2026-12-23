@@ -80,8 +80,7 @@ class CoursesController < ApplicationController
 
       render turbo_stream: [
         turbo_stream.replace("course-context", partial: "courses/identity", locals: { course: @course, overview: @overview }),
-        turbo_stream.replace("navigation-courses", partial: "shared/course_nav", locals: { courses: helpers.design_navigation_courses, current_course: @course }),
-        turbo_stream.replace("sidebar-week-card", partial: "shared/sidebar_week_card", locals: { card: helpers.week_card })
+        turbo_stream.replace("navigation-courses", partial: "shared/course_nav", locals: { courses: helpers.design_navigation_courses, current_course: @course })
       ]
     end
 
@@ -98,7 +97,6 @@ class CoursesController < ApplicationController
         turbo_stream.replace("course-settings", partial: "courses/settings", locals: { course: @course }),
         turbo_stream.replace("course-context", partial: "courses/identity", locals: { course: @course, overview: overview }),
         turbo_stream.replace("navigation-courses", partial: "shared/course_nav", locals: { courses: helpers.design_navigation_courses, current_course: @course }),
-        turbo_stream.replace("sidebar-week-card", partial: "shared/sidebar_week_card", locals: { card: helpers.week_card }),
         turbo_stream.append("flash", partial: "shared/flash_messages", locals: { notice: "Saved." })
       ]
     end

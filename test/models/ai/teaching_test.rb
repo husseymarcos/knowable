@@ -29,6 +29,25 @@ class Ai::TeachingTest < ActiveSupport::TestCase
     end
   end
 
+  test "lessons are requested as text first, with widgets as an optional extra" do
+    requests = []
+    adapter = Class.new do
+      define_method(:chat) do |**request|
+        requests << request
+        Ai::Teaching::CONTRACTS.fetch("lesson").example.to_json
+      end
+    end.new
+
+    Ai::Client.with_adapter(adapter) { Ai::Teaching.lesson(topic: "Fourier series", notes: "Notes") }
+
+    prompt = requests.sole[:prompt]
+    assert_includes prompt, "The lesson is mostly text"
+    assert_includes prompt, "Write one problem for each part"
+    assert_includes prompt, "Use 0-2 in"
+    assert_no_match(/2-5 declarative widgets/, prompt)
+    assert_no_match(/2–5 widgets/, requests.sole[:instructions])
+  end
+
   test "task contracts accept independent responses and reject unusable outputs" do
     {
       "path" => [{ "milestones" => [{ "title" => "Explain inertia" }] }, { "milestones" => [] }],

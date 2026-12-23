@@ -1,0 +1,4 @@
+<%# locals: (lesson:, section:, url_options: {}) %>
+<%# Nova's new version of one part, broadcast from a job, so links need their host passed in. %>
+<% part = lesson_reader_parts(lesson, url_options: url_options).find { |item| item.section == section } %>
+<% if part %><%= render "lessons/part", part: part %><% end %>

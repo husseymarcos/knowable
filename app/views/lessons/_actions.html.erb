@@ -12,13 +12,10 @@
   </nav>
   <% if @lesson.ready? %>
     <div class="lesson-tool-group" role="group" aria-label="<%= study_text(:lesson_tools) %>">
-      <button type="button" class="nova-launcher" data-action="nova#toggle" data-nova-target="launcher" aria-controls="nova-panel" aria-expanded="false" title="<%= nova_text(:ask_nova) %> (⌘J)">
-        <%= image_tag "brand-mark.webp", alt: "", width: 26, height: 26 %>
-        <span><%= nova_text(:ask_nova) %></span>
-        <kbd>⌘J</kbd>
-      </button>
+      <%= render "shared/nova_launcher" %>
       <button type="button" class="lesson-tool lesson-actions-trigger" popovertarget="lesson-actions" aria-label="<%= study_text(:lesson_actions) %>" title="<%= study_text(:lesson_actions) %>"><%= ui_icon "ellipsis", size: 16 %></button>
       <div id="lesson-actions" class="lesson-actions-menu" popover>
+        <button type="button" popovertarget="lesson-focus"><%= study_text(:focus_block) %></button>
         <button type="button" data-action="click->dialog#closePopover click->nova#editLesson" data-prompt="<%= study_text(:edit_lesson_prompt) %>" aria-controls="nova-panel"><%= study_text(:edit_lesson) %></button>
         <button type="button" data-controller="print" data-action="print#print"><%= study_text(:print_pdf) %></button>
         <%= link_to study_text(:download_html), download_lesson_path(@lesson) %>
@@ -27,6 +24,7 @@
         <%= link_to study_text(:source_material), lesson_path(@lesson, anchor: "sources") %>
         <button type="button" data-action="dialog#open"><%= study_text(:report_issue) %></button>
       </div>
+      <div id="lesson-focus" class="lesson-focus" popover><%= render "focus_blocks/start", lesson: @lesson %></div>
       <dialog id="lesson-report" class="lesson-report-dialog" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop" aria-labelledby="lesson-report-title">
         <div class="lesson-share-heading"><h2 id="lesson-report-title"><%= study_text(:report_issue) %></h2><button type="button" class="lesson-share-close" data-action="dialog#close" aria-label="<%= study_text(:close_report) %>"><%= ui_icon "close", size: 20 %></button></div>
         <p><%= study_text(:report_issue_description) %></p>

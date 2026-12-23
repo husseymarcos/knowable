@@ -1,6 +1,6 @@
 # Knowable lesson widgets
 
-A Knowable lesson is read in short bites. Write **3–6 sections** (`<section><h2>…</h2>`), and treat each section as one bite: one core idea, one short explanation, at most **one widget**. Use **2–5 widgets** across the whole lesson, mixing types so the lesson feels alive instead of repetitive. The first bite can be a key idea; the last can be a quick check. Do not put every widget in one section.
+A Knowable lesson is mostly text: plain words first, then the full theory with its derivations, then a problem. Write **3–6 sections** (`<section><h2>…</h2>`), one core idea each. Widgets are an optional extra. Use **0–2 in the whole lesson**, at most one per section, and only where interacting explains something better than text can. A lesson with no widgets is fine. Never use a widget in place of an explanation, a derivation or a worked step.
 
 Widgets are declarative markup. They must:
 
@@ -155,4 +155,4 @@ Each `data-left` value needs exactly one `data-right` with the same value. Use 3
 </div>
 ```
 
-Exactly one correct option. Use this for the final bite when the lesson benefits from one last retrieval check.
+Exactly one correct option. Use it only when a quick check adds something the exercises don't already cover.

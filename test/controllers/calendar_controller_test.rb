@@ -20,8 +20,8 @@ class CalendarControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Mechanics midterm"
     assert_includes response.body, "Biology exam"
     assert_not_includes response.body, "Private compiler exam"
-    assert_select ".sidebar a[aria-current='page'][href=?]", calendar_path
-    assert_select ".app-sidebar-nav a[href=?], .app-mobile-nav a[href=?]", summaries_path, summaries_path, count: 0
+    assert_select "#account-menu a[aria-current='page'][href=?]", calendar_path
+    assert_select ".topbar a[href=?]", summaries_path, count: 0
   end
 
   test "month navigation crosses years and leap February includes every day" do

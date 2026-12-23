@@ -26,8 +26,8 @@ class ClassRemindersTest < ActionDispatch::IntegrationTest
     assert_equal "14:30", users(:new_student).courses.find_by!(name: "Biology").class_time
     sign_in_as @user
     get home_path
-    assert_select ".next-class-reminder b a[href=?]", course_path(@course), text: "Physics"
-    assert_select ".next-class-reminder time[datetime='2026-10-05T09:10:00-03:00']", "9:10 AM"
+    assert_select ".next-class a[href=?]", course_path(@course), text: "Physics"
+    assert_select ".next-class time[datetime='2026-10-05T09:10:00-03:00']", "Today at 9:10 AM"
     assert_equal Time.utc(2026, 10, 12, 12, 10), ClassMeetings.new(@course, clock: StudyClock.new(@course.user)).next_at(from: Time.utc(2026, 10, 5, 12, 11))
     @course.class_time = "25:99"
     assert_not @course.valid?

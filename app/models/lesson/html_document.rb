@@ -15,6 +15,10 @@ class Lesson::HtmlDocument
     lesson-diagram
   ].to_set.freeze
 
+  # A term the lesson explains in plain words, and the section that explains it.
+  Idea = Data.define(:term, :meaning, :section)
+  IDEA_TERM_LENGTH = 3..60
+
   # Saved lessons persist HTML that already passed validate_article!. Reuse the
   # plain parse when the tree stays inside the lesson allowlist, and fall back
   # to full validation + scrubbing for anything else.
@@ -95,6 +99,13 @@ class Lesson::HtmlDocument
     @sections ||= StudyDocument.sections(fragment)
   end
 
+  # The plain-words definitions: each one opens with its term in <strong>.
+  def ideas
+    @ideas ||= fragment.css("article > section").each_with_index.flat_map do |section, index|
+      section.css(".lesson-callout--jargon").css("p, li").filter_map { |node| idea_from(node, index) }
+    end
+  end
+
   def section_html(index)
     section_at(fragment, index).to_html
   end
@@ -123,6 +134,15 @@ class Lesson::HtmlDocument
 
   private
     attr_reader :fragment
+
+    def idea_from(node, section)
+      strong = node.element_children.first
+      return unless strong&.name == "strong" && node.text.strip.start_with?(strong.text.strip)
+
+      term = strong.text.squish.sub(/[\s:.,;–—-]+\z/, "")
+      meaning = node.text.strip.delete_prefix(strong.text.strip).squish.sub(/\A[\s:.,;–—-]+/, "")
+      Idea.new(term: term, meaning: meaning.upcase_first, section: section) if IDEA_TERM_LENGTH.cover?(term.length) && meaning.present?
+    end
 
     def filter_classes(doc)
       doc.css("[class]").each do |node|

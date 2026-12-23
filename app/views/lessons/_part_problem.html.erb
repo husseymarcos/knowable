@@ -1,0 +1,6 @@
+<%# locals: (lesson:, task:) %>
+<section class="lesson-problem <%= "is-solved" if task.solved? %>" id="exercise-<%= task.index %>" aria-labelledby="problem-<%= task.index %>" data-turbo="true" data-section="<%= task.section %>" <%= tag.attributes(data: { nova_target: "stuck" }) if task.stuck? %>>
+  <p class="lesson-problem-label"><%= ui_icon "check", size: 14 if task.solved? %><%= study_text(:problem, number: task.index + 1) %></p>
+  <h3 id="problem-<%= task.index %>" data-nova-target="document"><%= task.exercise["question"] %></h3>
+  <%= render "lessons/problem", lesson: lesson, task: task %>
+</section>

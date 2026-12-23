@@ -23,7 +23,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get home_path, headers: { "Turbo-Frame" => "study-calendar" }
     assert_select 'turbo-frame#study-calendar[data-controller="refresh-frame"]', count: 0
     assert_select '[role="status"]', text: /Nova is preparing lessons/, count: 0
-    assert_select '.desk-lesson form[action*="study_sessions"]'
+    assert_select '.path-now form[action*="study_sessions"]'
   end
 
   test "preparing coursework beyond the course preview still refreshes the study frame" do
@@ -37,27 +37,6 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select '[role="status"]', text: /Nova is preparing lessons for Physics/
   end
 
-  test "day picker starts at local today and marks the selected date" do
-    @user.update!(study_timezone: "America/Argentina/Buenos_Aires")
-    travel_to Time.utc(2027, 1, 1, 1)
-    sign_in_as @user
-    get home_path
-    assert_select ".day-picker a" do |days|
-      assert_equal 7, days.size
-      assert_equal home_path(date: "2026-12-31"), days.first["href"]
-      assert_equal "Today", days.first.text
-      assert_equal "date", days.first["aria-current"]
-      assert_equal home_path(date: "2027-01-06"), days.last["href"]
-    end
-    ["2027-01-01", "2027-01-08"].each do |date|
-      get home_path(date: date)
-      assert_select ".day-picker a", count: 7
-      assert_select ".day-picker a.selected[href=?][aria-current='date']", home_path(date: date), count: (date == "2027-01-01" ? 1 : 0)
-      assert_select "#study-rest-title", "Room to breathe."
-    end
-    assert_select "a[aria-label='Previous day'], a[aria-label='Next day']", count: 0
-  end
-
   test "unfinished topics show their original date after repeated daily rollovers" do
     @user.update!(study_timezone: "America/Argentina/Buenos_Aires", study_days: [1, 2, 3, 4, 5], study_minutes: 15)
     path = courses(:physics).create_learning_path!(status: :ready)
@@ -69,7 +48,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
       get home_path
       assert_response :success
       assert_equal Date.new(2026, 10, day), session.reload.scheduled_on
-      assert_select ".desk-lesson h2", "Yesterday's topic"
+      assert_select ".path-now h2", "Yesterday's topic"
       assert_select ".topic-origin", text: /Originally scheduled for Oct 5, 2026/
     end
 
@@ -77,75 +56,37 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 10, 8, 12)
     get home_path
     assert_equal Date.new(2026, 10, 7), session.reload.scheduled_on
-    assert_select ".desk-lesson, .desk-plan-list button", text: /Yesterday's topic/, count: 0
+    assert_select ".path-now", count: 0
+    assert_select ".path-node.is-done", text: /Yesterday's topic.*Yesterday/m
   end
 
-  # Picker and topics must remain inside the same frame for both populated and empty days.
-  test "date navigation updates the calendar frame and its study time together" do
-    travel_to Time.utc(2026, 10, 6, 12)
-    @user.update!(study_timezone: "America/Argentina/Buenos_Aires")
-    path = courses(:physics).create_learning_path!(status: :ready)
-    path.study_sessions.create!(position: 0, topic: "Tomorrow's topic", minutes: 15, not_before: Date.new(2026, 10, 7))
-
-    get home_path(date: "2026-10-07"), headers: { "Turbo-Frame" => "study-calendar" }
-
-    assert_response :success
-    assert_select "turbo-frame#study-calendar[target='_top'][data-turbo-action='advance']" do
-      assert_select ".day-picker a[data-turbo-frame='study-calendar']", count: 7
-      assert_select ".day-picker a[data-turbo-frame='study-calendar'][href=?]", home_path(date: "2026-10-06"), text: "Today"
-      assert_select ".fortnight a[data-turbo-frame='study-calendar']", count: 14
-      assert_select "#desk-plan-title", "Wednesday"
-      assert_select ".desk-plan header small", "15 min left"
-      assert_select ".desk-lesson h2", "Tomorrow's topic"
-      assert_select ".desk-lesson form[data-turbo-frame]", count: 0
-    end
-
-    get home_path(date: "2026-10-08"), headers: { "Turbo-Frame" => "study-calendar" }
-    assert_select "turbo-frame#study-calendar" do
-      assert_select ".day-picker a[data-turbo-frame='study-calendar']", count: 7
-      assert_select ".desk-lesson, .desk-plan-list", count: 0
-      assert_select ".desk-rest", count: 1
-      assert_select ".desk-rest p", "No lessons planned for this day."
-      assert_select "img.desk-nova[src*='nova/celebrate']"
-    end
-  end
-
-  test "an empty day offers the next lesson early or asks for coursework" do
+  test "an empty today asks for coursework or shows what comes next on the path" do
     travel_to Time.utc(2026, 10, 6, 12)
     empty = @user.courses.create!(name: "Chemistry")
 
     get home_path
-    assert_select ".desk-grid, .desk-plan", count: 0
-    assert_select ".desk-rest #study-rest-title", "Your plan starts with your coursework."
-    assert_select ".desk-rest a.btn.primary[href=?]", course_path(empty, tab: "materials"), text: "Add coursework"
-    assert_select ".desk-rest-steps [aria-current='step']", text: /Add coursework/
-    assert_select "img.desk-rest-nova[src*='nova/reading']"
+    assert_select ".path-now, .path-node", count: 0
+    assert_select ".path-rest p", text: /Your plan starts with your coursework\. Add Chemistry material/
+    assert_select ".path-rest a.btn.primary[href=?]", course_path(empty, tab: "materials"), text: "Add coursework"
     assert_select ".desk-todo", text: /Add your coursework/, count: 0
 
     path = courses(:physics).create_learning_path!(status: :ready)
     review = path.study_sessions.create!(position: 0, topic: "Old ideas", minutes: 10, purpose: "review", not_before: Date.new(2026, 10, 7))
     get home_path
-    assert_select ".desk-rest #study-rest-title", text: /Tomorrow\s+Old ideas/
-    assert_select ".desk-rest form[action=?]", start_study_session_path(review), count: 0
-    assert_select ".desk-rest a[href=?]", calendar_path, text: "See the week"
-    assert_select "img.desk-rest-nova[src*='nova/planner']"
-
-    %w[learn practice].each do |purpose|
-      review.update!(purpose: purpose)
-      get home_path
-      assert_select ".desk-rest form[action=?] button", start_study_session_path(review), text: "Start early"
-      assert_select ".desk-todo form[action=?]", start_study_session_path(review), count: 0
-    end
+    assert_select ".path-rest p", "Nothing planned today."
+    assert_select ".path-day#day-2026-10-07", "Tomorrow"
+    assert_select ".path-node form[action=?], form.path-node[action=?]", start_study_session_path(review), start_study_session_path(review), text: /Old ideas.*Review · 10 min/m
   end
 
-  test "home shows only the four most recent courses" do
-    5.times { |index| @user.courses.create!(name: "Course #{index}") }
+  test "the course bar and the to-do list stay short with many courses" do
+    9.times { |index| @user.courses.create!(name: "Course #{index}") }
 
     get home_path
 
     assert_response :success
-    assert_includes response.body, "Course 4"
-    assert_not_includes response.body, "Course 0"
+    assert_select ".course-nav .course-chip", text: /Course 8/
+    assert_select ".course-nav .course-chip", text: /Course 0/, count: 0
+    assert_select ".desk-todo li", count: StudyDay::NEXT_ACTIONS_LIMIT
   end
 
   test "user without courses can open home" do
@@ -157,7 +98,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{onboarding_path}']", text: /Set up my first course/
     assert_select ".course-welcome h2", "Your next chapter starts here."
     assert_select ".welcome-details", count: 0
-    assert_select ".desk-grid, .desk-tiles, .week-card", count: 0
+    assert_select ".path, .desk-tiles", count: 0
     assert_not_includes response.body, "Continue reading"
   end
 
@@ -171,102 +112,49 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     get home_path
 
-    assert_select ".desk-lesson:not([hidden]) h2", "Pick up here"
-    assert_select ".desk-lesson:not([hidden]) form[action=?]", start_study_session_path(upcoming)
-    assert_select ".desk-lesson:not([hidden]) form[action=?]", start_study_session_path(completed), count: 0
-    assert_select ".desk-lesson:not([hidden]) .topic-origin", text: /unfinished topic has moved here/
+    assert_select ".path-now h2", "Pick up here"
+    assert_select ".path-now form[action=?]", start_study_session_path(upcoming)
+    assert_select ".path-now form[action=?]", start_study_session_path(completed), count: 0
+    assert_select ".path-now .topic-origin", text: /unfinished topic has moved here/
     assert_nil upcoming.reload.completed_at
   end
 
-  test "Today features the next lesson once and lists the rest of the day beside it" do
+  test "Today features the next lesson once and lists the rest of the path around it" do
     travel_to Time.utc(2026, 10, 6, 12)
     @user.update!(study_minutes: 60, study_days: [0, 1, 2, 3, 4, 5, 6])
     path = courses(:physics).create_learning_path!(status: :ready)
     path.study_sessions.create!(topic: "First topic", position: 0, minutes: 15)
     path.study_sessions.create!(topic: "Second topic", position: 1, minutes: 15)
+    exam = courses(:physics).exams.create!(title: "Midterm", date: Date.new(2026, 10, 20))
 
     get home_path
 
-    assert_select ".desk-plan header small", "30 min left"
-    assert_select ".desk-lesson:not([hidden]) h2", "First topic"
-    assert_select ".desk-lesson[hidden] h2", "Second topic"
-    assert_select ".desk-plan-list button[aria-pressed='true']", text: /First topic/
-    assert_select ".desk-plan-list button[aria-pressed='false']", text: /Second topic/
+    assert_select "h1#page-title", "Today"
+    assert_select ".path-now", count: 1
+    assert_select ".path-now h2", "First topic"
+    assert_select ".path-node", text: /First topic/, count: 0
+    assert_select ".path-node", text: /Second topic/, count: 1
+    assert_select ".path-exam[href=?]", course_path(exam.course, tab: "exams"), text: /Midterm.*Physics.*Oct 20/m
   end
 
-  test "week markers show only days with lessons and lime days that are complete" do
+  test "the two-week calendar marks days with lessons and links the ones ahead to the path" do
     travel_to Time.utc(2026, 10, 6, 12)
+    start_exam_period
     path = courses(:physics).create_learning_path!(status: :ready)
     path.study_sessions.create!(topic: "Done topic", position: 0, minutes: 15, completed_at: Time.current).update_column(:scheduled_on, Date.new(2026, 10, 5))
-    path.study_sessions.create!(topic: "Open topic", position: 1, minutes: 15).update_column(:scheduled_on, Date.new(2026, 10, 7))
+    path.study_sessions.create!(topic: "Open topic", position: 1, minutes: 15, not_before: Date.new(2026, 10, 7))
 
     get home_path
 
-    assert_select ".fortnight a[href=?] .fortnight-mark.is-done", home_path(date: "2026-10-05")
-    assert_select ".fortnight a[href=?][aria-label$='lessons done']", home_path(date: "2026-10-05")
-    assert_select ".fortnight a[href=?] .fortnight-mark.is-planned", home_path(date: "2026-10-07")
-    assert_select ".fortnight a[href=?] .fortnight-mark:not(.is-done):not(.is-planned)", home_path(date: "2026-10-08")
-    assert_select ".fortnight a.is-today[href=?]", home_path(date: "2026-10-06")
-    assert_select ".fortnight a", count: 14
+    assert_select ".fortnight .fortnight-day", count: 14
+    assert_select ".fortnight span[role='img'][aria-label='Monday, October 5, lessons done'] .fortnight-mark.is-done"
+    assert_select ".fortnight a[href='#day-2026-10-07'][aria-label='Wednesday, October 7, lessons planned'] .fortnight-mark.is-planned"
+    assert_select "#day-2026-10-07", "Tomorrow"
+    assert_select ".fortnight [aria-label='Thursday, October 8'] .fortnight-mark:not(.is-done):not(.is-planned)"
+    assert_select ".fortnight .is-today[aria-label='Tuesday, October 6, today']"
   end
 
-  test "hiding This week keeps it out of the sidebar and Today until next Monday" do
-    travel_to Time.utc(2026, 10, 7, 12)
-    path = courses(:physics).create_learning_path!(status: :ready)
-    path.study_sessions.create!(topic: "Forces", position: 0, minutes: 15)
-
-    patch week_card_path
-    assert_redirected_to home_path
-    assert_equal Date.new(2026, 10, 7), @user.reload.week_card_hidden_on
-
-    get home_path
-    assert_select ".week-card", count: 0
-
-    travel_to Time.utc(2026, 10, 12, 12)
-    get home_path
-    assert_select ".sidebar .week-card", count: 1
-  end
-
-  test "hiding This week over Turbo Stream removes the card without refreshing the page" do
-    travel_to Time.utc(2026, 10, 7, 12)
-
-    patch week_card_path, as: :turbo_stream
-
-    assert_response :success
-    assert_equal "text/vnd.turbo-stream.html", response.media_type
-    assert_select 'turbo-stream[action="remove"][targets=".week-card"]'
-    assert_equal Date.new(2026, 10, 7), @user.reload.week_card_hidden_on
-  end
-
-  test "Today's widget row shows the day's progress beside the weather, radio and lock" do
-    travel_to Time.utc(2026, 10, 6, 12)
-    path = courses(:physics).create_learning_path!(status: :ready)
-    path.study_sessions.create!(topic: "Vectors", position: 0, minutes: 15, completed_at: Time.current).update_column(:scheduled_on, Date.new(2026, 10, 6))
-    path.study_sessions.create!(topic: "Forces", position: 1, minutes: 30).update_column(:scheduled_on, Date.new(2026, 10, 6))
-
-    get home_path
-
-    assert_select ".today-widgets[data-controller=today-widgets]" do
-      assert_select ".widget-weather [data-today-widgets-target=weatherNow]"
-      assert_select ".widget-radio button[data-action='today-widgets#toggleRadio']"
-      assert_select ".widget-lock .widget-knob[role=switch][aria-checked=false]"
-      assert_select ".widget-progress b", "15 of 45 min"
-      assert_select ".widget-progress small", "30 min to go"
-    end
-  end
-
-  test "on a day with nothing planned the progress widget counts the week" do
-    travel_to Time.utc(2026, 10, 6, 12)
-    path = courses(:physics).create_learning_path!(status: :ready)
-    path.study_sessions.create!(topic: "Vectors", position: 0, minutes: 20, completed_at: Time.utc(2026, 10, 5, 15)).update_column(:scheduled_on, Date.new(2026, 10, 5))
-
-    get home_path
-
-    assert_select ".widget-progress b", "20 min this week"
-    assert_select ".widget-progress small", "Nothing planned today"
-  end
-
-  test "Today lists another student's work in no card" do
+  test "Today leaves out another student's work" do
     path = courses(:compilers).create_learning_path!(status: :ready)
     path.study_sessions.create!(topic: "Parsing secrets", position: 0, minutes: 15, completed_at: Time.current)
     path.study_sessions.create!(topic: "Lexing secrets", position: 1, minutes: 15)
@@ -274,7 +162,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get home_path
 
     assert_not_includes response.body, "secrets"
-    assert_select ".desk-lesson, .desk-plan-list button", text: /Compilers/, count: 0
+    assert_select ".path-now, .path-node", count: 0
   end
 
   test "a fully completed day lists its lessons without a next step" do
@@ -284,10 +172,9 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     get home_path
 
-    assert_select ".desk-lesson.is-done h2", "Forces"
-    assert_select ".desk-lesson .desk-done", text: /Done/
-    assert_select ".desk-lesson form .btn.primary", count: 0
-    assert_select "#page-title + p", "That’s everything. Go rest, you’ve earned it."
+    assert_select ".path-node.is-done", text: /Forces.*Done/m
+    assert_select ".path-now", count: 0
+    assert_select ".path-rest", text: /That’s everything for today\./
   end
 
   test "Today leads with the exam period day dots and an exam-aware lesson reason" do
@@ -302,8 +189,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "#page-title", "Day 5 of your exam period."
     assert_select ".exam-days[role='img'] .is-today", count: 1
     assert_select ".exam-days i.is-exam[title*='Computer Science final']", count: 1
-    assert_select ".desk-lesson:not([hidden]) p", /Learn for the Computer Science final, in 4 days\./
-    assert_select ".desk-tile.next-class-reminder", count: 0
+    assert_select ".path-now p", /Learn for the Computer Science final, in 4 days\./
   end
 
   test "Today shows each final with its date, coverage and pace" do
@@ -332,7 +218,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get home_path
 
     assert_select ".exam-days i.is-exam[title*='Computer Science final'][title*='History final']", count: 1
-    assert_select ".fortnight a[href=?][aria-label*='Computer Science final'][aria-label*='History final']", home_path(date: "2026-10-13")
+    assert_select ".fortnight [aria-label^='Tuesday, October 13'][aria-label*='Computer Science final'][aria-label*='History final']"
   end
 
   test "Today treats only a course's latest exam as its final" do
@@ -349,8 +235,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".exam-days i.is-exam", count: 1
     assert_select ".exam-days i[title*='midterm']", count: 0
     assert_select ".fortnight .fortnight-mark.is-exam", count: 1
-    assert_select ".fortnight a[href=?] .fortnight-mark.is-exam", home_path(date: "2026-10-06"), count: 0
-    assert_select ".desk-lesson:not([hidden]) p", /Computer Science final/
+    assert_select ".fortnight [aria-label^='Tuesday, October 6'] .fortnight-mark.is-exam", count: 0
+    assert_select ".path-now p", /Computer Science final/
   end
 
   test "a final outside a shortened period still beats an in-period midterm" do
@@ -366,8 +252,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".exam-tile", text: /midterm/, count: 0
     assert_select ".exam-days i.is-exam", count: 0
     assert_select ".fortnight .fortnight-mark.is-exam", count: 1
-    assert_select ".fortnight a[href=?] .fortnight-mark.is-exam", home_path(date: "2026-10-13"), count: 1
-    assert_select ".desk-lesson:not([hidden]) p", /Computer Science final/
+    assert_select ".fortnight [aria-label^='Tuesday, October 13'] .fortnight-mark.is-exam", count: 1
+    assert_select ".path-now p", /Computer Science final/
   end
 
   test "Today shows exam study progress, the two-week calendar and paused courses" do
@@ -385,7 +271,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".exam-days i.is-exam", count: 1
     assert_select ".exam-days i[title*='History']", count: 0
     assert_select ".fortnight .fortnight-mark.is-exam", count: 1
-    assert_select ".fortnight a[href=?] .fortnight-mark.is-exam", home_path(date: "2026-10-12"), count: 0
+    assert_select ".fortnight [aria-label^='Monday, October 12'] .fortnight-mark.is-exam", count: 0
     assert_select ".exam-study .desk-tile", count: 3
     assert_select ".exam-study .desk-tile", text: /Study today/ do
       assert_select "strong", "1h"
@@ -410,9 +296,24 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".exam-hero .exam-days .is-today", count: 1
     assert_select ".exam-hero p", /You’ve covered 6 of 8 topics. Nothing new today\./
     assert_select ".exam-hero .exam-days i.is-exam", count: 1
-    assert_select ".desk-grid, .desk-lesson", count: 0
+    assert_select ".path", count: 0
     assert_select ".exam-day", count: 1
     assert_select ".exam-check-in", count: 0
+  end
+
+  test "an exam day still lists the other courses' lessons" do
+    travel_to Time.utc(2026, 10, 13, 12)
+    create_exam_course
+    start_exam_period(ends_on: Date.new(2026, 10, 15), break_ends_on: Date.new(2026, 10, 22))
+    history = @user.courses.create!(name: "History")
+    session = (history.learning_path || history.create_learning_path!).study_sessions.create!(position: 0, topic: "Rome", minutes: 15)
+    session.update_column(:scheduled_on, Date.new(2026, 10, 13))
+
+    get home_path
+
+    assert_response :success
+    assert_select ".exam-day-list li", text: /Rome.*History/m
+    assert_select ".exam-day-list form[action=?]", start_study_session_path(session)
   end
 
   test "several finals on one day are listed together in the hero" do
@@ -438,7 +339,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get home_path
 
     assert_select ".exam-hero, .break-hero", count: 0
-    assert_select "#page-title", /Good afternoon, Ada/
+    assert_select "h1#page-title", "Today"
   end
 
   test "the day after an exam opens with the Nova check-in once and it can be dismissed" do
@@ -503,43 +404,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".break-result", text: /Computer Science.*Oct 13.*Went well/m
     assert_select ".break-result", text: /History.*Oct 12.*Retake Oct 25.*Rough/m
     assert_select ".break-new-semester", count: 0
-    assert_select ".sidebar .week-card", count: 0
-    assert_select ".desk-lesson, .desk-plan, .desk-rest, .today-widgets, .desk-week, .desk-todo, .next-class-reminder", count: 0
-  end
-
-  test "a future break day cannot show the wrap-up before the break starts" do
-    travel_to Time.utc(2026, 10, 9, 12)
-    create_exam_course
-    start_exam_period
-
-    get home_path(date: "2026-10-15")
-
-    assert_select ".break-hero, .break-stats", count: 0
-    assert_select "#page-title", /Good afternoon, Ada/
-  end
-
-  test "the sidebar stays quiet across a break selection" do
-    travel_to Time.utc(2026, 10, 17, 12)
-    create_exam_course
-    start_exam_period
-
-    get home_path(date: "2026-10-22")
-
-    assert_select ".break-hero", count: 0
-    assert_select ".sidebar .week-card", count: 0
-  end
-
-  test "a selected day inside the break keeps the wrap-up" do
-    travel_to Time.utc(2026, 10, 17, 12)
-    create_exam_course
-    start_exam_period
-
-    get home_path(date: "2026-10-19")
-
-    assert_select ".desk-head.break-hero #page-title", "You made it through."
-    assert_select ".break-stats", count: 1
-    assert_select ".sidebar .week-card", count: 0
-    assert_select ".desk-tile.next-class-reminder", count: 0
+    assert_select ".path, .desk-todo, .next-class", count: 0
   end
 
   test "the wrap-up survives deleting the last course during the break" do
@@ -577,11 +442,11 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get home_path
 
     assert_select ".break-hero, .break-stats, .break-new-semester", count: 0
-    assert_select "#page-title", /Good afternoon, Ada/
-    assert_select ".desk-tile.next-class-reminder"
+    assert_select "h1#page-title", "Today"
+    assert_select ".path"
   end
 
-  test "Today keeps the semester desk before the exam period starts" do
+  test "Today keeps the semester layout before the exam period starts" do
     travel_to Time.utc(2026, 10, 4, 12)
     course = @user.courses.create!(name: "Physics")
     path = course.learning_path
@@ -591,37 +456,9 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     get home_path
 
-    assert_select "#page-title", /Good afternoon, Ada/
+    assert_select "h1#page-title", "Today"
     assert_select ".exam-days, .exam-tile", count: 0
-    assert_select ".desk-tile.next-class-reminder"
-  end
-
-  test "another date in the period keeps the semester desk" do
-    travel_to Time.utc(2026, 10, 9, 12)
-    create_exam_course
-    start_exam_period
-
-    get home_path(date: "2026-10-10")
-
-    assert_select "#page-title", /Good afternoon, Ada/
-    assert_select ".exam-days, .exam-tile", count: 0
-    assert_select ".desk-tile.next-class-reminder"
-  end
-
-  test "quick recall keeps an unrevealed answer inside its lesson" do
-    travel_to Time.utc(2026, 10, 7, 12)
-    exercise = { "question" => "Why do objects accelerate?", "answer" => "A net force acts." }
-    lesson = create_ready_lesson(topic: "Forces", exercises: [exercise])
-    lesson.study_session.update!(completed_at: Time.current)
-
-    get home_path
-    assert_select ".sidebar .week-card article[data-day='2026-10-06'] b", "Why do objects accelerate?"
-    assert_select ".sidebar .week-card article[data-day='2026-10-06'] a[href=?]", lesson_path(lesson, exercise_index: 0, anchor: "exercise-0"), text: "Answer it"
-    assert_not_includes response.body, "A net force acts."
-
-    Lesson::Practice.new(lesson).reveal!(0)
-    get home_path
-    assert_select ".sidebar .week-card article[data-day='2026-10-06'] details p", "A net force acts."
+    assert_select ".path"
   end
 
   private

@@ -46,7 +46,7 @@ class TeachingFlowTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Draw force diagrams"
     assert_not_includes response.body, "What do you want to be able to do"
     get home_path
-    assert_select "h1#page-title", text: /Ada/
+    assert_select "h1#page-title", "Today"
     assert_includes response.body, "Draw force diagrams"
   end
   test "scheduled topic opens a lesson and Nova revises only the selected section with undo" do
@@ -92,7 +92,7 @@ class TeachingFlowTest < ActionDispatch::IntegrationTest
     get course_path(@course)
     assert_includes response.body, "Midterm"
     get home_path
-    assert_select ".desk-lesson.is-done .desk-done", text: /Done/
+    assert_select ".path-node.is-done", text: /Done/
   end
 
   test "practice feedback and reveal context are preserved through submission" do
@@ -250,7 +250,7 @@ class TeachingFlowTest < ActionDispatch::IntegrationTest
     review = @course.reload.learning_path.study_sessions.find_by!(purpose: "review", position: 0)
     assert_equal "Draw force diagrams", review.topic
     get home_path
-    assert_select ".desk-lesson", text: /Review.*Draw force diagrams/m
+    assert_select "form.path-node button[aria-label*='Draw force diagrams']", text: /Review/
     assert_not_includes response.body, "cannot fit"
   end
 
@@ -259,7 +259,7 @@ class TeachingFlowTest < ActionDispatch::IntegrationTest
     patch priority_course_learning_path_path(@course), params: { position: 1 }
     assert_equal 1, @course.reload.learning_path.priority_position
     follow_redirect!
-    assert_select ".path-up .path-from", text: /notes.txt/
+    assert_select ".path-now .path-from", text: /notes.txt/
     travel_to Time.utc(2026, 10, 6, 12)
     get home_path
     assert_includes response.body, "Draw force diagrams"

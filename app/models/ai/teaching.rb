@@ -64,7 +64,7 @@ class Ai::Teaching
       example: {
         "html" => "<article><h1>Draw force diagrams</h1><section><h2>Identify forces</h2><p>A force diagram shows the forces acting on one object. Source: notes.txt.</p></section><section><h2>Check your understanding</h2><p>Use the ideas in a new situation, then ask Nova if anything is unclear.</p></section></article>",
         "reference_html" => "<article><h1>Force diagram checklist</h1><section><h2>Steps</h2><p>Choose the object, identify interactions, label forces. Source: notes.txt.</p></section></article>",
-        "exercises" => [ { "question" => "What forces act on a book resting on a table?", "answer" => "Gravity and the normal force." } ]
+        "exercises" => [ { "part" => 1, "question" => "What forces act on a book resting on a table?", "answer" => "Gravity and the normal force." } ]
       },
       check: ->(result) do
         exercises = result["exercises"]
@@ -211,7 +211,7 @@ class Ai::Teaching
   def self.lesson(topic:, notes:, records: "", assessments: "", language: nil)
     call("lesson", <<~TEXT, language: language)
       Teach one achievable thing thoroughly and clearly: #{topic}. Return {"html":"<article>...</article>",
-      "reference_html":"<article>...</article>", "exercises":[{"question":"...", "answer":"expected answer and reasoning"}]}.
+      "reference_html":"<article>...</article>", "exercises":[{"part":1, "question":"...", "answer":"expected answer and reasoning"}]}.
       Each HTML document has one h1, section/h2 headings and meaningful paragraphs.
       Design a clear, engaging, self-contained study lesson that makes dense university coursework
       genuinely easy to understand without skipping or watering down important detail.
@@ -221,30 +221,31 @@ class Ai::Teaching
       Break complex explanations into digestible visual rhythm: keep paragraphs short (2-4 sentences),
       introduce the plain-English intuition before formal notation, and explain every technical term
       or symbol the first time it appears so the student never hits an unexplained wall of jargon.
-      Organize the lesson into 3-6 short bites (sections), each with one core idea, one short
-      explanation and at most one interactive widget, following
-      a motivated discovery sequence, using descriptive headings in the course language:
-      1. The core problem and plain-English intuition: why this concept exists and the unconditional
-         truth it rests on.
-      2. Full mechanism and breakdown: derive how it works step by step from that foundation. Whenever
-         a formula, rule or formal definition appears, unpack every symbol and condition explicitly.
-      3. Complete worked example from course context: walk through a realistic problem showing every
-         intermediate decision and WHY that move is chosen before revealing the result.
-      4. Active check and variation: change one condition or assumption and let the student predict
-         what happens before revealing the reasoning.
-      5. Boundaries, edge cases and common exam traps: where the idea applies, where it breaks down,
-         and the exact mistakes students lose marks on.
-      Use the lesson widget contract supplied in the teaching skill: 2-5 declarative widgets across
-      the lesson, at most one per section, chosen to fit the idea (key idea, judge, sort, steps,
-      predict, meter, match, quick check). Follow its exact data attributes. Widgets are progressive
-      enhancement: keep every explanation, step and answer visible outside them so the saved lesson
-      and print still teach.
+      The lesson is mostly text, like an excellent textbook chapter written for a beginner. The
+      student should not need to open the textbook afterwards. Organize it into 3-6 parts (sections),
+      one core idea each, using descriptive headings in the course language. Build every part in this order:
+      1. Plain words first: open with a short everyday explanation of the idea, with no notation.
+      2. The full theory: precise definitions, the conditions under which they hold, and where each
+         formula comes from, derived step by step with the reason for each step. Whenever a formula,
+         rule or formal definition appears, unpack every symbol and condition explicitly.
+      3. A worked example from course context where it helps: show every intermediate decision and
+         WHY that move is chosen.
+      4. Boundaries and exam traps for that idea: where it breaks down and how students lose marks on it.
+      Close the lesson with a short "for the exam" section: what to check, in order, when solving.
+      Simple language must never cost technical precision. Prefer one more sentence of reasoning over
+      a shortcut, and never replace an explanation with an activity.
+      Widgets are an optional extra, following the contract supplied in the teaching skill. Use 0-2 in
+      the whole lesson, only where interaction explains something better than text can, and none
+      when text is enough. Follow its exact data attributes. Keep every explanation, step and answer
+      visible outside them so the saved lesson and print still teach.
       Connect every formula, term and step back to the same core idea rather than listing disconnected
       facts. Put supporting citations next to the relevant step. Avoid repeating the goal or the
       practice tasks inside the explanation.
       Use Knowable's curated semantic blocks so dense detail scans effortlessly:
       - Core truth or "click" moment: <aside class="lesson-callout lesson-callout--insight"><p><strong>...</strong> ...</p></aside>
-      - Plain-English jargon decoder: <aside class="lesson-callout lesson-callout--jargon"><p><strong>...</strong> ...</p></aside>
+      - Plain-English jargon decoder: <aside class="lesson-callout lesson-callout--jargon"><p><strong>term</strong> meaning in one or two plain sentences</p></aside>.
+        Add one for every new term that a later part or lesson relies on, one <p> per term. Put the exact
+        term, as it is written in the text, in <strong>: Knowable lets the student tap it later to recall it.
       - Common mistake or exam trap: <aside class="lesson-callout lesson-callout--trap"><p><strong>...</strong> ...</p></aside>
       - Formula or rule anatomy: <figure class="lesson-formula"><pre><code>...</code></pre><dl><dt>symbol</dt><dd>plain-English meaning and units/role</dd></dl><figcaption>...</figcaption></figure>
       - Worked example with numbered reasoning steps: <div class="lesson-example"><h3>...</h3><p>Setup...</p><ol class="lesson-steps"><li><strong>Step name.</strong> Reasoning and calculation.</li></ol></div>
@@ -256,9 +257,12 @@ class Ai::Teaching
       Knowable supplies shared typography, styling and practice interactions. Use ONLY these curated
       classes and semantic HTML, with no scripts, styles, images, forms, event handlers or external assets.
       Valid links only to supplied source URLs. Cite filenames and available page/slide numbers near claims.
-      Put exercise definitions in exercises, not forms in HTML. Use 2-4 meaningful retrieval/application tasks
-      ranging from core recall to a realistic transfer problem. Give each task a clear, step-by-step
-      answer and explanation so students can immediately compare their reasoning, then ask Nova for feedback.
+      Put exercise definitions in exercises, not forms in HTML. Write one problem for each part, in the
+      same order as the parts, that shows whether the student understood it. Set its "part" to the number
+      of that section, counting from 1: Knowable places the problem right after it. Then add 1-2 problems in
+      the style of the supplied coursework that combine several parts, without "part". Use at most 8 in total. Give each
+      a full step-by-step solution with the reason for each step, so students can compare their reasoning
+      and then ask Nova for feedback.
       The reference_html is a compact printable reference, ideally one page, at most two.
       Include the key rule or equation with symbol definitions and applicability, an ordered
       checklist for using it, one miniature worked example, and common mistakes with corrections.

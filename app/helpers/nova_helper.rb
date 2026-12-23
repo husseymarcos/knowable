@@ -12,6 +12,11 @@ module NovaHelper
       srcset: nova_srcset(pose), sizes: sizes, **options
   end
 
+  # Nova without the blue tile, for the places where Nova speaks: cards beside a lesson and the Ask button.
+  def nova_character_tag(pose, size:, **options)
+    image_tag "nova/#{pose}-character.webp", alt: "", width: size, height: size, decoding: "async", **options
+  end
+
   # Starts downloading an illustration that is the page's largest paint before the stylesheet
   # reaches it. Use with the same pose and sizes as the matching nova_image_tag.
   def nova_preload_tag(pose, sizes:)

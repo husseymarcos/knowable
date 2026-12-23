@@ -1,2 +1,9 @@
-<%# locals: (lesson:, url_options: {}) %>
-<div class="study-notes lesson-document" id="explanation" data-nova-target="document" data-turbo="false"><%= lesson_reader_html(lesson.document, lesson: lesson, url_options: url_options) %></div>
+<%# locals: (lesson:, practice:) %>
+<%# The text comes first; each part is followed by the problem that checks it. Nova replaces one part at a time. %>
+<div class="lesson-parts" id="explanation" data-turbo="false">
+  <% tasks = practice.tasks(active_index: params[:exercise_index]).group_by(&:section) %>
+  <% lesson_reader_parts(lesson).each do |part| %>
+    <%= render "lessons/part", part: part %>
+    <% tasks.fetch(part.section, []).each do |task| %><%= render "lessons/part_problem", lesson: lesson, task: task %><% end if part.section %>
+  <% end %>
+</div>

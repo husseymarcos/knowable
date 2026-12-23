@@ -18,9 +18,12 @@ class DismissalsControllerTest < ActionDispatch::IntegrationTest
       @user.dismissals.pluck(:course_id, :kind, :resumes_on)
 
     get home_path
+    assert_select ".desk-todo a[href=?]", course_path(@course, tab: "details"), count: 0
+    assert_select ".desk-todo-foot", text: /1 row hidden for a week/
+
+    post dismissal_path, params: { course_id: @course.id, kind: "add_exam" }, as: :turbo_stream
+    get home_path
     assert_select "#next-actions", count: 0
-    assert_select ".next-class-reminder a[href=?]", course_path(@course, tab: "details"), count: 0
-    assert_select ".next-class-reminder", text: /No upcoming class/
 
     delete dismissal_path, as: :turbo_stream
 
@@ -28,7 +31,6 @@ class DismissalsControllerTest < ActionDispatch::IntegrationTest
     assert_empty @user.dismissals
     get home_path
     assert_select ".desk-todo a[href=?]", course_path(@course, tab: "details"), text: "Add"
-    assert_select ".next-class-reminder a[href=?]", course_path(@course, tab: "details"), text: "Add class times"
   end
 
   test "a dismissal expires after a week" do
@@ -51,10 +53,10 @@ class DismissalsControllerTest < ActionDispatch::IntegrationTest
     assert_not Dismissal.exists?
   end
 
-  test "plain form submissions return to the selected day" do
-    post dismissal_path, params: { course_id: @course.id, kind: "add_exam", date: "2026-10-07" }
+  test "plain form submissions return to Today" do
+    post dismissal_path, params: { course_id: @course.id, kind: "add_exam" }
 
-    assert_redirected_to home_path(date: "2026-10-07")
+    assert_redirected_to home_path
     assert_equal "add_exam", @user.dismissals.sole.kind
   end
 end

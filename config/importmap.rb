@@ -6,7 +6,6 @@
 # hovering a link preloads the next page's modules (application.js).
 
 pin "application"
-pin "sidebar_state", preload: false
 pin "@hotwired/turbo-rails", to: "turbo.min.js"
 pin "@hotwired/stimulus", to: "stimulus.min.js"
 pin "@hotwired/stimulus-loading", to: "stimulus-loading.js"

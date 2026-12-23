@@ -7,6 +7,13 @@ class Lesson::Practice
     def latest = attempts.last
     def follow_up? = latest&.follow_up?
     def history = attempts[0...-1].reverse
+    def solved? = latest&.ready? && latest.outcome == "correct"
+
+    # The section this problem checks, counted from zero; nil for the set at the end.
+    def section = Integer(exercise["part"], exception: false)&.then { |part| part - 1 if part.positive? }
+
+    # Two misses in a row is when Nova steps in with the idea behind the problem.
+    def stuck? = attempts.last(2).count { |attempt| attempt.ready? && attempt.outcome == "needs_practice" } == 2
   end
 
   def initialize(lesson)

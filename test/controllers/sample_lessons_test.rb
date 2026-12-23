@@ -19,7 +19,7 @@ class SampleLessonsTest < ActionDispatch::IntegrationTest
           assert_select "#nova-panel form, #nova-panel textarea, #nova-panel input", count: 0
           assert_select "#reference .sample-reference dt", count: lesson.fetch("reference").size
           assert_select "#growth-lab", count: (lesson.fetch("slug") == "big-o" ? 1 : 0)
-          assert_select "a[aria-current='page'] .nav-label", text: lesson.fetch("title")
+          assert_select ".topbar a[aria-current='page'], .topbar [aria-current='page']", text: /#{Regexp.escape(lesson.fetch("title"))}/
           assert_select "a[href=?]", signup_path
         end
       end

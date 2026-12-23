@@ -1,8 +1,0 @@
-<%# locals: (lesson:, document:, today_progress: nil) %>
-<div class="lesson-progress">
-  <div class="lesson-progress-track" role="progressbar" aria-label="<%= study_text(:lesson_progress) %>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-lesson-progress-target="track"><i data-lesson-progress-target="bar"></i></div>
-  <span class="lesson-progress-xp" data-lesson-progress-target="xp">0 XP</span>
-  <% if today_progress %>
-    <span class="lesson-progress-day" title="<%= study_text(:todays_lessons) %>"><span class="lesson-progress-ring" style="--p: <%= today_progress[:done] * 100 / today_progress[:total] %>"></span><span><%= study_text(:today_progress, done: today_progress[:done], total: today_progress[:total]) %></span></span>
-  <% end %>
-</div>

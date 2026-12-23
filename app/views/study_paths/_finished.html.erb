@@ -1,0 +1,5 @@
+<%# locals: (path:, sessions:) %>
+<% sessions.each do |session| %>
+  <% shaky = path.needs_another_look?(session) %>
+  <%= render "study_paths/node", session: session, done: true, shaky: shaky, note: (shaky ? "Needs another look" : relative_day(study_clock.date_of(session.completed_at), today: path.today)) %>
+<% end %>

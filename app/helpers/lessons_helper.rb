@@ -20,6 +20,27 @@ module LessonsHelper
     source_citations(document.reader_html(title: false, anchor_prefix:), references: references, url_options: url_options)
   end
 
+  # The lesson cut at its sections, so a problem can follow the part it checks.
+  # section is nil for anything the lesson says before its first section.
+  Part = Data.define(:section, :html) do
+    def dom_id = section ? "lesson-part-#{section}" : "lesson-part-intro"
+  end
+
+  def lesson_reader_parts(lesson, url_options: {})
+    article = Nokogiri::HTML5.fragment(lesson_reader_html(lesson.document, lesson: lesson, url_options: url_options)).at_css("article")
+    parts, intro = [], +""
+    article.children.each do |node|
+      if node.name == "section"
+        parts << Part.new(section: parts.size, html: node.to_html.html_safe)
+      elsif parts.any?
+        parts[-1] = parts.last.with(html: parts.last.html + node.to_html.html_safe)
+      else
+        intro << node.to_html
+      end
+    end
+    intro.present? && intro.strip.present? ? [ Part.new(section: nil, html: intro.html_safe), *parts ] : parts
+  end
+
   private
     def lesson_document_cache_kind(document, lesson)
       if lesson.current_revision && document.equal?(lesson.document)

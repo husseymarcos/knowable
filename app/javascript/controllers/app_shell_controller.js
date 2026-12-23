@@ -1,11 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
-import { mountAppShell } from "ui/shell"
-import { mountNavigation } from "ui/navigation"
+import { mountCommandSearch } from "ui/command-search"
 
 export default class extends Controller {
   connect() {
     if (document.documentElement.hasAttribute("data-turbo-preview")) return
-    this.behaviors = [mountAppShell(this.element), mountNavigation()]
+    this.search = mountCommandSearch()
+    // Clear open UI before Turbo clones the page for its restoration cache.
     this.beforeCache = () => this.destroy()
     document.addEventListener("turbo:before-cache", this.beforeCache)
   }
@@ -16,7 +16,7 @@ export default class extends Controller {
   }
 
   destroy() {
-    this.behaviors?.forEach(behavior => behavior.destroy())
-    this.behaviors = []
+    this.search?.destroy()
+    this.search = null
   }
 }

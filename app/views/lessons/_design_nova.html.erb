@@ -1,28 +1,40 @@
+<%# Nova comes in from the sides, never over the text: from the right to answer, from the left with something already learned. %>
 <% if lesson.ready? %>
-  <div class="nova-selection-prompt" data-nova-target="selectionPrompt" hidden>
-    <button type="button" data-action="pointerdown->nova#preserveSelection click->nova#askSelection" aria-controls="nova-panel"><%= image_tag "brand-mark.webp", alt: "", width: 22, height: 22 %><%= nova_text(:ask_nova) %><%= ui_icon "arrow-up-right", size: 14 %></button>
+  <div class="nova-pill" role="toolbar" aria-label="<%= nova_text(:nova_selected_passage) %>" data-nova-target="selectionPrompt" data-action="pointerdown->nova#preserveSelection" hidden>
+    <%= nova_character_tag "curious", size: 34 %>
+    <button type="button" data-action="nova#askSelection" data-prompt="<%= nova_text(:nova_explain_prompt) %>"><%= nova_text(:nova_explain) %></button>
+    <button type="button" data-action="nova#askSelection" data-prompt="<%= nova_text(:nova_example_prompt) %>"><%= nova_text(:nova_example) %></button>
+    <button type="button" data-action="nova#askSelection"><%= nova_text(:nova_ask) %></button>
   </div>
-<% end %>
-<aside class="nova-panel" id="nova-panel" hidden aria-labelledby="nova-conversation-title" data-nova-context="<%= dom_id(lesson) %>">
-  <%= turbo_stream_from lesson, :nova %>
-  <header class="nova-head">
-    <%= image_tag "brand-mark.webp", alt: "", width: 34, height: 34, class: "nova-head-avatar" %>
-    <div class="nova-head-copy">
-      <span id="nova-conversation-title">Nova</span>
-      <small><%= nova_text(:nova_tutor_subtitle) %></small>
+  <aside class="nova-card nova-card--left" id="nova-recall" data-nova-target="recall" data-ideas="<%= lesson.recall_ideas.to_json %>" data-lesson-id="<%= lesson.id %>" data-lesson-path="<%= lesson_path("LESSON") %>" role="dialog" aria-labelledby="nova-recall-term" hidden>
+    <span class="nova-card-character" aria-hidden="true"><%= nova_character_tag "planner", size: 88 %></span>
+    <div class="nova-card-body">
+      <header class="nova-head">
+        <b data-nova-target="recallTitle" data-remember="<%= nova_text(:nova_remember) %>" data-help="<%= nova_text(:nova_might_help) %>"></b>
+        <button type="button" class="nova-icon-button" data-action="nova#closeRecall" aria-label="<%= nova_text(:nova_close_reminder) %>"><%= ui_icon "close", size: 14 %></button>
+      </header>
+      <div class="nova-recall-text" aria-live="polite">
+        <h3 id="nova-recall-term" data-nova-target="recallTerm"></h3>
+        <p data-nova-target="recallMeaning"></p>
+      </div>
+      <div class="nova-suggestions">
+        <a data-nova-target="recallSource" data-action="nova#followRecall" data-here="<%= nova_text(:nova_go_to, section: "SOURCE") %>" data-there="<%= nova_text(:nova_reread, lesson: "SOURCE") %>" data-back="<%= nova_text(:nova_go_back) %>"></a>
+        <button type="button" data-action="nova#askRecall"><%= nova_text(:nova_ask_about_it) %></button>
+      </div>
     </div>
-    <button type="button" class="nova-icon-button" data-action="nova#close" aria-label="<%= nova_text(:close_nova) %>"><%= ui_icon "close", size: 16 %></button>
-  </header>
-  <div class="nova-frame">
-    <div class="nova-scroll">
-      <div class="nova-empty">
-        <%= nova_image_tag "curious", size: 76, loading: "lazy" %>
-        <strong><%= nova_text(:nova_empty_title) %></strong>
-        <p><%= nova_text(:nova_empty_body) %></p>
-      </div>
-      <div class="chat-messages" id="nova-messages" aria-live="polite" aria-relevant="additions text" data-nova-target="messages">
-        <%= render partial: "nova_messages/message", collection: @messages, as: :nova_message, locals: { lesson: lesson } %>
-      </div>
+  </aside>
+<% end %>
+<aside class="nova-card nova-card--right" id="nova-panel" role="dialog" aria-labelledby="nova-conversation-title" hidden>
+  <%= turbo_stream_from lesson, :nova %>
+  <span class="nova-card-character" aria-hidden="true"><% %w[curious breakthrough puzzle].each do |pose| %><%= nova_character_tag pose, size: 88, data: { pose: pose } %><% end %></span>
+  <div class="nova-card-body">
+    <header class="nova-head">
+      <b id="nova-conversation-title">Nova</b>
+      <button type="button" class="nova-earlier" data-action="nova#toggleHistory" data-nova-target="history" aria-pressed="false" hidden><%= nova_text(:nova_earlier) %></button>
+      <button type="button" class="nova-icon-button" data-action="nova#close" aria-label="<%= nova_text(:close_nova) %>"><%= ui_icon "close", size: 14 %></button>
+    </header>
+    <div class="nova-scroll chat-messages" id="nova-messages" aria-live="polite" aria-relevant="additions text" data-nova-target="messages">
+      <%= render partial: "nova_messages/message", collection: @messages, as: :nova_message, locals: { lesson: lesson } %>
     </div>
     <% if lesson.ready? %><%= render "lessons/nova_composer", lesson: lesson %><% end %>
   </div>
