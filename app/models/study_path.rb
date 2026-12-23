@@ -10,6 +10,8 @@ class StudyPath
     @clock = clock
     @course = course
     @today = clock.today
+    # A lesson missed yesterday moves forward before anything is shown.
+    StudySchedule.new(user, clock: clock).refresh!
   end
 
   # Finished before today, oldest first, so the latest one sits right above today.

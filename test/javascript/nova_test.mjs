@@ -117,6 +117,15 @@ nova.closeRecall()
 nova.stuckTargetConnected(problem)
 assert.equal(recall.hidden, true, "the same problem interrupts once")
 
+// Shrinking the window with both open keeps the one used last.
+nova.toggle()
+nova.toggleTerm(term)
+assert.deepEqual([recall.hidden, panel.hidden], [false, false])
+scroller.clientWidth = 390
+fire("resize")
+assert.deepEqual([recall.hidden, panel.hidden], [false, true])
+nova.closeRecall()
+
 // Only one card where both don't fit.
 scroller.clientWidth = 1200
 nova.toggle()
@@ -134,7 +143,8 @@ assert.equal(sent, 2)
 // A part's own terms count as learned only from the problem that follows it.
 nova.documentTargetConnected(part)
 nova.documentTargetConnected({ id: "question", dataset: {}, closest: () => ({ dataset: { section: "1" } }) })
-assert.deepEqual(marked, [["part", 1], ["question", 2]])
+nova.documentTargetConnected({ id: "lesson-part-intro", dataset: {} })
+assert.deepEqual(marked, [["part", 1], ["question", 2], ["lesson-part-intro", -1]])
 
 nova.disconnect()
 assert.equal(listeners.length, 0)

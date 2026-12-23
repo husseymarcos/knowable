@@ -18,7 +18,7 @@ export default class extends Controller {
     listen(document, "keydown", event => this.keydown(event))
     listen(document, "selectionchange", () => { clearTimeout(this.selectionTimer); this.selectionTimer = setTimeout(() => this.capture(), 120) })
     listen(document, "turbo:before-cache", () => { this.closeRecall(); this.close(); this.hideSelectionPrompt() })
-    listen(window, "resize", () => { this.hideSelectionPrompt(); this.place() })
+    listen(window, "resize", () => { this.hideSelectionPrompt(); this.keepOne(); this.place() })
     listen(window, "scroll", () => this.hideSelectionPrompt(), { capture: true })
     listen(this.element, "click", event => this.clicked(event))
     this.helped = new Set()
@@ -214,7 +214,8 @@ export default class extends Controller {
   documentTargetConnected(part) {
     if (!this.hasRecallTarget) return
     // A problem comes after its part, so that part's own terms count as learned.
-    const section = part.dataset.section ? Number(part.dataset.section) : this.sectionAfter(part)
+    // The opening lines come before every part, so only earlier lessons count there.
+    const section = part.id === "lesson-part-intro" ? -1 : part.dataset.section ? Number(part.dataset.section) : this.sectionAfter(part)
     markTerms(part, knownIdeas(this.ideas, this.lessonId, section))
   }
 
@@ -276,6 +277,13 @@ export default class extends Controller {
   }
 
   // Both cards.
+  // Without room for two, the one used last stays.
+  keepOne() {
+    if (!this.card || this.card.hidden || !this.recallOpen || fitsBoth(this.width, this.lessonWidth)) return
+    if (this.latest === "left") this.close()
+    else this.closeRecall()
+  }
+
   get lessonWidth() { return this.hasPanelTarget ? this.panelTarget.offsetWidth : this.width }
 
   place() {

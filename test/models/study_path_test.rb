@@ -41,6 +41,12 @@ class StudyPathTest < ActiveSupport::TestCase
     assert_equal later, path.next_up
   end
 
+  test "a lesson missed yesterday moves forward on any page that shows the path" do
+    missed = add_session("Missed", on: 5)
+
+    assert_equal missed, StudyPath.new(@user, course: @course).next_session
+  end
+
   test "lessons without a day are unplaced, unless their course is paused for exams" do
     stuck = add_session("No room", on: 6)
     stuck.update_column(:scheduled_on, nil)

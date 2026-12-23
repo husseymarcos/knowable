@@ -361,29 +361,6 @@
   font-size: 14px;
   line-height: 1.6;
 }
-.lesson-modes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-bottom: 30px;
-  margin-bottom: 40px;
-  border-bottom: 1px solid var(--lesson-line);
-}
-.lesson-modes a {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-height: 44px;
-  padding: 10px 20px;
-  border-radius: 8px;
-  background: #f4f4f5;
-  font-size: 12px;
-  font-weight: 700;
-}
-.lesson-modes a:nth-child(2) {
-  background: var(--lesson-blue);
-  color: white;
-}
 .lesson-studio .lesson-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -766,10 +743,6 @@
   .lesson-outcome {
     margin: 18px 0 22px;
   }
-  .lesson-modes {
-    padding-bottom: 20px;
-    margin-bottom: 26px;
-  }
 }
 @media (max-width: 850px) {
   .lesson-studio .lesson-layout {
@@ -805,16 +778,6 @@
   }
   .lesson-outcome p {
     margin-top: 8px;
-  }
-  .lesson-modes {
-    gap: 6px;
-    padding-bottom: 24px;
-    margin-bottom: 28px;
-  }
-  .lesson-modes a {
-    padding: 10px 12px;
-    gap: 10px;
-    font-size: 11px;
   }
   .lesson-studio .lesson-document {
     font-size: 18px;
@@ -856,7 +819,6 @@
     :is(
       .lesson-toolbar,
       .lesson-share-dialog,
-      .lesson-modes,
       .lesson-sidebar,
       .lesson-outcome > span,
       .practice-task,
