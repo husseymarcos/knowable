@@ -35,11 +35,17 @@ registry:
 
 builder:
   arch: amd64
-  # CI runners start empty: reuse layers from a tag of the same private image.
+  # CI runners start empty: reuse layers from GitHub Actions cache in CI,
+  # and from a tag of the same private image for local deploys.
   cache:
+<% if ENV["GITHUB_ACTIONS"] -%>
+    type: gha
+    options: mode=max
+<% else -%>
     type: registry
     image: husseymarcos/knowable:build-cache
-    options: mode=max
+    options: mode=max,compression=zstd
+<% end -%>
 
 env:
   clear:
