@@ -37,6 +37,21 @@ class CheckRunTest < ActiveSupport::TestCase
     end
   end
 
+  test "a downloaded Chromium is used only when no browser is configured or installed" do
+    skip "Ferrum finds installed browsers itself outside Linux" unless RUBY_PLATFORM.include?("linux")
+
+    Dir.mktmpdir("browser") do |root|
+      cache = "#{root}/cache"
+      downloads = %w[999 1260].map { |version| "#{cache}/ms-playwright/chromium_headless_shell-#{version}/linux64/chrome-headless-shell" }
+      [ *downloads, "#{root}/installed/chromium" ].each { |path| write_executable(path) }
+
+      assert_equal downloads.last, browser_path(root, "XDG_CACHE_HOME" => cache)
+      assert_equal "/custom/chrome", browser_path(root, "XDG_CACHE_HOME" => cache, "BROWSER_PATH" => "/custom/chrome")
+      assert_equal "", browser_path(root, "XDG_CACHE_HOME" => cache, "PATH" => "#{root}/installed")
+      assert_equal "", browser_path(root, "XDG_CACHE_HOME" => "#{root}/empty")
+    end
+  end
+
   test "focused failures preserve their status and retain the failed command log" do
     Dir.mktmpdir("focused-check") do |root|
       prepare_repository(root)
@@ -111,5 +126,19 @@ class CheckRunTest < ActiveSupport::TestCase
         File.write("#{root}/bin/#{name}", "#!/usr/bin/env ruby\nexit 0\n")
         File.chmod(0o755, "#{root}/bin/#{name}")
       end
+    end
+
+    def write_executable(path)
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, "")
+      File.chmod(0o755, path)
+    end
+
+    def browser_path(root, env)
+      script = "require ARGV.first; Checks::Run.new(ARGV.last); print ENV['BROWSER_PATH']"
+      defaults = { "BROWSER_PATH" => nil, "PATH" => "#{root}/no-browser", "RUBYOPT" => nil }
+      output, status = Open3.capture2e(defaults.merge(env), RbConfig.ruby, "-e", script, Rails.root.join("lib/checks/run.rb").to_s, root)
+      assert status.success?, output
+      output
     end
 end
