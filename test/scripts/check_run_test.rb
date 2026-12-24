@@ -67,7 +67,49 @@ class CheckRunTest < ActiveSupport::TestCase
     end
   end
 
+  test "focused runs reuse the prepared database until its inputs change" do
+    Dir.mktmpdir("reused-database") do |root|
+      prepare_repository(root)
+      FileUtils.mkdir_p("#{root}/db")
+      File.write("#{root}/db/schema.rb", "version 1")
+
+      first, second = Array.new(2) { run_probe_insert(root) }
+      assert_equal [ true, false ], [ first, second ].map { |run| File.exist?("#{run}/prepared") }
+      # Each run writes one row to its own copy, so the second must not see the first's.
+      assert_equal [ 1, 1 ], [ first, second ].map { |run| probe_count(run) }
+
+      File.write("#{root}/db/schema.rb", "version 2")
+      assert File.exist?("#{run_probe_insert(root)}/prepared")
+    end
+  end
+
+  test "a failed database preparation is never reused" do
+    Dir.mktmpdir("failed-database") do |root|
+      prepare_repository(root)
+      2.times do
+        _, stderr, status = Open3.capture3({ "CHECK_FAIL_PREPARE" => "1" }, RbConfig.ruby, "bin/runner", "insert", chdir: root)
+        assert_equal 24, status.exitstatus
+        assert_includes stderr, "FAIL Test database (exit 24)"
+      end
+      assert_empty Dir.glob("#{root}/tmp/agent-check/databases/*")
+    end
+  end
+
   private
+    def run_probe_insert(root)
+      before = Dir.glob("#{root}/tmp/agent-check/runs/*")
+      stdout, stderr, status = Open3.capture3(RbConfig.ruby, "bin/runner", "insert", chdir: root)
+      assert status.success?, stdout + stderr
+      (Dir.glob("#{root}/tmp/agent-check/runs/*") - before).sole
+    end
+
+    def probe_count(run)
+      database = SQLite3::Database.new("#{run}/test.sqlite3")
+      database.get_first_value("SELECT COUNT(*) FROM probes")
+    ensure
+      database&.close
+    end
+
     def prepare_repository(root)
       %w[bin config lib/checks test/javascript].each { |directory| FileUtils.mkdir_p("#{root}/#{directory}") }
       %w[bin/test bin/runner bin/agent-check config/checks.rb lib/checks/run.rb].each do |file|
@@ -85,8 +127,11 @@ class CheckRunTest < ActiveSupport::TestCase
         database = SQLite3::Database.new(path)
         database.busy_timeout = 100
         if ARGV.first == "db:test:prepare"
+          exit 24 if ENV["CHECK_FAIL_PREPARE"]
           database.execute("CREATE TABLE probes (value TEXT)")
+          File.write("#{root}/prepared", "")
         elsif ARGV.first == "runner"
+          database.execute("INSERT INTO probes VALUES ('runner')") if ARGV[1] == "insert"
           puts "runner:#{ARGV.drop(1).join(' ')}"
         elsif ARGV.first == "test"
           if ENV["CHECK_FAIL"]
