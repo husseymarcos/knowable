@@ -1,3 +1,5 @@
+# Every poll is several SQLite queries, all day, whether or not there is work.
+# Only interactive has a student waiting on a short answer, so only it polls fast.
 default: &default
   dispatchers:
     - polling_interval: 1
@@ -10,15 +12,15 @@ default: &default
     - queues: reminders
       threads: 2
       processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
-      polling_interval: 0.1
+      polling_interval: 1
     - queues: default
       threads: 2
       processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
-      polling_interval: 0.1
+      polling_interval: 0.5
     - queues: background
       threads: 1
       processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
-      polling_interval: 0.5
+      polling_interval: 1
 
 development:
   <<: *default
