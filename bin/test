@@ -5,6 +5,7 @@ Dir.chdir(File.expand_path("..", __dir__))
 $stdout.sync = true
 
 run = Checks::Run.new(Dir.pwd)
+run.wait_for_suite_turn if ARGV.none? { |argument| argument.start_with?("test/", "./test/", "/") }
 run.check "Test database", "bin/rails", "db:test:prepare"
 run.check "Rails tests", "bin/rails", "test", *ARGV
 puts "PASS Rails tests; logs: #{run.root}/logs"

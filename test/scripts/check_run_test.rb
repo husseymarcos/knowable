@@ -51,6 +51,54 @@ class CheckRunTest < ActiveSupport::TestCase
     end
   end
 
+  test "full suites take turns while focused runs start at once" do
+    Dir.mktmpdir("suite-turns") do |root|
+      prepare_repository(root)
+      FileUtils.mkdir_p([ "#{root}/barrier", "#{root}/.cache/knowable" ])
+      # One file already in the barrier lets a single fake suite pass it.
+      File.write("#{root}/barrier/peer", "ready")
+      env = { "PATH" => "#{root}/bin:#{ENV.fetch('PATH')}", "CHECK_BARRIER" => "#{root}/barrier",
+        "HOME" => root, "CI" => nil, "KNOWABLE_SUITE_TURN" => nil }
+
+      File.open("#{root}/.cache/knowable/suite.lock", File::RDWR | File::CREAT) do |held|
+        held.flock(File::LOCK_EX)
+        _, _, focused = Open3.capture3(env, RbConfig.ruby, "bin/test", "test/models/example_test.rb", chdir: root)
+        assert focused.success?
+        FileUtils.rm(Dir.glob("#{root}/barrier/run-*"))
+
+        Open3.popen2e(env, RbConfig.ruby, "bin/test", chdir: root) do |_, output, full|
+          assert_match(/\AWAIT /, output.gets)
+          assert_empty Dir.glob("#{root}/barrier/run-*")
+          held.flock(File::LOCK_UN)
+          assert_includes output.read, "PASS Rails tests"
+          assert full.value.success?
+        end
+      end
+    end
+  end
+
+  test "stopping a run stops the test processes it started" do
+    Dir.mktmpdir("stopped-run") do |root|
+      prepare_repository(root)
+      File.write("#{root}/bin/rails", <<~SH)
+        #!/bin/sh
+        [ "$1" = "test" ] || exit 0
+        sleep 60 &
+        echo $! > "#{root}/worker.partial" && mv "#{root}/worker.partial" "#{root}/worker.pid"
+        wait
+      SH
+      env = { "PATH" => "#{root}/bin:#{ENV.fetch('PATH')}", "HOME" => root }
+      pid = Process.spawn(env, RbConfig.ruby, "bin/test", "test/models/example_test.rb", chdir: root, out: File::NULL, err: File::NULL)
+      Timeout.timeout(30) { sleep 0.05 until File.exist?("#{root}/worker.pid") }
+      worker = File.read("#{root}/worker.pid").to_i
+
+      Process.kill(:TERM, pid)
+      Process.wait(pid)
+      Timeout.timeout(5) { sleep 0.05 while running?(worker) }
+      assert_not running?(worker)
+    end
+  end
+
   test "bin/runner prepares an isolated database and streams runner output" do
     Dir.mktmpdir("runner-check") do |root|
       prepare_repository(root)
@@ -68,6 +116,12 @@ class CheckRunTest < ActiveSupport::TestCase
   end
 
   private
+    # A stopped process can linger as a zombie until its new parent reaps it.
+    def running?(pid)
+      state = `ps -o stat= -p #{pid}`.strip
+      state.present? && !state.start_with?("Z")
+    end
+
     def prepare_repository(root)
       %w[bin config lib/checks test/javascript].each { |directory| FileUtils.mkdir_p("#{root}/#{directory}") }
       %w[bin/test bin/runner bin/agent-check config/checks.rb lib/checks/run.rb].each do |file|
