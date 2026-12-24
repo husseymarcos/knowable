@@ -45,3 +45,9 @@
 
 # Full-size originals for bin/build-images and bin/build-fonts; the app ships the built files.
 /asset-sources/
+
+# Tests, docs, and lint configs are not needed in the production image.
+/test/
+/*.md
+/.rubocop.yml
+/skills-lock.json

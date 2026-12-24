@@ -38,14 +38,9 @@ builder:
   # CI runners start empty: reuse layers from GitHub Actions cache in CI,
   # and from a tag of the same private image for local deploys.
   cache:
-<% if ENV["GITHUB_ACTIONS"] -%>
-    type: gha
-    options: mode=max
-<% else -%>
-    type: registry
+    type: <%= ENV["GITHUB_ACTIONS"] && "gha" || "registry" %>
     image: husseymarcos/knowable:build-cache
-    options: mode=max,compression=zstd
-<% end -%>
+    options: <%= ENV["GITHUB_ACTIONS"] && "mode=max" || "mode=max,compression=zstd" %>
 
 env:
   clear:
