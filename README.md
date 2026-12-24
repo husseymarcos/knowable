@@ -23,8 +23,8 @@ Run the complete CI checks with either entry point:
 
 Both use the checks defined in `config/checks.rb`, including Rails and JavaScript
 tests, seeds, lint, local references, and security audits. GitHub Actions runs the
-same checks in groups via `bin/agent-check --group GROUP` (`lint`, `scan_ruby`,
-`scan_js`, or `test`). Install Node.js and Chrome/Chromium for the test group.
+same checks in groups via `bin/agent-check --group GROUP` (`static`
+or `test`). Install Node.js and Chrome/Chromium for the test group.
 
 ## Frontend assets
 

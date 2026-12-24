@@ -10,37 +10,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  scan_ruby:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-
-      - name: Run Ruby security checks
-        run: bin/agent-check --group scan_ruby
-      
-  scan_js:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-
-      - name: Run JavaScript security checks
-        run: bin/agent-check --group scan_js
-
-  lint:
+  # One job, because setup takes longer than any of these checks.
+  static:
     runs-on: ubuntu-latest
     env:
       RUBOCOP_CACHE_ROOT: tmp/agent-check/rubocop
@@ -63,15 +34,15 @@ jobs:
           restore-keys: |
             rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
 
-      - name: Run lint and navigation checks
-        run: bin/agent-check --group lint
+      - name: Run lint, navigation, and security checks
+        run: bin/agent-check --group static
 
   test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [ 1, 2, 3 ]
+        shard: [ 1, 2 ]
 
     # services:
     #  redis:
@@ -127,4 +98,4 @@ jobs:
           package-manager-cache: false
 
       - name: Run Rails, JavaScript, and seed checks
-        run: bin/agent-check --group test --shard ${{ matrix.shard }}/3
+        run: bin/agent-check --group test --shard ${{ matrix.shard }}/2

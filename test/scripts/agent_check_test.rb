@@ -88,10 +88,9 @@ class AgentCheckTest < ActiveSupport::TestCase
     assert_equal Checks.test_files, sharded_files.sort
     assert_equal sharded_files.uniq.size, sharded_files.size, "Sharded test files must not overlap"
 
-    output, status, commands = run_check(args: [ "--group", "scan_js" ])
+    output, status, commands = run_check(args: [ "--group", "static" ])
     assert status.success?, output
-    assert_equal [ [ "bundle", [ "check" ] ], [ "importmap", [ "audit" ] ] ],
-      commands.map { |command| [ command.fetch("name"), command.fetch("args") ] }
+    assert_equal %w[bundle rubocop check-frontend brakeman importmap bundler-audit], commands.map { |command| command.fetch("name") }
   end
 
   test "unknown groups fail instead of silently passing an empty suite" do
@@ -136,7 +135,7 @@ class AgentCheckTest < ActiveSupport::TestCase
 
     assert status.success?, output
     assert_includes output, "PASS All agent checks"
-    assert_equal %w[bundle node bundle rubocop check-frontend bundler-audit importmap brakeman rails rails node rails], commands.map { |command| command.fetch("name") }
+    assert_equal %w[bundle node bundle rubocop check-frontend brakeman importmap bundler-audit rails rails node rails], commands.map { |command| command.fetch("name") }
     assert_equal [ "--quiet", "--no-pager", "--exit-on-warn", "--exit-on-error" ], commands.find { |command| command.fetch("name") == "brakeman" }.fetch("args")
     assert_equal [ [ "db:test:prepare" ], [ "test", "--verbose" ], [ "db:seed:replant" ] ],
       commands.select { |command| command.fetch("name") == "rails" }.map { |command| command.fetch("args") }

@@ -1,6 +1,6 @@
 # Shared by bin/agent-check, bin/ci, and the GitHub Actions jobs.
 module Checks
-  GROUPS = %w[lint scan_ruby scan_js test].freeze
+  GROUPS = %w[static test].freeze
 
   BROWSER_PROBE = <<~'RUBY'
     require "ferrum"
@@ -51,18 +51,19 @@ module Checks
     end
 
     checks = [
-      [ "lint", "Local references", RbConfig.ruby, "bin/check-local-references" ],
-      [ "lint", "Agent context", RbConfig.ruby, "bin/check-agent-context" ],
+      [ "static", "Local references", RbConfig.ruby, "bin/check-local-references" ],
+      [ "static", "Agent context", RbConfig.ruby, "bin/check-agent-context" ],
       [ nil, "Bundle prerequisites", "bundle", "check" ]
     ]
     checks << [ "test", "Node prerequisite", "node", "--version" ] if run_js_and_seeds
     checks << [ "test", "Browser prerequisite", "bundle", "exec", "ruby", "-e", BROWSER_PROBE ] if run_browser_probe
     checks.concat([
-      [ "lint", "Ruby lint", "bin/rubocop" ],
-      [ "lint", "Frontend structure and CSS", RbConfig.ruby, "bin/check-frontend" ],
-      [ "scan_ruby", "Gem audit", "bin/bundler-audit" ],
-      [ "scan_js", "Importmap audit", "bin/importmap", "audit" ],
-      [ "scan_ruby", "Brakeman", "bin/brakeman", "--quiet", "--no-pager", "--exit-on-warn", "--exit-on-error" ],
+      [ "static", "Ruby lint", "bin/rubocop" ],
+      [ "static", "Frontend structure and CSS", RbConfig.ruby, "bin/check-frontend" ],
+      [ "static", "Brakeman", "bin/brakeman", "--quiet", "--no-pager", "--exit-on-warn", "--exit-on-error" ],
+      # Last, because a new advisory can fail these without any change here.
+      [ "static", "Importmap audit", "bin/importmap", "audit" ],
+      [ "static", "Gem audit", "bin/bundler-audit" ],
       [ "test", "Test database", "bin/rails", "db:test:prepare" ],
       rails_test_command
     ])
