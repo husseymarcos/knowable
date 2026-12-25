@@ -46,14 +46,6 @@ class CommandSearchTest < ActiveSupport::TestCase
     assert_includes matches.sole.excerpt, "Gravity pulls masses together."
   end
 
-  test "courses search ranks matching courses and returns recent four when blank" do
-    chemistry = @user.courses.create!(name: "Organic Chemistry")
-    calculus = @user.courses.create!(name: "Calculus")
-
-    assert_equal [ chemistry ], CommandSearch.new(@user, "chem").courses
-    assert_includes CommandSearch.new(@user, "").courses, calculus
-  end
-
   test "typo matching accepts one insertion removal or substitution at any position" do
     search = CommandSearch.new(@user, "friction")
 

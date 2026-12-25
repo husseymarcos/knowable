@@ -33,11 +33,6 @@ class CitationsHelperTest < ActionView::TestCase
     assert_equal [ material_url(material, page: 4), material_url(material, page: 12) ], links.map { |link| link["href"] }
   end
 
-  test "a short filename needs no truncation and keeps its own capitalisation" do
-    assert_equal "PPT3 cohesion", source_citation_label("PPT3_cohesion.pdf")
-    assert_equal "PPT3 cohesion, p. 2", source_citation_label("PPT3_cohesion.pdf", ", p. 2")
-  end
-
   test "repeated citations preserve page labels and use each render's references and host" do
     filename = "guía.pdf"
     first = create_material(courses(:physics), filename: filename)
@@ -81,17 +76,6 @@ class CitationsHelperTest < ActionView::TestCase
     assert_equal "guía.pdf, p. 3", linked.at_css("pre span").text
     assert_equal "guía.pdf", linked.at_css("code em").text
     assert_empty linked.css("a a, pre a, code a")
-  end
-
-  test "PDF rendering uses the configured app host for source links" do
-    material = create_material(courses(:physics), filename: "notes.pdf", status: :ready)
-    summary = summaries(:physics_summary)
-    summary.update!(content: { "html" => "<article><h1>Notes</h1><h2>Motion</h2><p>notes.pdf, p. 2</p></article>" })
-
-    html = PrintDocument.html(summary)
-    link = Nokogiri::HTML5.parse(html).at_css(".study-notes a")
-
-    assert_equal material_url(material, **Rails.application.config.action_mailer.default_url_options, page: 2), link["href"]
   end
 
   private

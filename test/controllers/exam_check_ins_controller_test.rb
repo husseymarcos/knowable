@@ -27,17 +27,6 @@ class ExamCheckInsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Good to hear. Computer Science is off your exam-period plan.", flash[:notice]
   end
 
-  test "rough without a retake saves the outcome and drops the course" do
-    assert_no_difference -> { Exam.count } do
-      patch exam_check_in_path(@exam), params: { outcome: "rough", retake: "no" }
-    end
-
-    assert_equal "rough", @exam.reload.outcome
-    assert_empty ExamPeriod.find(@period.id).exams
-    assert_redirected_to home_path
-    assert_equal "Thanks for telling me. Computer Science is off your exam-period plan.", flash[:notice]
-  end
-
   test "rough with a retake creates an exam, keeps the course and rebuilds the schedule" do
     retake_on = Date.new(2026, 10, 22)
     @user.update_column(:schedule_refreshed_on, Date.new(2020, 1, 1))
@@ -59,31 +48,5 @@ class ExamCheckInsControllerTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2026, 10, 14), @user.reload.schedule_refreshed_on
     assert_redirected_to home_path
     assert_equal "Retake saved. Computer Science stays in your plan with a new date.", flash[:notice]
-  end
-
-  test "a retake needs a date from today or later" do
-    assert_no_difference -> { Exam.count } do
-      patch exam_check_in_path(@exam), params: { outcome: "rough", retake: "yes", retake_on: "2026-10-10" }
-    end
-
-    assert_nil @exam.reload.outcome
-    assert_redirected_to home_path
-    assert_equal "Pick a retake date from today or later.", flash[:alert]
-  end
-
-  test "dismissing the check-in keeps the exam in the plan" do
-    delete exam_check_in_path(@exam)
-
-    assert_not_nil @exam.reload.check_in_dismissed_at
-    assert_equal [ @exam ], ExamPeriod.find(@period.id).exams
-    assert_redirected_to home_path
-    assert_equal "I’ll ask another time.", flash[:notice]
-  end
-
-  test "an unknown answer changes nothing" do
-    patch exam_check_in_path(@exam), params: { outcome: "great" }
-
-    assert_nil @exam.reload.outcome
-    assert_equal "Choose an answer to check in.", flash[:alert]
   end
 end

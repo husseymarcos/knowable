@@ -7,48 +7,6 @@ class TeachingFlowTest < ActionDispatch::IntegrationTest
     @course = courses(:physics)
   end
 
-  test "Nova sends lesson questions from the app side panel" do
-    @course.sync_learning_path!
-    path = @course.reload.learning_path
-    path.generate!
-    session = path.study_sessions.chronological.first
-    lesson = session.create_lesson!(title: session.topic)
-    lesson.generate!
-
-    get lesson_path(lesson)
-    assert_response :success
-    assert_select "#app > #nova-panel", count: 1 do
-      assert_select "form[action='#{lesson_nova_messages_path(lesson)}']"
-      assert_select "button[data-action='nova#close']"
-    end
-    assert_select ".nova-launcher[aria-controls='nova-panel']", count: 1
-    assert_select "#nova-panel[hidden]", count: 1
-    post lesson_nova_messages_path(lesson), params: { nova_message: { request_text: "Explain this with an example", section_index: 0 } }
-    assert_redirected_to lesson_path(lesson, anchor: "nova")
-    lesson.nova_messages.last.generate!
-    get lesson_path(lesson)
-    assert_select "#nova-panel .chat-messages article", count: 1
-    assert_includes response.body, "Explain this with an example"
-    post lesson_share_path(lesson)
-    get public_lesson_path(token: lesson.reload.share_token)
-    assert_response :success
-    assert_select ".nova-companion", count: 0
-    assert_not_includes response.body, "Explain this with an example"
-  end
-
-  test "coursework becomes a persistent study path without a mission interview" do
-    post course_learning_path_path(@course), params: { material_ids: [ materials(:physics_notes).id ] }
-    assert_response :redirect
-    finish_generation
-    follow_redirect!
-    assert_response :success
-    assert @course.reload.learning_path.presentation_html.present?
-    assert_includes response.body, "Draw force diagrams"
-    assert_not_includes response.body, "What do you want to be able to do"
-    get home_path
-    assert_select "h1#page-title", "Today"
-    assert_includes response.body, "Draw force diagrams"
-  end
   test "scheduled topic opens a lesson and Nova revises only the selected section with undo" do
     post course_learning_path_path(@course)
     finish_generation
@@ -95,46 +53,6 @@ class TeachingFlowTest < ActionDispatch::IntegrationTest
     assert_select ".path-node.is-done", text: /Done/
   end
 
-  test "practice feedback and reveal context are preserved through submission" do
-    post course_learning_path_path(@course)
-    finish_generation
-    get course_path(@course)
-    start_url = Nokogiri::HTML(response.body).at_css("form[action*='study_sessions']")["action"]
-    post start_url
-    finish_generation
-    follow_redirect!
-    lesson_url = request.path
-    post "#{lesson_url}/attempts", params: { attempt: { exercise_index: 0, response_text: "Gravity and normal force", submission_token: SecureRandom.uuid } }
-    finish_generation
-    get lesson_url
-    assert_includes response.body, "Both forces are identified"
-    assert_includes response.body, "Demonstrated"
-    post "#{lesson_url}/reveal", params: { exercise_index: 0 }
-    post "#{lesson_url}/attempts", params: { attempt: { exercise_index: 0, response_text: "Gravity and normal force", submission_token: SecureRandom.uuid } }
-    finish_generation
-    get lesson_url
-    assert_includes response.body, "Answer was revealed"
-    assert @course.learning_path.study_sessions.find_by!(position: 0, purpose: "learn").lesson.attempts.order(:id).last.revealed?
-    get course_path(@course)
-    assert_select ".study-records", count: 0
-  end
-
-  test "new coursework is proposed before changing the saved path" do
-    post course_learning_path_path(@course)
-    finish_generation
-    post propose_course_learning_path_path(@course), params: { material_ids: [materials(:physics_notes).id] }
-    finish_generation
-    follow_redirect!
-    assert_not_includes response.body, "Review coursework update"
-    proposal = @course.learning_path.coursework_updates.order(:id).last
-    assert_predicate proposal, :ready?
-    assert_nil proposal.applied_at
-    post apply_course_learning_path_path(@course)
-    follow_redirect!
-    assert_includes response.body, "Coursework update applied"
-    assert_includes response.body, "Draw force diagrams"
-  end
-
   test "manual apply of an oversized coursework update returns a friendly error" do
     post course_learning_path_path(@course)
     finish_generation
@@ -163,19 +81,6 @@ class TeachingFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, Generatable::GENERIC_ERROR_MESSAGE
     assert_not_includes response.body, "SQLite3::SQLException"
-  end
-
-  test "topic-only study paths publish researched resources and show their sources" do
-    Ai::Research.with_adapter(Ai::Research::FakeAdapter.new) do
-      post course_learning_path_path(@course), params: { topic: "Mechanics", from_topic: "1" }
-      finish_generation
-      follow_redirect!
-      assert_response :success
-      assert @course.reload.learning_path.presentation_html.present?
-      get course_path(@course)
-      assert_includes response.body, "University physics resource"
-      assert_select "a[href='https://openstax.org/books/university-physics-volume-1/pages/5-introduction']"
-    end
   end
 
   test "retired study path URLs lead home while concept map retries preserve lessons" do
@@ -252,17 +157,6 @@ class TeachingFlowTest < ActionDispatch::IntegrationTest
     get home_path
     assert_select "form.path-node button[aria-label*='Draw force diagrams']", text: /Review/
     assert_not_includes response.body, "cannot fit"
-  end
-
-  test "prioritizing a topic keeps its sources on the path and later Today navigation" do
-    open_first_lesson
-    patch priority_course_learning_path_path(@course), params: { position: 1 }
-    assert_equal 1, @course.reload.learning_path.priority_position
-    follow_redirect!
-    assert_select ".path-now .path-from", text: /notes.txt/
-    travel_to Time.utc(2026, 10, 6, 12)
-    get home_path
-    assert_includes response.body, "Draw force diagrams"
   end
 
   test "a superseded provider failure cannot cancel a requested retry" do

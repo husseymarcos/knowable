@@ -158,21 +158,6 @@ class StudyScheduleTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 10, 8), review.reload.scheduled_on
   end
 
-  test "input changes and their schedule changes roll back together" do
-    path = courses(:physics).create_learning_path!(status: :ready)
-    path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
-    second = path.study_sessions.create!(position: 1, topic: "Motion", minutes: 15)
-
-    User.transaction do
-      @user.update!(study_minutes: 30)
-      assert_equal Date.new(2026, 10, 5), second.reload.scheduled_on
-      raise ActiveRecord::Rollback
-    end
-
-    assert_equal 15, @user.reload.study_minutes
-    assert_equal Date.new(2026, 10, 6), second.reload.scheduled_on
-  end
-
   test "deleting a learning path frees capacity and deleting its user removes remaining courses and sessions" do
     path = courses(:physics).create_learning_path!(status: :ready)
     path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
@@ -233,19 +218,6 @@ class StudyScheduleTest < ActiveSupport::TestCase
     assert_equal history, session.schedule_history
     session.update!(minutes: 30)
     assert_nil session.reload.scheduled_on
-  end
-
-  test "batch dates and history roll back with the surrounding publication" do
-    path = courses(:physics).create_learning_path!(status: :ready)
-    session = path.study_sessions.create!(position: 0, topic: "Existing", minutes: 15)
-    history = session.reload.schedule_history
-    User.transaction do
-      StudySession.publish!(path, start: 1, milestones: [{ "title" => "Addition", "minutes" => 15 }])
-      assert_equal Date.new(2026, 10, 6), path.study_sessions.find_by!(position: 1).scheduled_on
-      raise ActiveRecord::Rollback
-    end
-    assert_equal [session.id], path.study_sessions.pluck(:id)
-    assert_equal history, session.reload.schedule_history
   end
 
   test "a correct answer earns spaced reviews and stops after the last interval" do

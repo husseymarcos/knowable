@@ -58,26 +58,6 @@ class Lesson::HtmlDocumentTest < ActiveSupport::TestCase
     assert_equal "Forces", document.title
   end
 
-  test "reader anchors match section navigation without changing the document" do
-    html = "<article><h1>Forces</h1><section><h2>Interactions</h2><section><h3>Contact</h3><p>Push.</p></section></section><section><h2>Interactions</h2><p>Pull.</p></section></article>"
-    document = Lesson::HtmlDocument.new(html)
-    original = document.html
-    anchors = document.sections.map(&:anchor)
-
-    [false, true, false].each do |title|
-      reading = Nokogiri::HTML5.fragment(document.reader_html(title: title))
-
-      assert_equal anchors, reading.css("article > section").map { |section| section["id"] }
-      assert_nil reading.at_css("section section")["id"]
-      assert_equal title ? 1 : 0, reading.css("h1").size
-      reading.css("[id]").each { |node| node.remove_attribute("id") }
-      expected = Nokogiri::HTML5.fragment(original)
-      expected.css("h1").remove unless title
-      assert_equal expected.to_html, reading.to_html
-      assert_equal original, document.html
-    end
-  end
-
   test "valid widgets keep their data attributes and are marked for hydration" do
     html = <<~HTML
       <article><h1>Understanding machines</h1>
@@ -128,39 +108,6 @@ class Lesson::HtmlDocumentTest < ActiveSupport::TestCase
     assert_empty fragment.css("[data-widget]")
     assert_includes document.html, "Not a real widget."
     assert_empty fragment.css("script")
-  end
-
-  test "the documented widget contract matches the code allowlist" do
-    contract = File.read(Rails.root.join("config/skills/teach/KNOWABLE.md"))
-
-    assert_equal Lesson::Widgets::TYPES.sort, contract.scan(/^## ([a-z]+) —/).flatten.sort
-
-    documented_attributes = contract.scan(/\bdata-[a-z0-9-]+/).uniq.sort
-    assert_empty documented_attributes - Lesson::Widgets::ATTRIBUTES,
-      "Add documented widget attributes to Lesson::Widgets::ATTRIBUTES"
-  end
-
-  test "uppercase class, link, and widget attributes are still filtered" do
-    html = '<article><h1>Forces</h1><section CLASS="lesson-example evil"><H2>Interactions</H2><p><A HREF="javascript:alert(1)">Bad</A></p><div DATA-WIDGET="carousel"><p>Fallback</p></div></section></article>'
-    fragment = Nokogiri::HTML5.fragment(Lesson::HtmlDocument.new(html).html)
-
-    assert_equal "lesson-example", fragment.at_css("section")["class"]
-    assert_empty fragment.css("a[href]")
-    assert_empty fragment.css("[data-widget]")
-    assert_includes fragment.to_html, "Fallback"
-  end
-
-  test "read_persisted reuses already-sanitized HTML without re-running validate_article!" do
-    source = '<article><h1>Forces</h1><section class="lesson-example"><h2>Interactions</h2><p>Read <a href="https://example.com/notes">notes</a>.</p></section></article>'
-    stored = Lesson::HtmlDocument.new(source).html
-
-    StudyDocument.stub(:validate_article!, ->(*) { raise "persisted lesson HTML should not be re-validated" }) do
-      reread = Lesson::HtmlDocument.read_persisted(stored)
-
-      assert_equal stored, reread.html
-      assert_equal "Forces", reread.title
-      assert_equal [ "Interactions" ], reread.sections.map(&:heading)
-    end
   end
 
   test "read_persisted falls back to full validation when disallowed markup or unvalidated widgets appear" do

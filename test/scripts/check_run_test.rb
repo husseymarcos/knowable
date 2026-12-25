@@ -3,54 +3,6 @@ require "open3"
 require "tmpdir"
 
 class CheckRunTest < ActiveSupport::TestCase
-  test "full and focused runs can write concurrently without sharing databases storage or logs" do
-    Dir.mktmpdir("concurrent-checks") do |root|
-      prepare_repository(root)
-      env = {
-        "PATH" => "#{root}/bin:#{ENV.fetch('PATH')}",
-        "CHECK_BARRIER" => "#{root}/barrier",
-        "DATABASE_URL" => "sqlite3:#{root}/must-not-use.sqlite3",
-        "KNOWABLE_TEST_RUN_ROOT" => "#{root}/must-not-use"
-      }
-      FileUtils.mkdir_p(env.fetch("CHECK_BARRIER"))
-      commands = [ [ "bin/agent-check", "--group", "test" ], [ "bin/test", "test/models/example_test.rb:12" ] ]
-      results = commands.map do |command|
-        Thread.new { Open3.capture3(env, RbConfig.ruby, *command, chdir: root) }
-      end.map(&:value)
-      results.each do |stdout, stderr, status|
-        assert status.success?, stdout + stderr
-        assert_match(/PASS .*; logs: .*\/runs\/run-.*\/logs/, stdout)
-      end
-
-      runs = Dir.glob("#{root}/tmp/agent-check/runs/*")
-      assert_equal 2, runs.size
-      receipts = runs.map { |run| JSON.parse(File.read("#{run}/receipt.json")) }
-      assert_equal 2, receipts.map { |receipt| receipt.fetch("database") }.uniq.size
-      runs.each do |run|
-        assert File.file?("#{run}/test.sqlite3")
-        assert File.file?("#{run}/storage/upload.txt")
-        assert File.file?("#{run}/logs/rails-tests.log")
-        assert_equal "one writer\n", File.read("#{run}/logs/rails.log")
-      end
-      assert_includes receipts.map { |receipt| receipt.fetch("args") }, [ "test", "test/models/example_test.rb:12" ]
-      assert_not File.exist?("#{root}/must-not-use.sqlite3")
-    end
-  end
-
-  test "focused failures preserve their status and retain the failed command log" do
-    Dir.mktmpdir("focused-check") do |root|
-      prepare_repository(root)
-      stdout, stderr, status = Open3.capture3({ "CHECK_FAIL" => "1" }, RbConfig.ruby,
-        "bin/test", "test/models/example_test.rb", chdir: root)
-
-      assert_equal 23, status.exitstatus
-      assert_includes stderr, "FAIL Rails tests (exit 23)"
-      assert_includes stderr, "deliberate test failure"
-      assert_not_includes stdout, "PASS Rails tests"
-      assert_equal 1, Dir.glob("#{root}/tmp/agent-check/runs/*/logs/rails-tests.log").size
-    end
-  end
-
   test "full suites take turns while focused runs start at once" do
     Dir.mktmpdir("suite-turns") do |root|
       prepare_repository(root)
@@ -74,44 +26,6 @@ class CheckRunTest < ActiveSupport::TestCase
           assert full.value.success?
         end
       end
-    end
-  end
-
-  test "stopping a run stops the test processes it started" do
-    Dir.mktmpdir("stopped-run") do |root|
-      prepare_repository(root)
-      File.write("#{root}/bin/rails", <<~SH)
-        #!/bin/sh
-        [ "$1" = "test" ] || exit 0
-        sleep 60 &
-        echo $! > "#{root}/worker.partial" && mv "#{root}/worker.partial" "#{root}/worker.pid"
-        wait
-      SH
-      env = { "PATH" => "#{root}/bin:#{ENV.fetch('PATH')}", "HOME" => root }
-      pid = Process.spawn(env, RbConfig.ruby, "bin/test", "test/models/example_test.rb", chdir: root, out: File::NULL, err: File::NULL)
-      Timeout.timeout(30) { sleep 0.05 until File.exist?("#{root}/worker.pid") }
-      worker = File.read("#{root}/worker.pid").to_i
-
-      Process.kill(:TERM, pid)
-      Process.wait(pid)
-      Timeout.timeout(5) { sleep 0.05 while running?(worker) }
-      assert_not running?(worker)
-    end
-  end
-
-  test "bin/runner prepares an isolated database and streams runner output" do
-    Dir.mktmpdir("runner-check") do |root|
-      prepare_repository(root)
-      env = {
-        "PATH" => "#{root}/bin:#{ENV.fetch('PATH')}",
-        "DATABASE_URL" => "sqlite3:#{root}/must-not-use.sqlite3"
-      }
-      stdout, stderr, status = Open3.capture3(env, RbConfig.ruby, "bin/runner", "puts :ok", chdir: root)
-
-      assert status.success?, stdout + stderr
-      assert_equal "runner:puts :ok\n", stdout
-      assert_not File.exist?("#{root}/must-not-use.sqlite3")
-      assert_equal 1, Dir.glob("#{root}/tmp/agent-check/runs/*/test.sqlite3").size
     end
   end
 

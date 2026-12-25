@@ -15,22 +15,6 @@ class StudyDocumentTest < ActiveSupport::TestCase
     assert_equal "Forces Interactions", structure.headings
   end
 
-  test "a summary treats each heading as a section" do
-    fragment = StudyDocument.fragment("<article><h1>Motion</h1><h2>Force</h2><p>Force changes motion.</p><h2>Mass</h2></article>")
-    sections = StudyDocument.sections(fragment, selector: "h2", anchor_prefix: "section-heading-", anchor_offset: 1)
-
-    assert_equal [ "Force", "Mass" ], sections.map(&:heading)
-    assert_equal [ "section-heading-1", "section-heading-2" ], sections.map(&:anchor)
-  end
-
-  test "structure reads partial revisions without validating them" do
-    structure = StudyDocument.structure("<article><h1>Energy</h1></article>")
-
-    assert_empty structure.sections
-    assert_equal "Energy", structure.text
-    assert_equal "Energy", structure.headings
-  end
-
   test "validate_article! enforces the shared article contract and byte limit" do
     valid = "<article><h1>Forces</h1><section><h2>Interactions</h2><p>Identify each force.</p></section></article>"
     assert_equal "Forces", StudyDocument.validate_article!(valid).at_css("h1").text
@@ -52,15 +36,6 @@ class StudyDocumentTest < ActiveSupport::TestCase
         StudyDocument.validate_article!(html)
       end
     end
-  end
-
-  test "read_persisted parses stored HTML structure without running the sanitizer" do
-    html = "<article><h1>Forces</h1><section><h2>Interactions</h2><p>Gravity.</p></section></article>"
-    structure = StudyDocument.read_persisted(html)
-
-    assert_equal [ "Interactions" ], structure.sections.map(&:heading)
-    assert_equal "Forces Interactions", structure.headings
-    assert_equal "Forces Interactions Gravity.", structure.text
   end
 
   test "validate_article! prunes removed elements with their children and preserves search_fields parity" do

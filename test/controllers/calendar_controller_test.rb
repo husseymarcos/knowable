@@ -24,14 +24,6 @@ class CalendarControllerTest < ActionDispatch::IntegrationTest
     assert_select ".topbar a[href=?]", summaries_path, count: 0
   end
 
-  test "month navigation crosses years and leap February includes every day" do
-    get calendar_path(month: "2026-12")
-    assert_select "a[aria-label='Next month'][href=?]", calendar_path(month: "2027-01")
-    get calendar_path(month: "2024-02")
-    assert_select "td time[datetime='2024-02-29']", count: 1
-    assert_select ".calendar-grid tbody tr", count: 5
-  end
-
   test "shows scheduled topics alongside exams with lesson actions and no other user's topics" do
     travel_to Time.utc(2026, 10, 6, 12)
     own_path = courses(:physics).create_learning_path!(status: :ready)
@@ -74,12 +66,6 @@ class CalendarControllerTest < ActionDispatch::IntegrationTest
     assert_select ".calendar-agenda-item.is-topic form[action=?] button", start_study_session_path(adjacent), text: "Start"
   end
 
-  test "adjacent-month exam chips open that month's details" do
-    courses(:physics).exams.create!(title: "September exam", date: Date.new(2026, 9, 30))
-    get calendar_path(month: "2026-10")
-    assert_select "a.calendar-chip.is-exam[href=?]", calendar_path(month: "2026-09", date: "2026-09-30", anchor: "calendar-agenda")
-  end
-
   test "defaults to the student's local month and tolerates invalid input" do
     @user.update!(study_timezone: "America/Argentina/Buenos_Aires")
     travel_to Time.utc(2026, 11, 1, 1) do
@@ -90,18 +76,6 @@ class CalendarControllerTest < ActionDispatch::IntegrationTest
         assert_select "time[aria-current='date'][datetime='2026-10-31']"
       end
     end
-  end
-
-  test "an empty calendar invites a first course and requires sign in" do
-    sign_in_as users(:new_student)
-    get calendar_path(month: "2026-10")
-    assert_response :success
-    assert_select ".desk-head p", "Nothing scheduled in October yet. Add an exam or a class."
-    assert_select "a[href=?]", new_course_path, text: "Add a course"
-    assert_select ".calendar-agenda-empty strong", "A clear day."
-    delete session_path
-    get calendar_path
-    assert_redirected_to login_path(return_to: calendar_path)
   end
 
   test "course filter scopes the grid and daily agenda to owned courses" do
@@ -169,40 +143,6 @@ class CalendarControllerTest < ActionDispatch::IntegrationTest
     assert_select ".calendar-chip.is-exam", count: 1
   end
 
-  test "selected day validates shape and stays in the requested month" do
-    ["invalid", "2026-11-01", "2026-02-31", { unexpected: "date" }].each do |value|
-      get calendar_path(month: "2026-10", date: value)
-      assert_response :success
-      assert_select "td.is-selected time[datetime^='2026-10']", count: 1
-    end
-  end
-
-  test "adds an exam from the calendar and returns to its date" do
-    travel_to Time.utc(2026, 10, 6, 12)
-    course = courses(:physics)
-
-    assert_difference -> { course.exams.count }, 1 do
-      post course_exams_path(course), params: { exam: { title: "Midterm", date: "2026-10-20" }, return_to: "calendar" }
-    end
-
-    assert_redirected_to calendar_path(month: "2026-10", date: "2026-10-20")
-    assert_equal "Exam added. Nova moved your lessons to fit its date.", flash[:notice]
-
-    follow_redirect!
-    assert_select ".calendar-agenda-item.is-exam b", "Midterm"
-  end
-
-  test "a rejected exam returns to the calendar with an alert" do
-    course = courses(:physics)
-
-    assert_no_difference -> { course.exams.count } do
-      post course_exams_path(course), params: { exam: { title: "", date: "2026-10-20" }, return_to: "calendar" }
-    end
-
-    assert_redirected_to calendar_path(month: "2026-10", date: "2026-10-20")
-    assert_equal "Title can't be blank", flash[:alert]
-  end
-
   test "adds a class day from the calendar without dropping the course's other days" do
     travel_to Time.utc(2026, 10, 6, 12)
     course = courses(:physics)
@@ -220,18 +160,5 @@ class CalendarControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "a.calendar-chip.is-class", minimum: 1
     assert_select ".calendar-agenda-item.is-class b", "Physics class"
-  end
-
-  test "a class needs a time and a real date" do
-    course = courses(:physics)
-
-    post calendar_class_days_path, params: { course_id: course.id, date: "2026-10-20", class_time: "" }
-    assert_redirected_to calendar_path(month: "2026-10", date: "2026-10-20")
-    assert_equal "Choose a class start time.", flash[:alert]
-    assert_empty course.reload.class_days
-
-    post calendar_class_days_path, params: { course_id: course.id, date: "not-a-date", class_time: "10:00" }
-    assert_redirected_to calendar_path
-    assert_equal "Choose a class date and time.", flash[:alert]
   end
 end

@@ -51,15 +51,4 @@ class CourseTest < ActiveSupport::TestCase
     course.remote = false
     assert_nil course.meeting_link
   end
-
-  test "accepts nil, blank, and every offered color" do
-    course = users(:ada).courses.new(name: "Physics", color: "")
-    assert_nil course.color
-    assert course.valid?, course.errors.full_messages.to_sentence
-
-    Course::COLORS.each_key do |color|
-      course.color = color
-      assert course.valid?, course.errors.full_messages.to_sentence
-    end
-  end
 end

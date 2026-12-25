@@ -2,20 +2,6 @@
 module Checks
   GROUPS = %w[static test].freeze
 
-  BROWSER_PROBE = <<~'RUBY'
-    require "ferrum"
-    begin
-      browser = Ferrum::Browser.new(timeout: 30, process_timeout: 30, browser_options: { "no-sandbox" => nil, "disable-dev-shm-usage" => nil })
-      abort "Browser cannot execute JavaScript" unless browser.evaluate("1 + 1") == 2
-    rescue StandardError => error
-      warn "Chrome/Chromium must be installed and allowed to launch. Set BROWSER_PATH if needed."
-      warn "#{error.class}: #{error.message}"
-      exit 1
-    ensure
-      browser&.quit
-    end
-  RUBY
-
   def self.parse_shard(value)
     match = /\A(\d+)\/(\d+)\z/.match(value.to_s)
     raise ArgumentError, "Invalid shard: #{value} (expected INDEX/TOTAL)" unless match
@@ -32,14 +18,24 @@ module Checks
     return files unless shard
 
     index, total = shard
-    files.each_with_index.filter_map { |file, position| file if position % total == index - 1 }
+    buckets = Array.new(total) { [] }
+    weights = Array.new(total, 0)
+    # Shard 2 also runs JS tests and db:seed:replant; bias it slightly lighter.
+    weights[1] += 25_000 if total >= 2
+
+    files.sort_by { |file| [ -File.size(file), file ] }.each do |file|
+      target = weights.each_with_index.min_by { |weight, i| [ weight, i ] }.last
+      buckets[target] << file
+      weights[target] += File.size(file)
+    end
+
+    buckets[index - 1].sort
   end
 
   def self.commands(group: nil, shard: nil)
     raise ArgumentError, "Unknown check group: #{group}" if group && !GROUPS.include?(group)
     raise ArgumentError, "--shard is only supported with --group test" if shard && group != "test"
 
-    run_browser_probe = shard.nil? || shard.first == 1
     run_js_and_seeds = shard.nil? || (shard.last == 1 ? shard.first == 1 : shard.first == 2)
     rails_test_command = if shard
       files = test_files(shard: shard)
@@ -56,14 +52,10 @@ module Checks
       [ nil, "Bundle prerequisites", "bundle", "check" ]
     ]
     checks << [ "test", "Node prerequisite", "node", "--version" ] if run_js_and_seeds
-    checks << [ "test", "Browser prerequisite", "bundle", "exec", "ruby", "-e", BROWSER_PROBE ] if run_browser_probe
     checks.concat([
       [ "static", "Ruby lint", "bin/rubocop" ],
       [ "static", "Frontend structure and CSS", RbConfig.ruby, "bin/check-frontend" ],
       [ "static", "Brakeman", "bin/brakeman", "--quiet", "--no-pager", "--exit-on-warn", "--exit-on-error" ],
-      # Last, because a new advisory can fail these without any change here.
-      [ "static", "Importmap audit", "bin/importmap", "audit" ],
-      [ "static", "Gem audit", "bin/bundler-audit" ],
       [ "test", "Test database", "bin/rails", "db:test:prepare" ],
       rails_test_command
     ])

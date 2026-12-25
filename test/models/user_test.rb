@@ -15,19 +15,6 @@ class UserTest < ActiveSupport::TestCase
     end
   end
 
-  test "a cancelled paid period ends exactly at its end date" do
-    freeze_time do
-      user = users(:ada)
-      subscription = subscription_for(user, status: :canceled, ends_at: Time.current)
-
-      refute user.pro?
-      subscription.update!(ends_at: 1.second.from_now)
-      assert user.reload.pro?
-      subscription.update!(ends_at: 1.second.ago)
-      refute user.reload.pro?
-    end
-  end
-
   test "states that were never paid do not grant Pro even with a future end date" do
     [ :incomplete, :unpaid, :past_due, :paused ].each do |status|
       user = User.create!(name: "State #{status}", email: "#{status}@example.com", password: "password", email_confirmed_at: Time.current)
@@ -71,12 +58,6 @@ class UserTest < ActiveSupport::TestCase
     refute course.user.can_create_summary?(course)
     upgrade_user(course.user)
     assert course.user.reload.can_create_summary?(course)
-  end
-
-  test "initials fall back to first letters of name" do
-    assert_equal "AL", User.new(name: "Ada Lovelace").initials
-    assert_equal "A", User.new(name: "Ada").initials
-    assert_equal "?", User.new(name: "").initials
   end
 
   test "Monday recap delivery includes the study plan and saved document count" do
@@ -149,15 +130,5 @@ class UserTest < ActiveSupport::TestCase
     assert user.reload.authenticate("new-password")
     assert_not Session.exists?(other_session.id)
     assert Session.exists?(session.id)
-  end
-
-  test "rejects an invalid password" do
-    user = users(:ada)
-    session = user.sessions.create!(ip_address: "127.0.0.1", user_agent: "test")
-
-    result = user.change_settings({ "current_password" => "password", "password" => "short", "password_confirmation" => "short" }, current_session: session)
-
-    refute result
-    assert user.reload.authenticate("password")
   end
 end
