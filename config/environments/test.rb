@@ -25,6 +25,10 @@ Rails.application.configure do
   # Configure public file server for tests with cache-control for performance.
   config.public_file_server.headers = { "cache-control" => "public, max-age=3600" }
 
+  # Debug logging writes every query to a 20 MB file per run. To read it:
+  # RAILS_LOG_LEVEL=debug bin/test test/models/course_test.rb
+  config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "warn")
+
   # Show full error reports.
   config.consider_all_requests_local = true
   config.cache_store = :null_store
