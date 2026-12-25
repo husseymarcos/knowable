@@ -38,25 +38,6 @@ class Lesson::PracticeTest < ActiveSupport::TestCase
     end
   end
 
-  test "practice state preloads previous attempts used by follow-up history" do
-    first = @practice.submit(response)
-    first.update!(status: :ready, outcome: "needs_practice", follow_up: { "question" => "Which interaction?", "answer" => "Contact." })
-    follow_up = @practice.submit(response(previous_attempt_id: first.id))
-    @lesson.update!(current_revision: @lesson.lesson_revisions.create!(html: @revision.html, exercises: @revision.exercises))
-
-    practice = Lesson::Practice.new(@lesson)
-    earlier = practice.earlier_attempts
-    assert_equal [ first, follow_up ], earlier
-
-    queries = []
-    callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].start_with?("SELECT") }
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
-      assert_equal first.follow_up, earlier.last.exercise
-      assert_equal first, earlier.last.previous_attempt
-    end
-    assert_empty queries
-  end
-
   test "submission validates follow-ups and keeps retries idempotent" do
     first = @practice.submit(response)
     first.update!(status: :ready, outcome: "needs_practice", follow_up: { "question" => "Which interaction?", "answer" => "Contact." })

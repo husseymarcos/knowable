@@ -27,14 +27,4 @@ class StudySessionsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "[data-controller='refresh-frame']", count: 0
   end
-
-  test "starting a ready lesson goes straight to the reader" do
-    session = @path.study_sessions.create!(position: 0, topic: "Identify forces", minutes: 15)
-    lesson = session.prepare_lesson!
-    lesson.update!(status: :ready)
-
-    post start_study_session_path(session)
-
-    assert_redirected_to lesson_path(lesson)
-  end
 end

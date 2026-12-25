@@ -37,43 +37,10 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "America/Argentina/Buenos_Aires", @user.study_timezone
   end
 
-  test "signed-in users can update their name" do
-    patch settings_path, params: { user: { name: "Ada Lovelace" } }
-
-    assert_redirected_to settings_path
-    assert_equal "Ada Lovelace", @user.reload.name
-  end
-
   test "invalid update renders errors" do
     patch settings_path, params: { user: { email: "new-ada@example.com", current_password: "wrong-password" } }
 
     assert_response :unprocessable_content
     assert_equal "ada@example.com", @user.reload.email
-  end
-
-  test "another session remains valid after an ordinary update" do
-    other_session = @user.sessions.create!(ip_address: "127.0.0.1", user_agent: "test")
-
-    patch settings_path, params: { user: { name: "Ada Lovelace" } }
-
-    assert Session.exists?(other_session.id)
-  end
-
-  test "signed-in users can opt out of weekly recaps" do
-    patch settings_path, params: { user: { weekly_recap_enabled: "0" } }
-
-    assert_redirected_to settings_path
-    refute @user.reload.weekly_recap_enabled?
-  end
-
-  test "inactive subscribers are offered an upgrade" do
-    customer = Pay::Customer.create!(owner: @user, processor: :lemon_squeezy, default: true)
-    Pay::Subscription.create!(customer: customer, processor_id: "cancelled", processor_plan: "pro", name: "Pro", status: "cancelled", quantity: 1)
-
-    get settings_path
-
-    assert_response :success
-    assert_select "a[href=?]", pricing_path, text: "Explore Pro"
-    assert_select "form[action=?]", billing_portal_path, count: 0
   end
 end

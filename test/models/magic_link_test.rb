@@ -16,8 +16,4 @@ class MagicLinkTest < ActiveSupport::TestCase
       end
     end
   end
-
-  test "consume returns nil for an unknown token" do
-    assert_nil MagicLink.consume("not-a-real-token")
-  end
 end

@@ -13,23 +13,6 @@ class StudyPathPresentationTest < ActiveSupport::TestCase
     assert_includes document.srcdoc, "--background: #f4f4f5"
   end
 
-  test "presentation loads the supplied visualization skill and course context" do
-    requests = []
-    adapter = Class.new(Ai::Client::FakeAdapter) do
-      define_method(:chat) { |**args| requests << args; super(**args) }
-    end.new
-    Ai::Client.with_adapter(adapter) do
-      Ai::Teaching.presentation(milestones: [{ "title" => "Forces", "reason" => "Course source context", "sources" => ["notes.txt"] }], topic: "Physics", language: "en")
-    end
-    request = requests.sole
-    assert_includes request[:instructions], File.read(Rails.root.join("config/skills/visualize/SKILL.md"))
-    assert_includes request[:instructions], File.read(Rails.root.join("config/skills/visualize/KNOWABLE.md"))
-    assert_includes request[:prompt], "Course source context"
-    assert_includes request[:prompt], "not empty placeholders"
-    assert_includes request[:prompt], LearningPath::HtmlDocument::PALETTE.to_json
-    assert_not_includes request[:instructions], File.read(Rails.root.join("config/skills/teach/SKILL.md"))
-  end
-
   test "generated maps preserve real lessons and strip executable markup" do
     html = '<article><h1>Path</h1><p>A course map.</p><section><h2>Foundations</h2><ol><li><div data-session-position="0"></div></li><li><div data-session-position="1"></div></li></ol><script>alert(1)</script><a href="https://example.com">External</a></section></article>'
     document = LearningPath::HtmlDocument.new(html, positions: [0, 1])

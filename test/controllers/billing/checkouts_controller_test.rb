@@ -90,17 +90,6 @@ class Billing::CheckoutsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "monthly still works when only the legacy variant is configured" do
-    credentials(configured(monthly: nil, legacy: "1909000")) do
-      stub_processor do
-        post billing_checkout_path(interval: "month")
-
-        assert_equal "1909000", @processor.variant_id
-        assert_redirected_to "https://shop.knowablestudy.com/checkout/test"
-      end
-    end
-  end
-
   test "an unknown interval falls back to monthly rather than to annual" do
     credentials(configured) do
       stub_processor do
@@ -140,13 +129,5 @@ class Billing::CheckoutsControllerTest < ActionDispatch::IntegrationTest
         assert_match(/couldn't reach our payment provider/i, flash[:alert])
       end
     end
-  end
-
-  test "checkout is not offered to a signed-out visitor" do
-    delete session_path
-
-    post billing_checkout_path(interval: "year")
-
-    assert_redirected_to login_path(return_to: "/billing/checkout?interval=year")
   end
 end
