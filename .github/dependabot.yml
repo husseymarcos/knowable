@@ -5,8 +5,16 @@ updates:
   schedule:
     interval: weekly
   open-pull-requests-limit: 10
+  # One pull request, CI run and deploy a week instead of one per gem.
+  # Major versions still arrive on their own.
+  groups:
+    gems:
+      update-types: [ minor, patch ]
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
     interval: weekly
   open-pull-requests-limit: 10
+  groups:
+    actions:
+      update-types: [ minor, patch ]
