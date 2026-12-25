@@ -29,6 +29,7 @@ rescue SystemCallError => error
 end
 
 commands.each do |label, *command|
+  run.wait_for_suite_turn if label == "Test database"
   run.check label, *command
 end
 
