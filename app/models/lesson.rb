@@ -114,9 +114,10 @@ class Lesson < ApplicationRecord
     revision_stubs = LessonRevision.where(id: earlier.filter_map { |_, _, revision_id| revision_id })
       .select(:id, :updated_at).index_by(&:id)
 
+    entries_by_revision_id = bulk_cached_recall_entries(revision_stubs.values)
     from_earlier = earlier.flat_map do |lesson_id, title, revision_id|
       stub = revision_stubs[revision_id] or next []
-      cached_recall_entries(stub).map do |entry|
+      (entries_by_revision_id[stub.id] || []).map do |entry|
         entry = entry.symbolize_keys
         { term: entry[:term], meaning: entry[:meaning], section: entry[:section], source: entry[:heading].presence || title, lesson_id: lesson_id }
       end
@@ -143,13 +144,52 @@ class Lesson < ApplicationRecord
 
     # Only what the revision itself says: the title fallback and lesson id are
     # assembled fresh on every read, so a rename or repoint never serves stale.
-    def cached_recall_entries(revision_stub)
-      Rails.cache.fetch([ "lesson-recall-v1", revision_stub.cache_key_with_version ], expires_in: 7.days) do
-        document = HtmlDocument.read_persisted(LessonRevision.find(revision_stub.id).html)
-        sections = document.sections
-        document.ideas.map do |idea|
-          { term: idea.term, meaning: idea.meaning, section: idea.section, heading: sections[idea.section]&.heading }
+    # One read_multi for all earlier revisions (vs a fetch per revision, each a
+    # SolidCache trip in production); misses alone batch-load their HTML in one
+    # query and write_multi. key? distinguishes a miss from a cached [] (a
+    # revision with no terms), which must not reload on every open.
+    def bulk_cached_recall_entries(stubs)
+      return {} if stubs.empty?
+
+      keys = stubs.to_h { |stub| [ stub, recall_cache_key(stub) ] }
+      cached = Rails.cache.read_multi(*keys.values)
+      entries_by_revision_id = {}
+      misses = []
+
+      keys.each do |stub, key|
+        if cached.key?(key)
+          entries_by_revision_id[stub.id] = cached[key]
+        else
+          misses << stub
         end
+      end
+      return entries_by_revision_id if misses.empty?
+
+      full_by_id = LessonRevision.where(id: misses.map(&:id)).select(:id, :html).index_by(&:id)
+      writes = {}
+
+      misses.each do |stub|
+        full = full_by_id[stub.id]
+        next unless full
+
+        entries = compute_recall_entries(full.html)
+        entries_by_revision_id[stub.id] = entries
+        writes[keys[stub]] = entries
+      end
+      Rails.cache.write_multi(writes, expires_in: 7.days) if writes.any?
+
+      entries_by_revision_id
+    end
+
+    def recall_cache_key(revision_stub)
+      ActiveSupport::Cache.expand_cache_key([ "lesson-recall-v1", revision_stub.cache_key_with_version ])
+    end
+
+    def compute_recall_entries(html)
+      document = HtmlDocument.read_persisted(html)
+      sections = document.sections
+      document.ideas.map do |idea|
+        { term: idea.term, meaning: idea.meaning, section: idea.section, heading: sections[idea.section]&.heading }
       end
     end
 

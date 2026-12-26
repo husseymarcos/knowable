@@ -3,6 +3,38 @@ require "test_helper"
 class Lesson::RecallTest < ActiveSupport::TestCase
   JARGON = '<aside class="lesson-callout lesson-callout--jargon"><p><strong>%s:</strong> %s</p></aside>'
 
+  class CountingCache < SimpleDelegator
+    attr_reader :fetch_count, :read_multi_count, :write_multi_count, :read_multi_key_counts
+
+    def initialize(store)
+      super
+      reset_counts!
+    end
+
+    def reset_counts!
+      @fetch_count = 0
+      @read_multi_count = 0
+      @write_multi_count = 0
+      @read_multi_key_counts = []
+    end
+
+    def fetch(*args, **kwargs, &block)
+      @fetch_count += 1
+      __getobj__.fetch(*args, **kwargs, &block)
+    end
+
+    def read_multi(*keys, **options)
+      @read_multi_count += 1
+      @read_multi_key_counts << keys.size
+      __getobj__.read_multi(*keys, **options)
+    end
+
+    def write_multi(entries, **options)
+      @write_multi_count += 1
+      __getobj__.write_multi(entries, **options)
+    end
+  end
+
   test "ideas are the terms a lesson defines in plain words, with the part that explains each" do
     document = Lesson::HtmlDocument.new(article(
       "<section><h2>One</h2><p><strong>Bold</strong> text is no definition.</p></section>",
@@ -28,12 +60,51 @@ class Lesson::RecallTest < ActiveSupport::TestCase
 
     Rails.stub(:cache, ActiveSupport::Cache::MemoryStore.new) do
       first_revision_sql = capture_revision_sql { current.recall_ideas }
-      assert first_revision_sql.any? { |sql| sql.include?(%("lesson_revisions".*)) }, "first call should load full earlier revisions: #{first_revision_sql.inspect}"
+      assert first_revision_sql.any? { |sql| sql.include?(%(SELECT "lesson_revisions"."id", "lesson_revisions"."html")) }, "first call should load full earlier revisions: #{first_revision_sql.inspect}"
 
       second_revision_sql = capture_revision_sql { current.recall_ideas }
       assert second_revision_sql.any?, "expected the minimal revision rows to still be queried"
       assert second_revision_sql.all? { |sql| sql.include?(%(SELECT "lesson_revisions"."id", "lesson_revisions"."updated_at")) }, "cache hit must load only minimal revision rows: #{second_revision_sql.inspect}"
       assert_equal [ [ "Torque", current.id ], [ "Net force", finished.id ] ], current.recall_ideas.map { |idea| idea.values_at(:term, :lesson_id) }
+    end
+  end
+
+  test "a warm recall reads every earlier revision in one read_multi and never per-key fetch" do
+    finished_lessons = %w[Alpha Beta Gamma].map { |term| lesson_with(term, completed_at: Time.current) }
+    current = lesson_with("Torque")
+    cache = CountingCache.new(ActiveSupport::Cache::MemoryStore.new)
+
+    Rails.stub(:cache, cache) do
+      current.recall_ideas
+      assert_equal 0, cache.fetch_count
+      assert_equal 1, cache.read_multi_count
+      assert_equal 1, cache.write_multi_count
+      assert_equal [ 3 ], cache.read_multi_key_counts
+
+      cache.reset_counts!
+      result = current.recall_ideas
+
+      assert_equal 0, cache.fetch_count
+      assert_equal 1, cache.read_multi_count
+      assert_equal [ 3 ], cache.read_multi_key_counts
+      assert_equal 0, cache.write_multi_count
+      assert_equal %w[Alpha Beta Gamma Torque], result.map { |idea| idea[:term] }.sort
+      assert_equal finished_lessons.map(&:id).sort, result.reject { |idea| idea[:lesson_id] == current.id }.map { |idea| idea[:lesson_id] }.sort
+    end
+  end
+
+  test "a cached empty recall loads no revision HTML on the second call" do
+    lesson_with("Net force", completed_at: Time.current)
+    create_ready_lesson(topic: "No terms", html: article("<section><h2>One</h2><p>Plain prose.</p></section>"))
+      .tap { |lesson| lesson.study_session.update!(completed_at: Time.current) }
+    current = lesson_with("Torque")
+
+    Rails.stub(:cache, ActiveSupport::Cache::MemoryStore.new) do
+      current.recall_ideas
+
+      second_revision_sql = capture_revision_sql { current.recall_ideas }
+      assert second_revision_sql.all? { |sql| sql.include?(%(SELECT "lesson_revisions"."id", "lesson_revisions"."updated_at")) }, "cached [] must not reload HTML: #{second_revision_sql.inspect}"
+      assert_equal [ "Net force", "Torque" ], current.recall_ideas.map { |idea| idea[:term] }.sort
     end
   end
 
