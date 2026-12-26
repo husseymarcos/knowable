@@ -156,7 +156,7 @@ class ExamPeriod < ApplicationRecord
   end
 
   # Minutes completed inside the period, read in the student's time zone.
-  def studied_minutes = completed_sessions.sum(:minutes)
+  def studied_minutes = break_stats.first
 
   # The break's last day, the one Today names. +break_ends_on+ is the day the
   # semester resumes, so it is exclusive.
@@ -196,7 +196,17 @@ class ExamPeriod < ApplicationRecord
 
   # A topic is one learning path position, even when its lesson, practice and
   # reviews were all completed.
-  def topics_covered = completed_sessions.distinct.pluck(:learning_path_id, :position).size
+  def topics_covered = break_stats.second
+
+  # One pluck behind both break stats: completed_sessions is the exact shared
+  # scope, and minutes/position are NOT NULL, so the Ruby sum/uniq pairs match
+  # the SQL SUM/DISTINCT they replace.
+  def break_stats
+    @break_stats ||= begin
+      rows = completed_sessions.pluck(:minutes, :learning_path_id, :position)
+      [ rows.sum { |minutes, _path_id, _position| minutes || 0 }, rows.map { |_minutes, path_id, position| [ path_id, position ] }.uniq.size ]
+    end
+  end
 
   def day_number(on = today)
     (on - starts_on).to_i + 1
