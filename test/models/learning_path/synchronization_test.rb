@@ -310,6 +310,34 @@ class LearningPath::SynchronizationTest < ActiveSupport::TestCase
     assert_equal [ first.id, second.id ].sort, course.learning_path.material_ids
   end
 
+  test "generating a path enqueues lesson preparation exactly once" do
+    course = courses(:physics)
+    path = course.create_learning_path!(material_ids: [ materials(:physics_notes).id ])
+
+    assert_enqueued_jobs 1, only: PrepareLessonsJob do
+      path.generate!
+    end
+    assert path.reload.ready?
+    assert_predicate path.study_sessions, :exists?
+  end
+
+  test "applying a manual update enqueues lesson preparation exactly once" do
+    course = courses(:physics)
+    first = materials(:physics_notes)
+    path = course.create_learning_path!(material_ids: [ first.id ])
+    path.generate!
+    update = path.coursework_updates.create!(material_ids: [ first.id ], automatic: false, status: :ready, milestones: [
+      { "title" => "Another application", "minutes" => 15 },
+      { "title" => "A second application", "minutes" => 15 }
+    ])
+
+    assert_enqueued_jobs 1, only: PrepareLessonsJob do
+      update.apply!
+    end
+    assert update.reload.applied_at.present?
+    assert path.study_sessions.exists?(topic: "A second application")
+  end
+
   private
     def path_adapter(&callback)
       Class.new(Ai::Client::FakeAdapter) do
