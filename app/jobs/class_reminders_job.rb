@@ -36,7 +36,8 @@ class ClassRemindersJob < ApplicationJob
       exam_period = Array(periods).select { |period| period.break_ends_on > local_today }.last
       clock = StudyClock.new(user, now: now, today: local_today, exam_period: exam_period)
 
-      user.courses.filter_map do |course|
+      # Courses without a class time have no next meeting; skip building one.
+      user.courses.select { |course| course.class_time.present? }.filter_map do |course|
         starts_at = ClassMeetings.new(course, clock: clock).next_at
         [ course.id, starts_at.iso8601 ] if starts_at && starts_at <= cutoff
       end
