@@ -23,7 +23,7 @@ class ExamTest < ActiveSupport::TestCase
       assert_equal 0, @exam.topics_done
     end
 
-    @exam.update!(positions: [ 0, 1 ])
+    @exam.positions = [ 0, 1 ]
     assert_equal 2, @exam.topics_total
   end
 
