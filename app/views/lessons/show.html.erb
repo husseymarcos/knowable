@@ -18,7 +18,7 @@
         <div class="path-panel" id="nova-background" data-nova-target="panel">
           <%= render "masthead", lesson: @lesson, document: document %>
           <%= render "reader", lesson: @lesson, practice: @practice %>
-          <%= render "practice", lesson: @lesson, practice: @practice, next_session: @next_session %><%= render "reference_sheet", lesson: @lesson %><%= render "sources", lesson: @lesson %><%= render "print_answers", lesson: @lesson %>
+          <%= render "practice", lesson: @lesson, practice: @practice, next_session: @next_session %><%= render "reference_sheet", lesson: @lesson %><%= render "sources", lesson: @lesson, sources_requested: @show_sources %><%= render "print_answers", lesson: @lesson %>
         </div>
       <% elsif @lesson.error? %><%= render "lessons/generation_failed", lesson: @lesson %>
       <% else %><%= render "lessons/generating", lesson: @lesson %><% end %>

@@ -180,9 +180,25 @@ class LessonReaderTest < ActionDispatch::IntegrationTest
 
     assert_select ".lesson-source-check button[data-action='dialog#openReport'][aria-controls='lesson-report']"
     assert_select "#lesson-report form[action=?]", lesson_nova_messages_path(@lesson)
+    # The snapshot is lazy: the default open carries only the collapsed shell,
+    # a frame to fill on first expand, and the no-JS link to the same content.
+    assert_select "#lesson-sources turbo-frame#lesson-sources-snapshot"
+    assert_select "a[href=?]", lesson_path(@lesson, sources: 1)
+    assert_not_includes response.body, "Original force explanation"
+    assert_select ".lesson-source-snapshot", count: 0
+
+    get lesson_path(@lesson, sources: 1)
+
     assert_select "#lesson-sources a[href=?]", material_url(material)
     assert_select ".lesson-source-snapshot", text: /Original force explanation/
     assert_select ".lesson-source-snapshot", text: /Newer course notes/, count: 0
+    assert_select ".lesson-source-snapshot script", count: 0
+    assert_not_includes response.body, "<script>alert('unsafe')</script>"
+
+    get lesson_path(@lesson, sources: 1), headers: { "Turbo-Frame" => "lesson-sources-snapshot" }
+
+    assert_select "#lesson-sources a[href=?]", material_url(material)
+    assert_select ".lesson-source-snapshot", text: /Original force explanation/
     assert_select ".lesson-source-snapshot script", count: 0
   end
 
