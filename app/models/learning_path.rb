@@ -62,6 +62,41 @@ class LearningPath < ApplicationRecord
     Synchronization.new(course).generated!(self)
   end
 
+  # Digest of everything Today re-renders while a plan is preparing: each
+  # path's raw status, the state Today actually shows for it (an error, or a
+  # path stuck in flight past STALE_AFTER, needs attention with no write), its
+  # updated_at, and whether it carries an error message. Rows are
+  # [course_id, id, status, updated_at, error_message] quintuples, so the
+  # signature endpoint and Today's baseline can both feed it from one pluck.
+  # Sessions need no count of their own: they are published in the same
+  # transaction that flips a path to ready (or updates its milestones), so
+  # every visible lesson change moves one of these columns too.
+  def self.signature_for(rows, now: Time.current)
+    stale_before = now - Generatable::STALE_AFTER
+    needs_attention = ->(status, updated_at) { status == "error" || (%w[pending generating].include?(status) && updated_at.present? && updated_at < stale_before) }
+
+    entries = rows.sort_by { |course_id, id, _status, _updated_at, _error_message| [ course_id.to_i, id.to_i ] }.map do |course_id, id, status, updated_at, error_message|
+      effective = if status == "ready"
+                    "ready"
+      elsif needs_attention.call(status, updated_at)
+                    "needs_attention"
+      else
+                    "preparing"
+      end
+      "#{course_id}:#{id}:#{status}:#{effective}:#{updated_at&.iso8601(6)}:#{error_message.present?}"
+    end
+
+    Digest::SHA256.hexdigest(entries.join("|"))
+  end
+
+  def self.preparing_signature_for(user, now: Time.current)
+    rows = joins("JOIN courses ON courses.id = learning_paths.course_id")
+      .where(courses: { user_id: user.id })
+      .order("courses.id", "learning_paths.id")
+      .pluck("courses.id", "learning_paths.id", "learning_paths.status", "learning_paths.updated_at", "learning_paths.error_message")
+    signature_for(rows, now: now)
+  end
+
   def presentation = Presentation.new(self)
 
   def retry_later

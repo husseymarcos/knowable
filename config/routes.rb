@@ -32,6 +32,7 @@ Rails.application.routes.draw do
   resource :password_reset, only: %i[ new create edit update ]
   resources :magic_links, only: :show
   get "home", to: "home#show", as: :home
+  get "home/signature", to: "home/signatures#show", as: :home_signature
   resource :dismissal, only: %i[ create destroy ]
   get "calendar", to: "calendar#show", as: :calendar
   post "calendar/class_days", to: "calendar/class_days#create", as: :calendar_class_days

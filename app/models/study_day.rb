@@ -135,6 +135,12 @@ class StudyDay
 
   def preparing? = preparing_courses.any?
 
+  # The signature the poller compares against what is already on screen: one
+  # tiny pluck of the student's paths, never the StudyPath/session loads.
+  def preparing_signature(now: Time.current)
+    LearningPath.preparing_signature_for(user, now: now)
+  end
+
   private
     attr_reader :user, :schedule
 
