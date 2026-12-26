@@ -175,16 +175,33 @@ class MaterialTest < ActiveSupport::TestCase
     previous = material.material_chunks.create!(course: material.course, content: "Previous coursework", position: 0)
     VectorStore.store!(chunk_id: previous.id, course_id: material.course_id, embedding: Array.new(1_536, 0.5))
     previous_vector = Material.connection.select_value("SELECT hex(embedding) FROM chunk_embeddings WHERE chunk_id = #{previous.id}")
-    store = VectorStore.method(:store!)
-    calls = 0
-    failing_store = ->(**attributes) do
-      calls += 1
-      raise "Vector publication failed" if calls == 2
-      store.call(**attributes)
+    failing_store_all = ->(_rows) { raise "Vector publication failed" }
+
+    assert_no_enqueued_jobs only: SyncCourseLearningPathJob do
+      VectorStore.stub(:store_all!, failing_store_all) do
+        assert_raises(RuntimeError) { material.process! }
+      end
+    end
+
+    assert material.reload.error?
+    assert_equal Generatable::GENERIC_ERROR_MESSAGE, material.error_message
+    assert_equal [[previous.id, "Previous coursework"]], material.material_chunks.pluck(:id, :content)
+    assert_equal previous_vector, Material.connection.select_value("SELECT hex(embedding) FROM chunk_embeddings WHERE chunk_id = #{previous.id}")
+  end
+
+  test "failed index publication after the first vector batch restores previous chunks and vectors" do
+    material = create_material(courses(:physics), content: "Forces and motion " * 20_000)
+    previous = material.material_chunks.create!(course: material.course, content: "Previous coursework", position: 0)
+    VectorStore.store!(chunk_id: previous.id, course_id: material.course_id, embedding: Array.new(1_536, 0.5))
+    previous_vector = Material.connection.select_value("SELECT hex(embedding) FROM chunk_embeddings WHERE chunk_id = #{previous.id}")
+    store_all = VectorStore.method(:store_all!)
+    failing_store_all = ->(rows) do
+      store_all.call(rows.first(VectorStore::BATCH_SIZE))
+      raise "Vector publication failed"
     end
 
     assert_no_enqueued_jobs only: SyncCourseLearningPathJob do
-      VectorStore.stub(:store!, failing_store) do
+      VectorStore.stub(:store_all!, failing_store_all) do
         assert_raises(RuntimeError) { material.process! }
       end
     end
