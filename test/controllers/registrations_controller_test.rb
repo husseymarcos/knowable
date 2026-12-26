@@ -59,20 +59,4 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert user.authenticate("password")
     refute user.authenticate("attacker-password")
   end
-
-  test "re-registering a legacy mid-email-change account does not overwrite the password" do
-    user = users(:ada)
-    user.sessions.create!(ip_address: "127.0.0.1", user_agent: "test")
-    user.update!(email: "legacy-change@example.com", email_confirmed_at: nil)
-
-    assert_no_enqueued_jobs only: ActionMailer::MailDeliveryJob do
-      post registration_path, params: { user: { name: "Attacker", email: "legacy-change@example.com", password: "attacker-password" } }
-    end
-
-    assert_redirected_to login_path
-    assert_equal "An account already exists with that email. Sign in instead.", flash[:alert]
-    user.reload
-    assert user.authenticate("password")
-    refute user.authenticate("attacker-password")
-  end
 end

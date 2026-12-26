@@ -18,12 +18,12 @@ gem "sqlite-vec", "~> 0.1.9", require: "sqlite_vec"
 gem "pdf-reader", "~> 2.16"
 gem "image_processing", "~> 2.3"
 gem "ruby-vips", "~> 2.0", require: false
-gem "rexml", "~> 3.4"
+gem "rexml", "~> 3.5"
 gem "rouge", "~> 5.1"
 gem "rubyzip", "~> 3.7"
 gem "resend", "~> 1.24"
 gem "ruby_llm", "~> 2.2"
-gem "pay", "~> 13.8"
+gem "pay", "~> 13.9"
 # Pay loads its Lemon Squeezy processor only when this client gem is installed.
 gem "lemonsqueezy", "~> 1.1"
 

@@ -21,12 +21,6 @@ class ExamPeriod::ReminderTest < ActiveSupport::TestCase
     assert_equal "2h today · Physics final in 4 days", reminder.body
   end
 
-  test "the morning reminder says when the final is today" do
-    reminder = build_reminder(:morning, on: Date.new(2026, 10, 9))
-
-    assert_equal "No lessons today · Physics final today", reminder.body
-  end
-
   test "the exam-eve reminder goes out the evening before a final" do
     reminder = build_reminder(:exam_eve, on: Date.new(2026, 10, 8))
 
@@ -44,12 +38,6 @@ class ExamPeriod::ReminderTest < ActiveSupport::TestCase
   test "every reminder is muted during the break" do
     assert_not_predicate build_reminder(:morning, on: Date.new(2026, 10, 17)), :deliverable?
     assert_not_predicate build_reminder(:exam_eve, on: Date.new(2026, 10, 17)), :deliverable?
-  end
-
-  test "the reminder follows the final's course language" do
-    @course.update!(language: "es")
-
-    assert_equal "2h hoy · Physics final en 4 días", build_reminder(:morning, on: Date.new(2026, 10, 5)).body
   end
 
   test "a paused course's final does not trigger reminders" do

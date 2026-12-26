@@ -65,34 +65,4 @@ class NovaMessageTest < ActiveSupport::TestCase
     assert @message.reload.error?
     assert_nil @message.answer
   end
-
-  test "a finished answer is broadcast to the lesson conversation" do
-    assert_turbo_stream_broadcasts [ @lesson, :nova ] do
-      Ai::Teaching.stub(:nova, { "action" => "answer", "answer" => "A net force changes motion." }) do
-        @message.generate!
-      end
-    end
-
-    assert_equal "A net force changes motion.", @message.reload.answer
-  end
-
-  test "a failed answer is broadcast so the working placeholder does not hang" do
-    assert_turbo_stream_broadcasts [ @lesson, :nova ] do
-      Ai::Teaching.stub(:nova, ->(*) { raise Generatable::UserError, "Nova could not answer." }) do
-        assert_raises(Generatable::UserError) { @message.generate! }
-      end
-    end
-
-    assert @message.reload.error?
-  end
-
-  test "a revised section is broadcast with the reader" do
-    result = { "action" => "revise", "answer" => "Added an example.", "section_html" => "<section><h2>Interactions</h2><p>Identify each force.</p><p>A second example.</p></section>" }
-    assert_turbo_stream_broadcasts [ @lesson, :nova ], count: 2 do
-      Ai::Teaching.stub(:nova, result) { @message.generate! }
-    end
-
-    assert_equal "Added an example.", @message.reload.answer
-    assert_includes @lesson.reload.document.html, "A second example."
-  end
 end

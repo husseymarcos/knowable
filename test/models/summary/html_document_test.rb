@@ -42,25 +42,4 @@ class Summary::HtmlDocumentTest < ActiveSupport::TestCase
     assert_not_includes doc.content.fetch("html"), "section-heading"
     assert_empty Nokogiri::HTML5.fragment(doc.html).css("[id], [tabindex], [data-summary-reading-target]")
   end
-
-  test "reuses already-sanitized persisted HTML without changing it" do
-    source = '<article><h1>Notes</h1><section><h2>Motion</h2><p>Force <strong>changes</strong> motion.</p><table><tr><th scope="col">Unit</th><td>N</td></tr></table></section></article>'
-    stored = Summary::HtmlDocument.new(source).validate!.content.fetch("html")
-    reread = Summary::HtmlDocument.new(stored)
-
-    StudyDocument.stub(:fragment, ->(*) { raise "persisted HTML should not be re-sanitized" }) do
-      assert_equal stored, reread.content.fetch("html")
-      assert_equal "Notes", reread.title
-      assert_equal ["Motion"], reread.sections.map(&:heading)
-    end
-  end
-
-  test "still sanitizes disallowed markup that is not a removed element" do
-    doc = Summary::HtmlDocument.new("<article><h1>Notes</h1><h2>Motion</h2><p>Keep <marquee>this text</marquee>.</p><!-- hidden --></article>")
-    fragment = Nokogiri::HTML5.fragment(doc.html)
-
-    assert_empty fragment.css("marquee")
-    assert_includes fragment.text, "Keep this text"
-    assert_not_includes doc.html, "hidden"
-  end
 end

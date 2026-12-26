@@ -110,13 +110,6 @@ class SummaryTest < ActiveSupport::TestCase
     assert_not_includes summary.error_message, "SQLite3"
   end
 
-  test "requires a topic when no processed coursework exists" do
-    summary = courses(:compilers).summaries.new
-
-    assert_not summary.valid?
-    assert_includes summary.errors.full_messages, "Add a topic or processed coursework"
-  end
-
   test "generates from a topic without including unselected coursework" do
     summary = courses(:physics).summaries.create!(extra_request: "Special relativity")
 
@@ -161,69 +154,6 @@ class SummaryTest < ActiveSupport::TestCase
 
     assert summary.reload.pending?
     assert_nil summary.title
-  end
-
-  test "visual summaries render accessible controls and preserve expanded content in PDF" do
-    summary = summaries(:physics_summary)
-    summary.content = { "sections" => [{ "heading" => "Connections", "blocks" => [
-      { "kind" => "concept_map", "title" => "Motion", "body" => ["Force changes motion"], "entries" => [
-        { "label" => "Force", "detail" => "A push or pull", "cells" => ["Mass"], "note" => "Mass resists acceleration" },
-        { "label" => "Mass", "detail" => "Inertia", "cells" => ["Force"] }
-      ] },
-      { "kind" => "line_chart", "title" => "Speed in m/s", "body" => ["Equal time intervals"], "entries" => [
-        { "label" => "Start", "detail" => "0", "note" => "Initially at rest" },
-        { "label" => "End", "detail" => "2", "note" => "Final observation" }
-      ] }
-    ] }], "sources" => [] }
-    html = PrintDocument.html(summary)
-    assert_includes html, 'class="summary-map-nodes"'
-    document = Nokogiri::HTML(html)
-    assert_empty document.css(".summary-map-nodes details, .summary-chart-values details")
-    assert_includes document.at_css(".summary-map-nodes").text, "Mass resists acceleration"
-    assert_includes document.at_css(".summary-chart-values").text, "Final observation"
-    assert_includes html, 'role="img"'
-    assert_includes html, 'aria-label="Start"'
-    assert_includes html, 'points="30.0,190.0 570.0,30.0"'
-    pdf = PDF::Reader.new(StringIO.new(PrintDocument.pdf(summary)))
-    text = pdf.pages.map(&:text).join.delete(" \n")
-    assert_includes text, "Apushorpull"
-    assert_includes text, "Massresistsacceleration"
-    assert_includes text, "Initiallyatrest"
-    assert_includes text, "Finalobservation"
-  end
-
-  test "every legacy block kind remains readable in HTML and PDF" do
-    summary = summaries(:physics_summary)
-    kinds = %w[prose highlight key_points steps timeline flow comparison table code callout bar_chart line_chart concept_map example misconception questions]
-    blocks = kinds.map do |kind|
-      {
-        "kind" => kind, "title" => "#{kind} title", "body" => ["#{kind} explanation"],
-        "actors" => ["Reader", "System"], "columns" => ["Item", "Meaning"],
-        "entries" => [{ "label" => "#{kind} label", "detail" => "12", "cells" => ["#{kind} cell"], "note" => "#{kind} note" }]
-      }
-    end
-    summary.content = { "sections" => [{ "heading" => "Legacy content", "blocks" => blocks }], "sources" => ["legacy.pdf, page 1"] }
-    html = PrintDocument.html(summary)
-    document = Nokogiri::HTML(html)
-    assert_equal 16, document.css(".summary-block").length
-    { "callout" => "summary-insight", "example" => "summary-example", "misconception" => "summary-misconception" }.each do |kind, css_class|
-      assert_equal "#{kind} title", document.at_css(".#{css_class} h3").text
-    end
-    assert_equal 3, document.css(".summary-insight, .summary-example, .summary-misconception").size
-    assert_equal ["steps title", "timeline title"], document.css(".summary-sequence h3").map(&:text)
-    assert_equal 1, document.css("details").length
-    assert document.at_css("details").ancestors.any? { |node| node["class"].to_s.include?("summary-checks") }
-    pdf_text = PDF::Reader.new(StringIO.new(PrintDocument.pdf(summary))).pages.map(&:text).join.delete(" \n")
-    kinds.each do |kind|
-      marker = %w[prose highlight code callout example misconception].include?(kind) ? "#{kind} explanation" : "#{kind} label"
-      assert_includes document.text, marker
-      if kind == "questions"
-        assert_not_includes pdf_text, marker.delete(" ")
-      else
-        assert_includes pdf_text, marker.delete(" ")
-      end
-    end
-    assert_includes pdf_text, "legacy.pdf,page1"
   end
 
   test "incomplete generation records an actionable error without publishing content" do

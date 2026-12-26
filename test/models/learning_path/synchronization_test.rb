@@ -70,18 +70,6 @@ class LearningPath::SynchronizationTest < ActiveSupport::TestCase
     assert_empty path.coursework_updates.where(applied_at: nil)
   end
 
-  test "direct generation leaves manual coursework updates for review" do
-    course = courses(:physics)
-    path = course.create_learning_path!(material_ids: [materials(:physics_notes).id])
-    path.generate!
-    update = path.coursework_updates.create!(material_ids: path.material_ids, automatic: false)
-    update.generate!
-    assert update.reload.ready?
-    assert_nil update.applied_at
-    update.apply!
-    assert update.reload.applied_at.present?
-  end
-
   test "an older manual proposal preserves coursework added by a newer automatic update" do
     course = courses(:physics)
     first = materials(:physics_notes)

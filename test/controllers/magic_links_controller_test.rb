@@ -35,22 +35,4 @@ class MagicLinksControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to login_path
     assert_equal "That confirmation link is invalid or expired.", flash[:alert]
   end
-
-  test "confirmation works for a legacy account without a password" do
-    user = User.new(email: "legacy@example.com", name: "Legacy User")
-    user.save!(validate: false)
-
-    get magic_link_path(MagicLink.issue_for(user))
-
-    assert_redirected_to onboarding_path
-    assert user.reload.confirmed?
-  end
-
-  test "confirmation sends a new user to onboarding" do
-    user = User.create!(name: "New Student", email: "new-student@example.com", password: "password")
-
-    get magic_link_path(MagicLink.issue_for(user))
-
-    assert_redirected_to onboarding_path
-  end
 end

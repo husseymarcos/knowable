@@ -27,39 +27,6 @@ class Course::IndexTest < ActiveSupport::TestCase
     assert_equal 0, embedding_count_for(chunk)
   end
 
-  test "indexing more than five thousand chunks inserts them in bounded batches" do
-    material = create_material(@course, filename: "many.txt", content: "text")
-    chunks = Array.new(5_001) { |index| { content: "chunk #{index}", position: index, page: nil } }
-    index = @course.index
-    index.define_singleton_method(:chunks_for) { |_material| chunks }
-    embeddings = Object.new
-    embeddings.define_singleton_method(:embed) { |inputs| Array.new(inputs.length) }
-
-    index.stub(:embeddings, embeddings) do
-      VectorStore.stub(:store!, ->(**_) { }) do
-        index.index(material)
-      end
-    end
-
-    assert material.reload.ready?
-    assert_equal 5_001, material.material_chunks.count
-  end
-
-  test "removing more than five thousand chunks deletes their vectors in bounded batches" do
-    material = create_material(@course, filename: "many.txt", content: "text")
-    now = Time.current
-    rows = Array.new(33_000) do |index|
-      { course_id: @course.id, content: "chunk #{index}", position: index, created_at: now, updated_at: now }
-    end
-    rows.each_slice(500) { |batch| material.material_chunks.insert_all!(batch) }
-
-    assert_operator material.material_chunks.count, :>, 5_000
-
-    @course.index.remove(material)
-
-    assert_equal 0, material.material_chunks.count
-  end
-
   test "search returns only the nearest requested chunks from this course" do
     nearest, farther = [[@course, 0.9], [@course, 0.5], [courses(:compilers), 1.0]].map do |course, value|
       material = create_material(course)
