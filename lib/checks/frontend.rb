@@ -1,5 +1,6 @@
 require "crass"
 require "pathname"
+require "digest"
 
 module Checks
   class Frontend
@@ -19,14 +20,22 @@ module Checks
 
     def check
       stylesheets = @root.join("app/assets/stylesheets")
-      stylesheets.glob("**/*.css").each do |path|
+      cache = @root.join("tmp/agent-check/frontend")
+      previous = cached_checks(cache)
+      version = [ RUBY_DESCRIPTION, Gem.loaded_specs.fetch("crass").version, Digest::SHA256.file(__FILE__).hexdigest ]
+      checked = stylesheets.glob("**/*.css").map do |path|
         relative = path.relative_path_from(stylesheets).to_s
+        source = path.read
+        key = Digest::SHA256.hexdigest([ *version, relative, source ].join("\0"))
+        next key if previous.include?(key)
+
         unless relative.match?(%r{\A(?:components|features)/[a-z][a-z_-]*\.css\z}) || ROOT_STYLESHEETS.include?(path.basename(".css").to_s) && path.dirname == stylesheets
           errors << "#{path}: put new styles in components/ or features/"
         end
-        check_css(path)
-        check_theme_colors(path) if relative.match?(THEMED_STYLESHEETS)
+        check_css(path, source, themed: relative.match?(THEMED_STYLESHEETS))
+        key
       end
+      save_checks(cache, checked) if errors.empty? && checked != previous
       @root.join("app/views/layouts").glob("*.erb").each do |path|
         next if path.basename.to_s == "_analytics.html.erb"
         errors << "#{path}: move inline browser behavior into a controller or module" if path.read.match?(/<script\b(?![^>]*\bsrc=)/)
@@ -34,8 +43,7 @@ module Checks
       errors
     end
 
-    def check_css(path)
-      source = Pathname(path).read
+    def check_css(path, source, themed:)
       stack = []
       Crass::Tokenizer.tokenize(source).each do |token|
         type = token[:node].to_s
@@ -46,13 +54,15 @@ module Checks
         end
       end
       errors << "#{path}: unclosed CSS delimiter" if stack.any?
-      inspect_rules(Crass.parse(source), path)
+      rules = Crass.parse(source)
+      inspect_rules(rules, path)
+      check_theme_colors(path, rules) if themed
     end
 
     # A fixed dark text or light surface disappears in the opposite theme unless
     # the same rule also fixes the color it sits on. Use base.css tokens instead.
-    def check_theme_colors(path)
-      each_style_rule(Crass.parse(Pathname(path).read)) do |rule|
+    def check_theme_colors(path, rules)
+      each_style_rule(rules) do |rule|
         colors = rule[:children].select { |node| node[:node] == :property }.to_h { |node| [ node[:name], node[:value].to_s.strip ] }
         selector = rule.dig(:selector, :value).to_s.strip
         surface = colors["background"] || colors["background-color"]
@@ -66,6 +76,19 @@ module Checks
     end
 
     private
+      def cached_checks(cache)
+        cache.readlines(chomp: true)
+      rescue SystemCallError
+        []
+      end
+
+      def save_checks(cache, keys)
+        cache.dirname.mkpath
+        cache.write(keys.join("\n"))
+      rescue SystemCallError
+        # A read-only checkout can still run the checks.
+      end
+
       def each_style_rule(nodes, &block)
         nodes.each do |node|
           if node[:node] == :style_rule
