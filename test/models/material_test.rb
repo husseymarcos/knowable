@@ -1,6 +1,16 @@
 require "test_helper"
 
 class MaterialTest < ActiveSupport::TestCase
+  test "retry checks the current status even when the loaded material failed" do
+    material = create_material(courses(:physics), status: :error)
+    Material.find(material.id).update!(status: :ready)
+
+    assert_no_enqueued_jobs do
+      assert_not material.retry_later
+    end
+    assert material.reload.ready?
+  end
+
   test "processes text into overlapping embedded chunks" do
     content = file_fixture("long_notes.txt").read
     material = create_material_from_fixture(courses(:physics), "long_notes.txt")

@@ -44,7 +44,7 @@ class Course::Onboarding
     course.sync_learning_path! if coursework_state == :ready
 
     Completion.new(destination: destination, material_count: materials.size,
-      failed_count: materials.count(&:needs_attention?))
+      failed_count: course.materials.needs_attention.where(id: materials.map(&:id)).count)
   end
 
   private
