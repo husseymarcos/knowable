@@ -10,7 +10,7 @@ module UniqueDomIds
     def check_unique_dom_ids
       return unless response&.media_type == "text/html" && response.body.present?
 
-      ids = Nokogiri::HTML5(response.body).css("[id]").reject { |node| node.ancestors("template").any? }.map { |node| node["id"] }
+      ids = Nokogiri::HTML5(response.body).xpath("//*[@id and not(ancestor::template)]/@id").map(&:value)
       repeated = ids.tally.select { |_, count| count > 1 }.keys
       return if repeated.empty?
 
