@@ -2,6 +2,7 @@ class Course::Index
   CHUNK_SIZE = 1_500
   CHUNK_OVERLAP = 200
   CHUNK_STEP = CHUNK_SIZE - CHUNK_OVERLAP
+  PAGE_SEPARATOR = "\n\n---\n\n"
   private_constant :CHUNK_STEP
 
   Source = Data.define(:material_id, :filename)
@@ -42,7 +43,39 @@ class Course::Index
 
     chunks = notes_chunks(material_ids)
     filenames = material_filenames(chunks.map(&:material_id).uniq)
-    Notes.new(text: pages(chunks, filenames).join("\n\n---\n\n"), sources: sources(chunks, filenames))
+    Notes.new(text: pages(chunks, filenames).join(PAGE_SEPARATOR), sources: sources(chunks, filenames))
+  end
+
+  # True only when the text notes_for would build for these materials is
+  # provably at most `limit` characters long. False means the bound could
+  # not prove it fits, not that the built text is over the limit: callers
+  # that need an exact decision must build the text and measure it.
+  #
+  # The bound sums chunk lengths in SQL (no content leaves the database)
+  # and adds the most notes_for can add on top of the joined chunk
+  # contents: a "Source:" header line per page group, a "Page:" header
+  # line and a join newline where present, a "\n\n" stitch separator for
+  # every chunk after the first on a page, and a PAGE_SEPARATOR between
+  # page groups. De-overlap in stitch_page_chunks only removes text, so
+  # ignoring it keeps the total an upper bound on the built length.
+  def notes_within_limit?(material_ids, limit)
+    ids = material_ids || course.materials.ready.ids
+    return true if ids.empty?
+
+    groups = course.material_chunks.where(material_id: ids)
+      .group(:material_id, :page)
+      .pluck(Arel.sql("SUM(LENGTH(material_chunks.content))"), Arel.sql("COUNT(*)"), :material_id, :page)
+    return true if groups.empty?
+
+    filenames = material_filenames(groups.map { |group| group[2] }.uniq)
+    total = 0
+    groups.each do |content_length, chunk_count, material_id, page|
+      total += "Source: ".length + filenames.fetch(material_id, "").length
+      total += "\nPage: ".length + page.to_s.length if page
+      total += 1 + content_length.to_i + (2 * (chunk_count - 1))
+      return false if total > limit
+    end
+    total + (PAGE_SEPARATOR.length * (groups.length - 1)) <= limit
   end
 
   class << self
