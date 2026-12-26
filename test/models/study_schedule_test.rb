@@ -22,6 +22,26 @@ class StudyScheduleTest < ActiveSupport::TestCase
     assert_equal [Date.new(2026, 10, 5), Date.new(2026, 10, 8), Date.new(2026, 10, 9), Date.new(2026, 10, 6)], path.study_sessions.order(:id).pluck(:scheduled_on)
   end
 
+  test "rebuild loads completions from local midnight onward to reserve study time" do
+    @user.update!(study_timezone: "Asia/Tokyo")
+    path = courses(:physics).create_learning_path!(status: :ready)
+    midnight = Time.utc(2026, 10, 4, 15)
+    path.study_sessions.insert_all!([ midnight - 1.second, midnight, midnight + 1.day, nil ].each_with_index.map do |time, position|
+      { position: position, topic: "Lesson #{position}", minutes: 15, completed_at: time }
+    end)
+
+    loaded = 0
+    count_sessions = lambda do |event|
+      loaded += event.payload[:record_count] if event.payload[:class_name] == "StudySession"
+    end
+    ActiveSupport::Notifications.subscribed(count_sessions, "instantiation.active_record") do
+      StudySchedule.new(@user).rebuild!
+    end
+
+    assert_equal 3, loaded
+    assert_equal Date.new(2026, 10, 7), path.study_sessions.unfinished.sole.scheduled_on
+  end
+
   test "a reused scheduler recalculates rankings after course inputs change" do
     path = courses(:physics).create_learning_path!(status: :ready)
     first = path.study_sessions.create!(position: 0, topic: "Physics", minutes: 15)

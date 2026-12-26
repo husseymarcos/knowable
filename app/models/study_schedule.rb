@@ -97,8 +97,13 @@ class StudySchedule
 
     def planner = Planner.new(self, schedulable_sessions)
 
+    # The planner reserves today's minutes from completions on or after local
+    # midnight and places every unfinished session; earlier completions never
+    # affect the plan, so a rebuild does not load the student's whole history.
     def schedulable_sessions
-      user.study_sessions.includes(learning_path: { course: :exams }).order(:learning_path_id, :position, :id).to_a
+      user.study_sessions.unfinished
+        .or(user.study_sessions.where(completed_at: clock.start_of(today)..))
+        .includes(learning_path: { course: :exams }).order(:learning_path_id, :position, :id).to_a
     end
 
     def schedule_review(session)
