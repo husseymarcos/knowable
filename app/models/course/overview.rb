@@ -40,6 +40,42 @@ class Course::Overview
     Digest::SHA256.hexdigest([ status.to_s, updated_at&.iso8601(6), error_message.to_s, sessions_count.to_i, materials_count.to_i ].join("|"))
   end
 
+  # Digest of everything the materials frame can show changing while a file
+  # is in flight: each material's id, raw status and updated_at, how many
+  # lessons cite it, and today (the week grouping rolls at local midnight).
+  # A tile renders Queued/Processing for any in-flight status, so no
+  # stale-effective component is needed. Rows are [id, status, updated_at]
+  # triples and counts are keyed by material id, so the endpoint feeds both
+  # from plucks while the view feeds them from the loaded materials.
+  def self.materials_signature_for(rows, counts_by_material_id, today:)
+    entries = rows.sort_by { |id, _status, _updated_at| id.to_i }.map do |id, status, updated_at|
+      "#{id}:#{status}:#{updated_at&.iso8601(6)}:#{counts_by_material_id[id.to_i].to_i}"
+    end
+    Digest::SHA256.hexdigest(([ today.to_s ] + entries).join("|"))
+  end
+
+  def self.source_key_for(name) = name.to_s.downcase.tr("-_", "  ").squish
+
+  # Lessons cited per source key: one per session whose milestone cites the
+  # source. Positions are the sessions' plucked plan positions, so this
+  # counts without loading session records.
+  def self.lessons_counts_by_source(milestones, positions)
+    positions.each_with_object(Hash.new(0)) do |position, counts|
+      Array(milestones[position]&.[]("sources")).map { |source| source_key_for(source) }.uniq.each do |name|
+        counts[name] += 1
+      end
+    end
+  end
+
+  def materials_signature
+    counts = materials.to_h { |material| [ material.id, lessons_from(material).size ] }
+    self.class.materials_signature_for(
+      materials.map { |material| [ material.id, material.status, material.updated_at ] },
+      counts,
+      today: today
+    )
+  end
+
   def study_plan_signature
     path = learning_path
     self.class.study_plan_signature_for(
@@ -83,7 +119,7 @@ class Course::Overview
   private
     attr_reader :user, :clock
 
-    def source_key(name) = name.to_s.downcase.tr("-_", "  ").squish
+    def source_key(name) = self.class.source_key_for(name)
 
     # Index the plan's cited sources once so each material lookup does not rescan
     # every session. A session is listed once per source name, in plan order.
