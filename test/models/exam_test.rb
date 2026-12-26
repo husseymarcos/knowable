@@ -15,6 +15,18 @@ class ExamTest < ActiveSupport::TestCase
     @today = Date.new(2026, 10, 10)
   end
 
+  test "sessions are loaded once per exam instance until positions change" do
+    assert_equal 10, @exam.topics_total
+
+    assert_no_queries do
+      assert_equal 10, @exam.topics_total
+      assert_equal 0, @exam.topics_done
+    end
+
+    @exam.update!(positions: [ 0, 1 ])
+    assert_equal 2, @exam.topics_total
+  end
+
   test "ahead when readiness is more than ten points above the even pace" do
     @sessions.first(8).each { |session| session.update!(completed_at: Time.current) }
 

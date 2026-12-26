@@ -53,12 +53,16 @@ class Exam < ApplicationRecord
     end
   end
 
-  # The plan's sessions this exam assesses, in plan order.
+  # The plan's sessions this exam assesses, in plan order. Memoized per
+  # instance (keyed on positions, like the finals memo) because readiness
+  # and the home tile ask for the same exam's topics several times a render;
+  # only position/schedule/completion are read, so only those are selected.
   def sessions
-    path = course.learning_path
-    return [] unless path
+    return @sessions if defined?(@sessions) && @sessions_positions == positions
 
-    path.ordered_sessions(path.study_sessions.to_a.select { |session| covers?(session) })
+    @sessions_positions = positions.dup
+    path = course.learning_path
+    @sessions = path ? path.ordered_sessions(path.study_sessions.select(:id, :position, :scheduled_on, :completed_at).to_a.select { |session| covers?(session) }) : []
   end
 
   def topics_total = sessions.size
