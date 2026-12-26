@@ -21,6 +21,46 @@ class Course::Onboarding
     2
   end
 
+  # Digest of everything the coursework panel can show changing: each file's
+  # raw status, the status its tile actually renders (a file stuck in flight
+  # past STALE_AFTER renders as needing attention, with no write), its
+  # updated_at, and the coursework_state the actions row renders. Rows are
+  # [id, status, updated_at] triples, so the endpoint can feed it straight
+  # from one pluck while the view feeds it the already-loaded materials.
+  def self.signature_for(rows, now: Time.current)
+    stale_before = now - Generatable::STALE_AFTER
+    needs_attention = ->(status, updated_at) { status == "error" || (%w[pending processing].include?(status) && updated_at.present? && updated_at < stale_before) }
+
+    entries = rows.sort_by { |id, _status, _updated_at| id.to_i }.map do |id, status, updated_at|
+      effective = if status == "ready"
+                    "ready"
+                  elsif needs_attention.call(status, updated_at)
+                    "needs_attention"
+                  else
+                    "preparing"
+                  end
+      "#{id}:#{status}:#{effective}:#{updated_at&.iso8601(6)}"
+    end
+
+    state = if rows.any? { |_id, status, _updated_at| status == "ready" }
+              :ready
+            elsif rows.any? { |_id, status, _updated_at| %w[pending processing].include?(status) }
+              :preparing
+            elsif rows.empty?
+              :empty
+            elsif rows.any? { |_id, status, updated_at| needs_attention.call(status, updated_at) }
+              :needs_attention
+            else
+              :complete
+            end
+
+    Digest::SHA256.hexdigest(([state.to_s] + entries).join("|"))
+  end
+
+  def materials_signature(now: Time.current)
+    self.class.signature_for(materials.map { |material| [ material.id, material.status, material.updated_at ] }, now: now)
+  end
+
   def preparing? = materials.any?(&:in_flight?)
 
   def coursework_state

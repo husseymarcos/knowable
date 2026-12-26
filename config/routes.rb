@@ -45,6 +45,7 @@ Rails.application.routes.draw do
   resource :push_subscription, only: %i[show create destroy]
   resource :onboarding, only: %i[ show create update ] do
     resource :completion, only: :create, module: :onboardings
+    resource :signature, only: :show, module: :onboardings
   end
   resource :study_preferences, only: :update
   resources :courses, only: %i[index show new create update destroy] do
