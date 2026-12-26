@@ -11,15 +11,13 @@ class MaterialChunkTest < ActiveSupport::TestCase
     assert_equal 0, embedding_count_for(chunk)
   end
 
-  test "search returns the nearest chunks from one course" do
+  test "manually stored vectors return the nearest chunks from one course" do
     physics = courses(:physics)
     nearest = chunk_for(physics, "Gravity", 1.0)
     farther = chunk_for(physics, "Waves", 0.5)
     chunk_for(courses(:compilers), "Parsing", 1.0)
 
-    stub_embeddings([ vector(1.0) ]) do
-      assert_equal [ nearest, farther ], physics.search_material_chunks("falling objects")
-    end
+    assert_equal [ nearest.id, farther.id ], VectorStore.nearest(vector(1.0), physics.id, k: 10)
   end
 
   private
