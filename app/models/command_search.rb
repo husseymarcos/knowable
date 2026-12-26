@@ -39,8 +39,9 @@ class CommandSearch
   end
 
   def courses
+    return @user.courses.reverse_chronologically.limit(4).to_a if query.blank?
+
     available = @user.courses.reverse_chronologically.to_a
-    return available.first(4) if query.blank?
 
     available.filter_map do |course|
       score = score_fields([ [ course.name, FIELD_WEIGHTS.fetch(:topic) ] ])
@@ -60,7 +61,7 @@ class CommandSearch
 
   private
     def recent_matches
-      searchable_lessons.limit(5).map { |lesson| Match.new(lesson:, excerpt: nil, anchor: nil, score: 0) }
+      searchable_lessons(revision: false).limit(5).map { |lesson| Match.new(lesson:, excerpt: nil, anchor: nil, score: 0) }
     end
 
     def ranked_lessons
@@ -103,10 +104,14 @@ class CommandSearch
       searchable_lessons.where(id: ids).in_order_of(:id, ids)
     end
 
-    def searchable_lessons
+    # Recent (blank-query) results render only title, minutes, and course, so
+    # their revision HTML stays unloaded; ranked matches need it preloaded.
+    def searchable_lessons(revision: true)
+      preloads = [ study_session: { learning_path: :course } ]
+      preloads.unshift(:current_revision) if revision
       @user.lessons.select(:id, :title, :status, :study_session_id, :current_revision_id, :updated_at)
         .ready.where.not(current_revision_id: nil)
-        .includes(:current_revision, study_session: { learning_path: :course })
+        .includes(preloads)
         .order(updated_at: :desc)
     end
 
