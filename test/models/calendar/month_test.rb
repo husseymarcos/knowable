@@ -8,7 +8,10 @@ class Calendar::MonthTest < ActiveSupport::TestCase
     @course.exams.create!(title: "Physics midterm", date: Date.new(2026, 10, 15))
     path = @course.create_learning_path!(status: :ready)
     topic = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 20)
-    topic.assign_date!(Date.new(2026, 10, 15))
+    # Pin the date directly (bypassing the schedule input): a lesson on the exam
+    # day itself is outside what the planner would choose, and this test arranges
+    # planner output rather than exercising the planner.
+    topic.update_column(:scheduled_on, Date.new(2026, 10, 15))
   end
 
   test "header counts include exams hidden by the topics filter" do
@@ -46,7 +49,7 @@ class Calendar::MonthTest < ActiveSupport::TestCase
     biology.exams.create!(title: "Biology exam", date: Date.new(2026, 10, 15))
     path = biology.learning_path || biology.create_learning_path!(status: :ready)
     topic = path.study_sessions.create!(position: 0, topic: "Cells", minutes: 45)
-    topic.assign_date!(Date.new(2026, 10, 15))
+    topic.update_column(:scheduled_on, Date.new(2026, 10, 15))
 
     calendar = Calendar::Month.new(@user, { month: "2026-10", course_id: biology.id.to_s })
 

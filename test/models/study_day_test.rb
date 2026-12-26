@@ -12,6 +12,9 @@ class StudyDayTest < ActiveSupport::TestCase
     completed = path.study_sessions.create!(position: 0, topic: "Already studied", minutes: 15, completed_at: Time.current, scheduled_on: Date.new(2026, 10, 6))
     missed = path.study_sessions.create!(position: 1, topic: "Pick up here", minutes: 15)
     missed.assign_date!(Date.new(2026, 10, 5))
+    # scheduled_on is a planner input, so moving it into the past rebuilds now;
+    # the refresh on StudyDay no longer needs an exists? safety net to catch it.
+    assert_equal Date.new(2026, 10, 6), missed.reload.scheduled_on
 
     day = StudyDay.new(@user)
 
@@ -28,7 +31,9 @@ class StudyDayTest < ActiveSupport::TestCase
     session.update_columns(scheduled_on: Date.new(2026, 10, 6))
     @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
 
-    # In steady state each refresh! runs one exists? check on study_sessions.
+    # In steady state refresh! runs no study_sessions check at all: past-due work
+    # can only arise from the clock moving (the refreshed_on date check) or from a
+    # scheduled_on write, which now invalidates the plan where it happens.
     session_queries = 0
     counter = lambda do |event|
       if event.payload[:sql].to_s.match?(/FROM "study_sessions"/) && event.payload[:name] != "SCHEMA"
@@ -39,7 +44,7 @@ class StudyDayTest < ActiveSupport::TestCase
       StudyDay.new(@user.reload).path
     end
 
-    assert_equal 1, session_queries
+    assert_equal 0, session_queries
   end
 
   test "fortnight marks two calendar weeks with planned, done and exam days" do
