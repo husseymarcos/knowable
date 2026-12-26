@@ -1,6 +1,9 @@
 module SummariesHelper
   def summary_inline(text)
-    sanitize ERB::Util.html_escape(text.to_s).gsub(/`([^`]+)`|\*\*(.+?)\*\*/) { $1 ? "<code>#{$1}</code>" : "<strong>#{$2}</strong>" }
+    escaped = ERB::Util.html_escape(text.to_s)
+    return escaped if text.instance_of?(String) && text.ascii_only? && !text.match?(/[[:cntrl:]<>&"'`*]/)
+
+    sanitize escaped.gsub(/`([^`]+)`|\*\*(.+?)\*\*/) { $1 ? "<code>#{$1}</code>" : "<strong>#{$2}</strong>" }
   end
 
   # ponytail: lexer guessed from the code itself; falls back to plain text when the guess misses
