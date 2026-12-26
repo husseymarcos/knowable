@@ -65,12 +65,12 @@ class LearningPath::PresentationTest < ActiveSupport::TestCase
     assert_equal saved, @path.reload.presentation_html
   end
 
-  test "milestone changes invalidate and enqueue a map of the committed selection" do
+  test "milestone changes invalidate the saved map without enqueueing a replacement" do
     @path.presentation.generate!
     @path.update!(error_message: "An old error")
     milestones = @path.milestones + [{ "title" => "Motion", "minutes" => 15 }]
 
-    assert_enqueued_with(job: GenerateStudyPathPresentationJob, args: [@path, milestones]) do
+    assert_no_enqueued_jobs only: GenerateStudyPathPresentationJob do
       @path.update!(milestones: milestones)
     end
     assert_nil @path.reload.presentation_html

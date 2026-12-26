@@ -24,7 +24,9 @@ class StudyPathPresentationTest < ActiveSupport::TestCase
 
   test "path and map requests use Luna and outdated maps cannot overwrite coursework updates" do
     path = courses(:physics).create_learning_path!(material_ids: [materials(:physics_notes).id])
-    assert_enqueued_with(job: GenerateStudyPathPresentationJob) { path.generate! }
+    assert_no_enqueued_jobs only: GenerateStudyPathPresentationJob do
+      path.generate!
+    end
     path.presentation.generate!
     assert path.reload.presentation_html.present?
     assert_equal ["0", "1"], LearningPath::HtmlDocument.new(path.presentation_html, positions: [0, 1]).fragment.css("[data-session-position]").map { |slot| slot["data-session-position"] }

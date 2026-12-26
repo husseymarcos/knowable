@@ -107,7 +107,9 @@ class TeachingFlowTest < ActionDispatch::IntegrationTest
     post course_learning_path_path(@course)
     finish_generation
     path = @course.learning_path.reload
-    saved_map = path.presentation_html
+    path.presentation.generate!
+    saved_map = path.reload.presentation_html
+    assert saved_map.present?
     get course_path(@course)
     assert_select "form[action='#{retry_course_learning_path_path(@course)}']", count: 0
     assert_no_enqueued_jobs do
