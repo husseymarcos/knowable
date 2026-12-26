@@ -85,6 +85,30 @@ class Calendar::MonthTest < ActiveSupport::TestCase
     assert_equal 0, calendar.summary_exams
   end
 
+  test "final_check_rows loads the stored finals once for every course" do
+    created = 3.times.map do |index|
+      course = @user.courses.create!(name: "Row course #{index}")
+      [ course, course.exams.create!(title: "Row final #{index}", date: Date.new(2026, 10, 10 + index)) ]
+    end
+    @user.exam_periods.create!(
+      starts_on: Date.new(2026, 10, 5),
+      ends_on: Date.new(2026, 10, 20),
+      break_ends_on: Date.new(2026, 10, 27),
+      daily_minutes: 120,
+      paused_course_ids: [],
+      final_exam_ids: created.map { |_, exam| exam.id }
+    )
+
+    calendar = nil
+    assert_queries_match(/FROM "exams" INNER JOIN "courses"/, count: 1) do
+      calendar = Calendar::Month.new(@user, { month: "2026-10" })
+      calendar.final_check_rows
+    end
+
+    rows_by_course = calendar.final_check_rows.index_by { |row| row[:course].id }
+    created.each { |course, exam| assert_equal exam.date, rows_by_course[course.id][:date] }
+  end
+
   test "exam rows keep date and title order" do
     @course.exams.create!(title: "Aardvark quiz", date: Date.new(2026, 10, 15))
 
