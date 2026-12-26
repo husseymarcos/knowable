@@ -13,6 +13,10 @@ module Checks
       @root = Dir.mktmpdir("run-", File.join(cache, "runs"))
       FileUtils.mkdir_p(File.join(root, "logs"))
       %w[rubocop bootsnap bundler xdg].each { |directory| FileUtils.mkdir_p(File.join(cache, directory)) }
+      # Look before XDG_CACHE_HOME moves below.
+      if (browser = downloaded_browser)
+        ENV["BROWSER_PATH"] = browser
+      end
       ENV.update(
         "RAILS_ENV" => "test",
         "KNOWABLE_TEST_RUN_ROOT" => root,
@@ -112,6 +116,26 @@ module Checks
         end
 
         blocks
+      end
+
+      # Ferrum only searches PATH. Agent machines often have just the Chromium that
+      # Playwright or Puppeteer downloaded, so point Ferrum at the newest of those.
+      def downloaded_browser
+        return if !RUBY_PLATFORM.include?("linux") || ENV["BROWSER_PATH"].to_s != "" || browser_on_path?
+
+        cache = ENV.fetch("XDG_CACHE_HOME") { File.join(Dir.home, ".cache") }
+        Dir.glob("{ms-playwright/chromium,puppeteer/chrome}*/**/{chrome,chrome-headless-shell,headless_shell}", base: cache)
+          .map { |path| File.join(cache, path) }
+          .select { |path| File.file?(path) && File.executable?(path) }
+          .max_by { |path| path.scan(/\d+/).map(&:to_i) }
+      end
+
+      # The names Ferrum tries.
+      def browser_on_path?
+        names = %w[chrome google-chrome google-chrome-stable google-chrome-beta chromium chromium-browser google-chrome-unstable]
+        ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).product(names).any? do |directory, name|
+          File.executable?(File.join(directory, name))
+        end
       end
   end
 end
