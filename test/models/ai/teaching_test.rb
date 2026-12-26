@@ -41,4 +41,17 @@ class Ai::TeachingTest < ActiveSupport::TestCase
       assert_equal 1, result.fetch("exercises").size
     end
   end
+
+  test "recovery preserves escaped quotes, backslashes and Unicode across raw controls" do
+    html = %(<pre title="速度">Δv = 速度 🚀\\\r\n\t) * 100
+    raw = JSON.generate({ "html" => html, "next" => "x" }).gsub('\\r\\n\\t', "\r\n\t").sub('"x"', "\"a\u0000b\"")
+
+    assert_equal({ "html" => html, "next" => "a\u0000b" }, Ai::Teaching.send(:parse_json, raw))
+  end
+
+  test "recovery rejects malformed JSON even with raw controls inside strings" do
+    [ %({"html":"a\nb"), %({"html":"a\nb"\u0001}), %({"html":"a\nb" "extra":1}) ].each do |raw|
+      assert_raises(JSON::ParserError) { Ai::Teaching.send(:parse_json, raw) }
+    end
+  end
 end
