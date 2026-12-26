@@ -35,7 +35,8 @@ class LearningPath::Synchronization
 
     case generation
     when LearningPath
-      PrepareLessonsJob.perform_later(generation)
+      # Publishing the generated sessions already enqueued preparation once,
+      # after the outermost transaction committed (see StudySession.publish!).
       sync!
     when CourseworkUpdate
       apply_automatic!(generation) if generation.automatic?

@@ -1,9 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Reloads a frame until its content stops asking for it. An idle frame waits for a form
-// inside it to bring back content that does.
+// inside it to bring back content that does. A frame with a signature URL instead polls
+// that endpoint and reloads only when the signature it was rendered with changes.
 export default class extends Controller {
-  static values = { interval: { type: Number, default: 5000 }, url: String, idle: Boolean }
+  static values = { interval: { type: Number, default: 5000 }, url: String, signature: String, signatureUrl: String, idle: Boolean }
 
   connect() {
     this.pending = !this.idleValue
@@ -21,12 +22,39 @@ export default class extends Controller {
 
   schedule() {
     clearTimeout(this.timer)
-    if (!this.pending || document.hidden) return
+    if (!this.isConnected || !this.pending || document.hidden) return
 
-    this.timer = setTimeout(() => {
-      if (this.element.src) this.element.reload()
-      else this.element.src = this.urlValue || window.location.href
-    }, this.intervalValue)
+    this.timer = setTimeout(() => this.tick(), this.intervalValue)
+  }
+
+  tick() {
+    if (this.hasSignatureUrlValue) this.checkSignature()
+    else this.reloadFrame()
+  }
+
+  reloadFrame() {
+    if (this.element.src) this.element.reload()
+    else this.element.src = this.urlValue || window.location.href
+  }
+
+  async checkSignature() {
+    if (document.hidden) return
+
+    try {
+      const response = await fetch(this.signatureUrlValue, { headers: { Accept: "application/json" } })
+      if (!response.ok) return this.schedule()
+
+      const { signature } = await response.json()
+      if (!this.isConnected) return
+      if (signature && signature !== this.signatureValue) {
+        this.signatureValue = signature
+        this.reloadFrame()
+        return
+      }
+    } catch {
+      // Keep polling through temporary connection failures.
+    }
+    this.schedule()
   }
 
   // Whatever the student is still typing elsewhere in the frame outlives the reload.

@@ -33,17 +33,11 @@ class LearningPath::Presentation
     end
   end
 
-  # Lifecycle hooks: invalidation happens in the milestone write; enqueueing
-  # happens after commit so a job can only read the published path.
+  # Invalidation happens in the milestone write. Generation is no longer
+  # enqueued automatically (nothing renders the map); retry_later enqueues.
   def invalidate
     @path.presentation_html = nil
     @path.error_message = nil
-  end
-
-  def enqueue_if_changed
-    if @path.ready? && (@path.saved_change_to_milestones? || (@path.saved_change_to_status? && @path.presentation_html.blank?))
-      enqueue
-    end
   end
 
   private

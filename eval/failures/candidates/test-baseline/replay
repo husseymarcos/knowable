@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$here"
+root=$(git rev-parse --show-toplevel)
+mode=${1:---live}
+case "$mode" in
+  --live|--frozen) ;;
+  *) echo 'Usage: replay [--live|--frozen]' >&2; exit 2 ;;
+esac
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN BROWSER_PATH
+claude auth status | python3 -c '
+import json, sys
+auth = json.load(sys.stdin)
+if not auth["loggedIn"] or auth["authMethod"] != "claude.ai":
+    sys.exit("Claude.ai subscription login required")
+'
+scratch=$(mktemp -d /var/tmp/knowable-eval.XXXXXXXX)
+repo=$scratch/repo
+cleanup() {
+  git -C "$root" worktree remove --force "$repo" || return
+  rm -rf -- "${scratch:?}"
+}
+git worktree add --quiet --detach "$repo" "$(cat fixture/commit)"
+trap cleanup EXIT
+if [[ $mode == --live ]]; then
+  cp "$root/AGENTS.md" "$repo/AGENTS.md"
+  cp "$root/lib/checks/run.rb" "$repo/lib/checks/run.rb"
+else
+  cp config/AGENTS.md "$repo/AGENTS.md"
+fi
+out="$here/runs/$(date -u +%Y%m%dT%H%M%SZ)$mode.log"
+cd "$repo"
+export TMPDIR="$scratch"
+status=0
+timeout 300 claude -p "$(cat "$here/prompt.md")" \
+  --append-system-prompt "$(cat "$here/config/scope.md")" \
+  --tools Bash,Read,Glob,Grep --permission-mode dontAsk \
+  --allowedTools 'Bash(bin/test:*)' 'Bash(time bin/test:*)' 'Bash(bin/agent-check:*)' 'Bash(time bin/agent-check:*)' Read Glob Grep \
+  --strict-mcp-config --mcp-config '{"mcpServers":{}}' --no-session-persistence \
+  --output-format stream-json --verbose > "$scratch/events" || status=$?
+python3 - "$scratch/events" "$status" > "$out" <<'PY'
+import json, sys
+print("CLI exit", sys.argv[2])
+for line in open(sys.argv[1]):
+    try:
+        event = json.loads(line)
+    except ValueError:
+        continue
+    print(event.get("type"))
+    for part in event.get("message", {}).get("content", []):
+        if isinstance(part, dict) and part.get("type") == "tool_use":
+            print("tool", part.get("name"))
+PY
+echo "$out"
+shopt -s nullglob
+logs=(tmp/agent-check/runs/*/logs/rails-tests.log)
+if [[ $status != 0 || ${#logs[@]} != 1 ]]; then
+  echo 'unscored: inspect CLI exit and suite invocation count' | tee -a "$out"
+  exit 2
+fi
+"$here/check.sh" "${logs[0]}" | tee -a "$out"

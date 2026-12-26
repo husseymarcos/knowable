@@ -7,8 +7,9 @@ class CourseworkUpdate < ApplicationRecord
     run!(:generating) do
       index = learning_path.course.index
       notes = index.notes_for(material_ids)
-      combined = index.notes_for(combined_material_ids)
-      raise Generatable::UserError, "Choose fewer materials for this update." if combined.text.length > Summary::MAX_SOURCE_LENGTH
+      over_limit = !index.notes_within_limit?(combined_material_ids, Summary::MAX_SOURCE_LENGTH) &&
+        index.notes_for(combined_material_ids).text.length > Summary::MAX_SOURCE_LENGTH
+      raise Generatable::UserError, "Choose fewer materials for this update." if over_limit
       raise Generatable::UserError, "Choose processed coursework." if notes.text.blank?
       existing = learning_path.milestones.map { |item| item.fetch("title") }
       result = Ai::Teaching.path(assessments: learning_path.course.assessment_context, notes: "Already planned topics (preserve these; propose only additional topics): #{existing.join('; ')}\n\n#{notes.text}", topic: learning_path.course.name, language: learning_path.course.language)

@@ -102,6 +102,74 @@ class Course::OverviewTest < ActiveSupport::TestCase
     assert_empty overview.lessons_from(missing)
   end
 
+  test "lessons_from counts match full-session semantics, including review and practice duplicates" do
+    path = @course.create_learning_path!(status: :ready, milestones: [
+      { "title" => "Cells", "minutes" => 15, "sources" => [ "notes", "notes" ] },
+      { "title" => "Genes", "minutes" => 15, "sources" => [ "Notes", "worksheet" ] },
+      { "title" => "Evolution", "minutes" => 15, "sources" => [ "other" ] }
+    ])
+    # Created out of plan order; scheduled_on is set last because creating a
+    # session reschedules the unfinished ones.
+    practice = path.study_sessions.create!(topic: "Cells practice", position: 0, minutes: 15, purpose: "practice")
+    genes = path.study_sessions.create!(topic: "Genes", position: 1, minutes: 15, purpose: "learn")
+    review = path.study_sessions.create!(topic: "Cells review", position: 0, minutes: 15, purpose: "review")
+    cells = path.study_sessions.create!(topic: "Cells", position: 0, minutes: 15, purpose: "learn")
+    evolution = path.study_sessions.create!(topic: "Evolution", position: 2, minutes: 15, purpose: "learn")
+    genes.update_column(:scheduled_on, Date.new(2026, 9, 1))
+    cells.update_column(:scheduled_on, Date.new(2026, 9, 2))
+    review.update_column(:scheduled_on, Date.new(2026, 9, 3))
+    evolution.update_column(:scheduled_on, Date.new(2026, 9, 4))
+
+    notes = create_material(@course, filename: "notes.txt", status: :ready)
+    worksheet = create_material(@course, filename: "worksheet.txt", status: :ready)
+    other = create_material(@course, filename: "other.txt", status: :ready)
+
+    overview = Course::Overview.new(@course, user: @user)
+
+    # Plan order is [scheduled_on || 9999, position, id]: the unscheduled
+    # practice session sorts last, and review/practice sessions sharing
+    # position 0 count alongside the learn session at that position.
+    assert_equal [ genes.id, cells.id, review.id, practice.id ], overview.lessons_from(notes).map(&:id)
+    assert_equal [ genes.id ], overview.lessons_from(worksheet).map(&:id)
+    assert_equal [ evolution.id ], overview.lessons_from(other).map(&:id)
+    assert_equal 4, overview.lessons_from(notes).size
+    assert overview.lessons_from(notes).any?
+
+    # Cross-check counts against the full-session index (the unchanged
+    # sessions memo plus StudySession#sources) computed independently here.
+    oracle = Course::Overview.new(@course, user: @user)
+    { "notes" => notes, "worksheet" => worksheet, "other" => other }.each do |name, material|
+      expected_ids = oracle.sessions.select { |session| session.sources.map { |source| source.to_s.downcase }.uniq.include?(name) }.map(&:id)
+      assert_equal expected_ids, overview.lessons_from(material).map(&:id)
+    end
+  end
+
+  test "lessons_from plucks only id, position and scheduled_on, with no lesson_cards load" do
+    path = @course.create_learning_path!(status: :ready, milestones: [
+      { "title" => "Cells", "minutes" => 15, "sources" => [ "notes" ] }
+    ])
+    path.study_sessions.create!(topic: "Cells", position: 0, minutes: 15)
+    notes = create_material(@course, filename: "notes.txt", status: :ready)
+
+    overview = Course::Overview.new(@course, user: @user)
+
+    sql = []
+    counter = lambda do |event|
+      sql << event.payload[:sql].to_s if event.payload[:name] != "SCHEMA"
+    end
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      overview.lessons_from(notes)
+    end
+
+    session_sql = sql.select { |query| query.include?(%(FROM "study_sessions")) }
+    assert_equal 1, session_sql.size
+    assert_includes session_sql.first, %("study_sessions"."id")
+    assert_includes session_sql.first, %("study_sessions"."position")
+    assert_includes session_sql.first, %("study_sessions"."scheduled_on")
+    assert_no_match(/SELECT \*|"\w+"\.\*/, session_sql.first)
+    assert sql.none? { |query| query.include?("lesson_cards") }, "expected no lesson_cards query, ran: #{sql.inspect}"
+  end
+
   test "a paused course's final is not the active period exam even when it still has a date" do
     travel_to Time.utc(2026, 10, 10, 12) do
       @user.update!(study_timezone: "UTC")

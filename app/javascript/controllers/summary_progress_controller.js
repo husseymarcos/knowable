@@ -9,8 +9,8 @@ export default class extends Controller {
     this.update()
     this.progressTimer = setInterval(() => this.update(), 1000)
     if (this.hasStatusUrlValue) {
-      setTimeout(() => this.checkStatus(), 1000)
-      this.statusTimer = setInterval(() => this.checkStatus(), 1500)
+      setTimeout(() => this.checkStatus(), 200)
+      this.statusTimer = setInterval(() => this.checkStatus(), 4000)
     }
   }
 

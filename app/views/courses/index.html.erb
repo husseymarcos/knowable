@@ -6,7 +6,7 @@
     <header class="desk-head">
       <%= nova_image_tag "reading", size: 76, class: "desk-nova" %>
       <div><h1>Your courses</h1><p><%= left.positive? ? "#{pluralize(left, 'lesson')} left, about #{minutes} minutes in all." : "Every planned lesson is done." %></p></div>
-      <% if Current.user.can_create_course? %>
+      <% if Current.user.can_create_course?(current: @courses.size) %>
         <%= link_to new_course_path, class: "btn secondary", id: "new-course-button" do %><%= ui_icon "add", size: 14 %>New course<% end %>
       <% elsif !Current.user.pro? %>
         <%= link_to "Add another course", new_course_path, class: "btn secondary", id: "new-course-button" %>

@@ -90,6 +90,18 @@ class ExamPeriodRemindersJobTest < ActiveJob::TestCase
     end
   end
 
+  test "already-delivered reminders skip the deliverable computation" do
+    @subscription.exam_period_reminder_deliveries.create!(kind: "morning", remind_on: Date.new(2026, 10, 6))
+
+    travel_to Time.utc(2026, 10, 6, 11) do
+      assert_no_enqueued_jobs only: ExamPeriodReminderDeliveryJob do
+        assert_queries_match(/"exams"/, count: 0) do
+          ExamPeriodRemindersJob.perform_now
+        end
+      end
+    end
+  end
+
   test "a queued delivery sends nothing during the break" do
     deliveries = 0
     sender = lambda do |**|

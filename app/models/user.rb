@@ -64,8 +64,8 @@ class User < ApplicationRecord
 
   def plan = Plan.new(tier: pro? ? :pro : :free)
 
-  def can_create_course?
-    plan.allows?(:courses, current: courses.count)
+  def can_create_course?(current: nil)
+    plan.allows?(:courses, current: current || courses.count)
   end
 
   def can_create_summary?(course)

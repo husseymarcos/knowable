@@ -2,31 +2,30 @@ class Course::Index
   CHUNK_SIZE = 1_500
   CHUNK_OVERLAP = 200
   CHUNK_STEP = CHUNK_SIZE - CHUNK_OVERLAP
+  PAGE_SEPARATOR = "\n\n---\n\n"
   private_constant :CHUNK_STEP
 
   Source = Data.define(:material_id, :filename)
   Notes = Data.define(:text, :sources)
   TextChunk = Data.define(:material_id, :content, :position, :page)
 
-  attr_reader :course, :embeddings
+  attr_reader :course
 
   def self.chunk_segments(segments)
     segments.flat_map { |segment| chunk_segment(segment) }
   end
 
-  def initialize(course, embeddings: Ai::Embeddings)
+  def initialize(course)
     @course = course
-    @embeddings = embeddings
   end
 
   def index(material)
     material.run!(:processing) do
       chunks = chunks_for(material)
-      vectors = embeddings.embed(chunks.map { |item| item[:content] })
 
       material.publish! do
         remove(material)
-        store_chunks(material, chunks, vectors)
+        store_chunks(material, chunks)
       end
     end
   end
@@ -39,20 +38,44 @@ class Course::Index
     material.material_chunks.delete_all
   end
 
-  def search(query, limit: 10)
-    return [] if query.blank?
-
-    vector = embeddings.embed([ query ]).first
-    chunk_ids = VectorStore.nearest(vector, course.id, k: limit)
-    course.material_chunks.where(id: chunk_ids).includes(material: { file_attachment: :blob }).in_order_of(:id, chunk_ids)
-  end
-
   def notes_for(material_ids)
     return Notes.new(text: "", sources: []) if material_ids&.empty?
 
     chunks = notes_chunks(material_ids)
     filenames = material_filenames(chunks.map(&:material_id).uniq)
-    Notes.new(text: pages(chunks, filenames).join("\n\n---\n\n"), sources: sources(chunks, filenames))
+    Notes.new(text: pages(chunks, filenames).join(PAGE_SEPARATOR), sources: sources(chunks, filenames))
+  end
+
+  # True only when the text notes_for would build for these materials is
+  # provably at most `limit` characters long. False means the bound could
+  # not prove it fits, not that the built text is over the limit: callers
+  # that need an exact decision must build the text and measure it.
+  #
+  # The bound sums chunk lengths in SQL (no content leaves the database)
+  # and adds the most notes_for can add on top of the joined chunk
+  # contents: a "Source:" header line per page group, a "Page:" header
+  # line and a join newline where present, a "\n\n" stitch separator for
+  # every chunk after the first on a page, and a PAGE_SEPARATOR between
+  # page groups. De-overlap in stitch_page_chunks only removes text, so
+  # ignoring it keeps the total an upper bound on the built length.
+  def notes_within_limit?(material_ids, limit)
+    ids = material_ids || course.materials.ready.ids
+    return true if ids.empty?
+
+    groups = course.material_chunks.where(material_id: ids)
+      .group(:material_id, :page)
+      .pluck(Arel.sql("SUM(LENGTH(material_chunks.content))"), Arel.sql("COUNT(*)"), :material_id, :page)
+    return true if groups.empty?
+
+    filenames = material_filenames(groups.map { |group| group[2] }.uniq)
+    total = 0
+    groups.each do |content_length, chunk_count, material_id, page|
+      total += "Source: ".length + filenames.fetch(material_id, "").length
+      total += "\nPage: ".length + page.to_s.length if page
+      total += 1 + content_length.to_i + (2 * (chunk_count - 1))
+      return false if total > limit
+    end
+    total + (PAGE_SEPARATOR.length * (groups.length - 1)) <= limit
   end
 
   class << self
@@ -95,16 +118,14 @@ class Course::Index
       chunks
     end
 
-    def store_chunks(material, chunks, vectors)
+    # Embeddings are intentionally not computed here: nothing reads chunk
+    # vectors, so indexing spends nothing on the embedding API or vector
+    # writes. If vector retrieval ships, backfill chunk_embeddings from
+    # the stored chunk content.
+    def store_chunks(material, chunks)
       rows = chunks.map { |attributes| attributes.merge(course_id: course.id) }
-      vectors_by_location = chunks.zip(vectors).to_h do |attributes, vector|
-        [ [ attributes[:page], attributes[:position] ], vector ]
-      end
       rows.each_slice(500) do |batch|
-        inserted = material.material_chunks.insert_all!(batch, returning: %w[id page position])
-        inserted.rows.each do |id, page, position|
-          VectorStore.store!(chunk_id: id, course_id: course.id, embedding: vectors_by_location.fetch([ page, position ]))
-        end
+        material.material_chunks.insert_all!(batch)
       end
     end
 

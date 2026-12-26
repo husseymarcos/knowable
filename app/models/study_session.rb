@@ -7,12 +7,17 @@ class StudySession < ApplicationRecord
   validates :topic, presence: true, length: { maximum: 200 }
   validates :minutes, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 120 }
   validates :purpose, inclusion: { in: %w[learn practice review] }
-  schedule_inputs %w[id learning_path_id position minutes purpose completed_at not_before], owner: -> { course.user }
+  schedule_inputs %w[id learning_path_id position minutes purpose completed_at not_before scheduled_on], owner: -> { course.user }
   after_update :reindex_lesson_search, if: -> { saved_change_to_topic? }
   scope :unfinished, -> { where(completed_at: nil) }
   scope :chronological, -> { order(:scheduled_on, :position, :id) }
 
   def plan_position = [ scheduled_on || Date.new(9999), position, id ]
+
+  # Learning paths whose publish defers lesson preparation to the transaction
+  # commit, so a publish enqueues once instead of once per session.
+  PUBLISH_PENDING_KEY = :study_session_publish_pending
+  private_constant :PUBLISH_PENDING_KEY
 
   after_create_commit :enqueue_lesson_preparation, if: -> { learning_path.ready? }
 
@@ -20,6 +25,7 @@ class StudySession < ApplicationRecord
     return if milestones.empty?
 
     learning_path.course.user.with_lock do
+      defer_lesson_preparation(learning_path)
       StudySchedule.batch do
         milestones.each_with_index do |item, index|
           create!(learning_path: learning_path, position: start + index, topic: item.fetch("title"), minutes: item.fetch("minutes"))
@@ -49,8 +55,43 @@ class StudySession < ApplicationRecord
     history = schedule_history + [ History.entry(from: scheduled_on, to: date) ]
     update!(scheduled_on: date, schedule_history: history)
   end
+
+  def self.publish_pending?(learning_path_id) = publish_pending.key?(learning_path_id)
+
+  def self.publish_pending = ActiveSupport::IsolatedExecutionState[PUBLISH_PENDING_KEY] ||= {}
+
+  private_class_method :publish_pending
+
+  # Suppresses the per-session enqueue for this path and enqueues once when
+  # the outermost transaction commits. Callbacks registered on a nested
+  # transaction move to its parent, so the enqueue runs after the publish's
+  # whole transaction (including generation's ready flip, which happens
+  # after the publish block) has committed; a rollback enqueues none.
+  def self.defer_lesson_preparation(learning_path)
+    pending = publish_pending
+    return if pending.key?(learning_path.id)
+
+    pending[learning_path.id] = true
+    transaction = connection.current_transaction
+    transaction.after_commit do
+      pending.delete(learning_path.id)
+      enqueue_published_preparation(learning_path)
+    end
+    transaction.after_rollback { pending.delete(learning_path.id) }
+  end
+  private_class_method :defer_lesson_preparation
+
+  def self.enqueue_published_preparation(learning_path)
+    PrepareLessonsJob.perform_later(learning_path) if learning_path.reload.ready?
+  rescue ActiveRecord::RecordNotFound
+    nil
+  end
+  private_class_method :enqueue_published_preparation
+
   private
     def enqueue_lesson_preparation
+      return if self.class.publish_pending?(learning_path.id)
+
       PrepareLessonsJob.perform_later(learning_path)
     end
 

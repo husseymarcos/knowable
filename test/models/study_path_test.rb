@@ -30,6 +30,18 @@ class StudyPathTest < ActiveSupport::TestCase
     assert_not path.done_for_today?
   end
 
+  test "a standalone path refreshes a stale schedule, unless refresh is skipped" do
+    @user.update!(study_minutes: 60, study_days: [ 0, 1, 2, 3, 4, 5, 6 ])
+    missed = add_session("Missed", on: 5)
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 5))
+
+    StudyPath.new(@user.reload, refresh: false)
+    assert_equal Date.new(2026, 10, 5), missed.reload.scheduled_on
+
+    StudyPath.new(@user.reload)
+    assert_equal Date.new(2026, 10, 6), missed.reload.scheduled_on
+  end
+
   test "lessons without a day are unplaced, unless their course is paused for exams" do
     stuck = add_session("No room", on: 6)
     stuck.update_column(:scheduled_on, nil)
@@ -52,15 +64,95 @@ class StudyPathTest < ActiveSupport::TestCase
     assert_equal [ mine ], StudyPath.new(@user, course: @course).current
   end
 
+  test "a finished lesson whose latest ready answer missed the idea needs another look" do
+    session, lesson = finished_lesson("Still shaky")
+    answer(lesson, "needs_practice")
+
+    assert StudyPath.new(@user, refresh: false).needs_another_look?(session)
+  end
+
+  test "a finished lesson answered correctly last does not need another look" do
+    session, lesson = finished_lesson("Recovered")
+    answer(lesson, "needs_practice")
+    answer(lesson, "correct")
+
+    assert_not StudyPath.new(@user, refresh: false).needs_another_look?(session)
+  end
+
+  test "a finished lesson missed last needs another look even when it was correct before" do
+    session, lesson = finished_lesson("Slipped")
+    answer(lesson, "correct")
+    answer(lesson, "needs_practice")
+
+    assert StudyPath.new(@user, refresh: false).needs_another_look?(session)
+  end
+
+  test "a non-ready latest attempt does not mask an earlier shaky ready answer" do
+    session, lesson = finished_lesson("Pending masks nothing")
+    answer(lesson, "needs_practice")
+    pending = lesson.attempts.create!(lesson_revision: lesson.current_revision, exercise_index: 0, response_text: "Gravity", submission_token: SecureRandom.uuid)
+    generating = lesson.attempts.create!(lesson_revision: lesson.current_revision, exercise_index: 0, response_text: "Gravity", submission_token: SecureRandom.uuid)
+    generating.update_columns(status: "generating")
+    assert pending.pending?
+    assert generating.reload.generating?
+
+    assert StudyPath.new(@user, refresh: false).needs_another_look?(session)
+  end
+
+  test "lessons finished today or not finished at all are never shaky" do
+    today_session, today_lesson = finished_lesson("Done today", completed_at: Time.current)
+    answer(today_lesson, "needs_practice")
+    open_lesson = create_ready_lesson(@course, topic: "Still open", exercises: exercises)
+    answer(open_lesson, "needs_practice")
+
+    path = StudyPath.new(@user, refresh: false)
+
+    assert_not path.finished.include?(today_session)
+    assert_not path.needs_another_look?(today_session)
+    assert_not path.needs_another_look?(open_lesson.study_session)
+  end
+
+  test "one shaky exercise among two is enough to need another look" do
+    session, lesson = finished_lesson("One of two")
+    answer(lesson, "correct", exercise_index: 0)
+    answer(lesson, "needs_practice", exercise_index: 1)
+
+    assert StudyPath.new(@user, refresh: false).needs_another_look?(session)
+  end
+
+  test "with equal timestamps the highest attempt id is the latest answer" do
+    recovered_session, recovered_lesson = finished_lesson("Same time recovered")
+    shaky_session, shaky_lesson = finished_lesson("Same time shaky")
+    same_time = Time.utc(2026, 10, 2, 12)
+
+    [ answer(recovered_lesson, "needs_practice"), answer(recovered_lesson, "correct") ].each { |attempt| attempt.update_columns(created_at: same_time) }
+    [ answer(shaky_lesson, "correct"), answer(shaky_lesson, "needs_practice") ].each { |attempt| attempt.update_columns(created_at: same_time) }
+
+    path = StudyPath.new(@user, refresh: false)
+
+    assert_not path.needs_another_look?(recovered_session)
+    assert path.needs_another_look?(shaky_session)
+  end
+
   private
+    def exercises
+      [ { "question" => "What pulls?", "answer" => "Gravity." }, { "question" => "What orbits?", "answer" => "the Moon." } ]
+    end
+
+    def finished_lesson(topic, completed_at: Time.utc(2026, 10, 1, 12))
+      lesson = create_ready_lesson(@course, topic: topic, exercises: exercises)
+      lesson.study_session.update_column(:completed_at, completed_at)
+      [ lesson.study_session, lesson ]
+    end
+
     def add_session(topic, on:, completed_at: nil)
       position = (@plan.study_sessions.maximum(:position) || -1) + 1
       @plan.study_sessions.create!(topic: topic, position: position, minutes: 15, completed_at: completed_at)
         .tap { |session| session.update_column(:scheduled_on, Date.new(2026, 10, on)) }
     end
 
-    def answer(lesson, outcome)
-      lesson.attempts.create!(lesson_revision: lesson.current_revision, exercise_index: 0, response_text: "Gravity", submission_token: SecureRandom.uuid)
-        .update_columns(status: "ready", outcome: outcome, feedback: "Noted.")
+    def answer(lesson, outcome, exercise_index: 0)
+      lesson.attempts.create!(lesson_revision: lesson.current_revision, exercise_index: exercise_index, response_text: "Gravity", submission_token: SecureRandom.uuid)
+        .tap { |attempt| attempt.update_columns(status: "ready", outcome: outcome, feedback: "Noted.") }
     end
 end

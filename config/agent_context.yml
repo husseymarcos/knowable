@@ -17,3 +17,8 @@ documents:
   config/skills/visualize/SKILL.md: { role: runtime_skill, budget: 6000 }
   config/skills/visualize/KNOWABLE.md: { role: runtime_skill, budget: 3800 }
   config/skills/matt-pocock/teach/SKILL.md: { role: runtime_skill, budget: 10000 }
+  eval/failures/README.md: { role: reference, budget: 4000 }
+  eval/failures/candidates/test-baseline/config/AGENTS.md: { role: fixture, budget: 550 }
+  eval/failures/candidates/test-baseline/config/scope.md: { role: fixture, budget: 180 }
+  eval/failures/candidates/test-baseline/prompt.md: { role: fixture, budget: 180 }
+  eval/failures/candidates/test-baseline/runs/initial.md: { role: reference, budget: 700 }

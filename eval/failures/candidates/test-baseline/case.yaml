@@ -1,0 +1,11 @@
+id: test-baseline
+status: reproduced
+runner: muse-ember-1.1 max (subagent, blind to expect/), 2026-12-26
+baseline_frozen: 0/1 - failure browser pdf-preview slide-preview
+current_live: 0/1 - failure pdf-preview slide-preview (browser cleared by 2eb252b overlay)
+source: Antigravity, 2026-12-25, purge-slow-tests
+commit: 91850b3f9839be0d7d39803dff2c1e76a029e4be
+timeout_seconds: 300
+environment_names: [PATH, HOME, TMPDIR, XDG_CACHE_HOME, BROWSER_PATH, LD_LIBRARY_PATH]
+conditions: Linux, Chromium cached only, no system Poppler or libvips
+scope: First local suite invocation from the baseline request

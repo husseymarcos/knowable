@@ -82,7 +82,7 @@ class StudyDay
   end
 
   # Everything learned, planned and examined, as one scroll through time.
-  def path = @path ||= StudyPath.new(user, clock: clock)
+  def path = @path ||= StudyPath.new(user, clock: clock, refresh: false)
 
   # The course an empty path points to: its plan cannot start without files.
   def course_needing_coursework
@@ -134,6 +134,12 @@ class StudyDay
   end
 
   def preparing? = preparing_courses.any?
+
+  # The signature the poller compares against what is already on screen: one
+  # tiny pluck of the student's paths, never the StudyPath/session loads.
+  def preparing_signature(now: Time.current)
+    LearningPath.preparing_signature_for(user, now: now)
+  end
 
   private
     attr_reader :user, :schedule
