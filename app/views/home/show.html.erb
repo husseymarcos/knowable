@@ -4,7 +4,7 @@
 <% period = day.exam_period %>
 <% break_period = day.break_period %>
 <% exam_day_exams = day.exam_day_exams %>
-<%= turbo_frame_tag "study-calendar", target: "_top", "data-refresh-frame-url-value": (home_path if day.preparing? && !turbo_frame_request?), data: (day.preparing? ? { controller: "refresh-frame", refresh_frame_interval_value: 3000 } : {}) do %>
+<%= turbo_frame_tag "study-calendar", target: "_top", "data-refresh-frame-url-value": (home_path if day.preparing? && !turbo_frame_request?), data: (day.preparing? ? { controller: "refresh-frame", refresh_frame_interval_value: 3000, refresh_frame_signature_url_value: home_signature_path, refresh_frame_signature_value: day.preparing_signature } : {}) do %>
   <div class="content desk" id="today-view">
     <% unless mode == :semester %>
     <header class="desk-head<%= " exam-hero" if mode == :exam_day %><%= " break-hero" if mode == :break %>">
