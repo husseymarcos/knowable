@@ -8,25 +8,23 @@ class Course::Index
   Notes = Data.define(:text, :sources)
   TextChunk = Data.define(:material_id, :content, :position, :page)
 
-  attr_reader :course, :embeddings
+  attr_reader :course
 
   def self.chunk_segments(segments)
     segments.flat_map { |segment| chunk_segment(segment) }
   end
 
-  def initialize(course, embeddings: Ai::Embeddings)
+  def initialize(course)
     @course = course
-    @embeddings = embeddings
   end
 
   def index(material)
     material.run!(:processing) do
       chunks = chunks_for(material)
-      vectors = embeddings.embed(chunks.map { |item| item[:content] })
 
       material.publish! do
         remove(material)
-        store_chunks(material, chunks, vectors)
+        store_chunks(material, chunks)
       end
     end
   end
@@ -37,14 +35,6 @@ class Course::Index
 
     VectorStore.remove_chunks(chunk_ids)
     material.material_chunks.delete_all
-  end
-
-  def search(query, limit: 10)
-    return [] if query.blank?
-
-    vector = embeddings.embed([ query ]).first
-    chunk_ids = VectorStore.nearest(vector, course.id, k: limit)
-    course.material_chunks.where(id: chunk_ids).includes(material: { file_attachment: :blob }).in_order_of(:id, chunk_ids)
   end
 
   def notes_for(material_ids)
@@ -95,17 +85,14 @@ class Course::Index
       chunks
     end
 
-    def store_chunks(material, chunks, vectors)
+    # Embeddings are intentionally not computed here: nothing reads chunk
+    # vectors, so indexing spends nothing on the embedding API or vector
+    # writes. If vector retrieval ships, backfill chunk_embeddings from
+    # the stored chunk content.
+    def store_chunks(material, chunks)
       rows = chunks.map { |attributes| attributes.merge(course_id: course.id) }
-      vectors_by_location = chunks.zip(vectors).to_h do |attributes, vector|
-        [ [ attributes[:page], attributes[:position] ], vector ]
-      end
       rows.each_slice(500) do |batch|
-        inserted = material.material_chunks.insert_all!(batch, returning: %w[id page position])
-        vector_rows = inserted.rows.map do |id, page, position|
-          { chunk_id: id, course_id: course.id, embedding: vectors_by_location.fetch([ page, position ]) }
-        end
-        VectorStore.store_all!(vector_rows)
+        material.material_chunks.insert_all!(batch)
       end
     end
 

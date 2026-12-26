@@ -79,10 +79,6 @@ class Course < ApplicationRecord
     @index ||= Course::Index.new(self)
   end
 
-  def search_material_chunks(query)
-    index.search(query)
-  end
-
   def assessment_context(session = nil)
     scoped_exams = session ? exams.select { |exam| exam.covers?(session) } : exams
     scoped_exams.map { |exam| "#{exam.title} (#{exam.date}): #{exam.topics}" }.join("\n")

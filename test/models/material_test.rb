@@ -11,13 +11,11 @@ class MaterialTest < ActiveSupport::TestCase
     assert material.reload.ready?
   end
 
-  test "processes text into overlapping embedded chunks" do
+  test "processes text into overlapping chunks" do
     content = file_fixture("long_notes.txt").read
     material = create_material_from_fixture(courses(:physics), "long_notes.txt")
 
-    stub_embeddings do
-      material.process!
-    end
+    material.process!
 
     assert material.ready?
     assert_equal "long_notes.txt", material.filename
@@ -31,7 +29,7 @@ class MaterialTest < ActiveSupport::TestCase
   test "processes a PDF and preserves its page numbers on chunks" do
     material = create_material_from_fixture(courses(:physics), "short_lecture.pdf")
 
-    stub_embeddings { material.process! }
+    material.process!
 
     assert material.ready?
     assert_equal (1..15).to_a, material.material_chunks.distinct.order(:page).pluck(:page)
@@ -39,27 +37,28 @@ class MaterialTest < ActiveSupport::TestCase
     assert_includes material.material_chunks.where(page: 15).order(:position).map(&:content).join, "Seguir navegando con curiosidad"
   end
 
-  test "each published chunk retains its corresponding embedding" do
+  test "publishing stores chunks without embeddings and preserves their content" do
     material = create_material_from_fixture(courses(:physics), "long_notes.txt")
 
-    material.process!
+    Ai::Embeddings.stub(:embed, ->(*) { flunk "embedded a chunk at index time" }) do
+      material.process!
+    end
 
     chunks = material.material_chunks.order(:position).to_a
     assert_operator chunks.size, :>, 1
     chunks.each do |chunk|
-      expected = Ai::Embeddings.embed([chunk.content]).first.pack("f*").unpack1("H*").upcase
-      actual = Material.connection.select_value("SELECT hex(embedding) FROM chunk_embeddings WHERE chunk_id = #{chunk.id}")
-      assert_equal expected, actual
       assert_equal material.course_id, chunk.course_id
       assert chunk.created_at.present?
+      assert_equal 0, Material.connection.select_value("SELECT COUNT(*) FROM chunk_embeddings WHERE chunk_id = #{chunk.id}")
     end
-    assert_equal chunks.map(&:id).sort, material.course.search_material_chunks("forces").map(&:id).sort
+    assert_includes chunks.map(&:content).join, "course material"
+    assert_includes material.course.index.notes_for([ material.id ]).text, "course material"
   end
 
   test "processes PowerPoint slide text in numeric slide order" do
     material = create_material_from_fixture(courses(:physics), "lecture_deck.pptx", content_type: "application/zip")
 
-    stub_embeddings { material.process! }
+    material.process!
 
     chunks = material.material_chunks.order(:id)
     assert material.ready?
@@ -129,10 +128,10 @@ class MaterialTest < ActiveSupport::TestCase
     assert material.error_message.present?
   end
 
-  test "a ready material is not extracted or embedded again" do
+  test "a ready material is not extracted again" do
     material = create_material_from_fixture(courses(:physics), "long_notes.txt")
 
-    stub_embeddings { material.process! }
+    material.process!
     chunks = material.material_chunks.order(:position).pluck(:id)
 
     Ai::Embeddings.stub(:embed, ->(*) { flunk "embedded a ready material" }) do
@@ -143,31 +142,31 @@ class MaterialTest < ActiveSupport::TestCase
     assert_equal chunks, material.material_chunks.order(:position).pluck(:id)
   end
 
-  test "a superseded run cannot replace the retry's chunks or vectors" do
+  test "a superseded run cannot replace the retry's chunks" do
     material = create_material(courses(:physics), content: "Forces and motion")
     published_chunks = nil
-    published_vector = nil
-    stale_embeddings = ->(inputs) do
-      retrying = Material.find(material.id)
-      retrying.update_columns(updated_at: Generatable::STALE_AFTER.ago - 1.minute)
-      assert retrying.retry_later
-      Ai::Embeddings.stub(:embed, ->(texts) { texts.map { Array.new(1_536, 0.7) } }) do
+    retry_succeeded = nil
+    interleaved = false
+    extraction = Object.new
+    extraction.define_singleton_method(:extract_segments) do
+      unless interleaved
+        interleaved = true
+        retrying = Material.find(material.id)
+        retrying.update_columns(updated_at: Generatable::STALE_AFTER.ago - 1.minute)
+        retry_succeeded = retrying.retry_later
         retrying.process!
+        published_chunks = retrying.material_chunks.order(:id).pluck(:id, :content)
       end
-      published_chunks = retrying.material_chunks.order(:id).pluck(:id, :content)
-      published_vector = Material.connection.select_value("SELECT hex(embedding) FROM chunk_embeddings WHERE chunk_id = #{published_chunks.first.first}")
-      inputs.map { Array.new(1_536, 0.1) }
+      [ { text: "Forces and motion", page: nil } ]
     end
 
-    stale_adapter = Object.new
-    stale_adapter.define_singleton_method(:embed) { |inputs| stale_embeddings.call(inputs) }
     assert_enqueued_jobs 1, only: SyncCourseLearningPathJob do
-      Ai::Embeddings.with_adapter(stale_adapter) { material.process! }
+      Material::Extraction.stub(:new, ->(_file) { extraction }) { material.process! }
     end
 
+    assert retry_succeeded
     assert material.reload.ready?
     assert_equal published_chunks, material.material_chunks.order(:id).pluck(:id, :content)
-    assert_equal published_vector, Material.connection.select_value("SELECT hex(embedding) FROM chunk_embeddings WHERE chunk_id = #{published_chunks.first.first}")
   end
 
   test "failed index publication restores previous chunks and vectors" do
@@ -175,10 +174,9 @@ class MaterialTest < ActiveSupport::TestCase
     previous = material.material_chunks.create!(course: material.course, content: "Previous coursework", position: 0)
     VectorStore.store!(chunk_id: previous.id, course_id: material.course_id, embedding: Array.new(1_536, 0.5))
     previous_vector = Material.connection.select_value("SELECT hex(embedding) FROM chunk_embeddings WHERE chunk_id = #{previous.id}")
-    failing_store_all = ->(_rows) { raise "Vector publication failed" }
 
     assert_no_enqueued_jobs only: SyncCourseLearningPathJob do
-      VectorStore.stub(:store_all!, failing_store_all) do
+      fail_chunk_insert(on_batch: 1) do
         assert_raises(RuntimeError) { material.process! }
       end
     end
@@ -189,19 +187,14 @@ class MaterialTest < ActiveSupport::TestCase
     assert_equal previous_vector, Material.connection.select_value("SELECT hex(embedding) FROM chunk_embeddings WHERE chunk_id = #{previous.id}")
   end
 
-  test "failed index publication after the first vector batch restores previous chunks and vectors" do
-    material = create_material(courses(:physics), content: "Forces and motion " * 20_000)
+  test "failed index publication after the first chunk batch restores previous chunks and vectors" do
+    material = create_material(courses(:physics), content: "Forces and motion " * 40_000)
     previous = material.material_chunks.create!(course: material.course, content: "Previous coursework", position: 0)
     VectorStore.store!(chunk_id: previous.id, course_id: material.course_id, embedding: Array.new(1_536, 0.5))
     previous_vector = Material.connection.select_value("SELECT hex(embedding) FROM chunk_embeddings WHERE chunk_id = #{previous.id}")
-    store_all = VectorStore.method(:store_all!)
-    failing_store_all = ->(rows) do
-      store_all.call(rows.first(VectorStore::BATCH_SIZE))
-      raise "Vector publication failed"
-    end
 
     assert_no_enqueued_jobs only: SyncCourseLearningPathJob do
-      VectorStore.stub(:store_all!, failing_store_all) do
+      fail_chunk_insert(on_batch: 2) do
         assert_raises(RuntimeError) { material.process! }
       end
     end
@@ -213,6 +206,20 @@ class MaterialTest < ActiveSupport::TestCase
   end
 
   private
+    def fail_chunk_insert(on_batch:)
+      connection = Material.connection
+      original_insert = connection.method(:exec_insert_all)
+      batches = 0
+      failing_insert = lambda do |sql, name = nil, *args|
+        if sql.to_s.include?("material_chunks")
+          batches += 1
+          raise "Chunk publication failed" if batches == on_batch
+        end
+        original_insert.call(sql, name, *args)
+      end
+      connection.stub(:exec_insert_all, failing_insert) { yield }
+    end
+
     def create_powerpoint_preview(image)
       content = Zip::OutputStream.write_buffer do |archive|
         archive.put_next_entry("ppt/slides/slide1.xml")

@@ -5,20 +5,25 @@ class Course::IndexTest < ActiveSupport::TestCase
     @course = courses(:physics)
   end
 
-  test "indexing a material extracts, chunks, and creates vector embeddings" do
+  test "indexing a material extracts and chunks without computing embeddings" do
     material = create_material(@course, filename: "lecture.txt", content: "Kinematics is the study of motion. " * 50)
 
-    @course.index.index(material)
+    Ai::Embeddings.stub(:embed, ->(*) { flunk "embedded a chunk at index time" }) do
+      @course.index.index(material)
+    end
 
     assert_operator material.material_chunks.count, :>=, 1
-    chunk = material.material_chunks.first
-    assert_equal 1, embedding_count_for(chunk)
+    assert_includes material.material_chunks.order(:position).map(&:content).join, "Kinematics is the study of motion."
+    material.material_chunks.each do |chunk|
+      assert_equal 0, embedding_count_for(chunk)
+    end
   end
 
-  test "removing a material batch-deletes chunks and vector embeddings" do
+  test "removing a material batch-deletes chunks and legacy vector embeddings" do
     material = create_material(@course, filename: "gravity.txt", content: "Gravitational force attracts objects.")
     @course.index.index(material)
     chunk = material.material_chunks.first
+    chunk.store_embedding!([0.5, 0.5] + Array.new(1_534, 0.0))
     assert_equal 1, embedding_count_for(chunk)
 
     @course.index.remove(material)
@@ -27,7 +32,7 @@ class Course::IndexTest < ActiveSupport::TestCase
     assert_equal 0, embedding_count_for(chunk)
   end
 
-  test "search returns only the nearest requested chunks from this course" do
+  test "manually stored vectors return only the nearest requested chunks from this course" do
     nearest, farther = [[@course, 0.9], [@course, 0.5], [courses(:compilers), 1.0]].map do |course, value|
       material = create_material(course)
       chunk = material.material_chunks.create!(course: course, content: "Course notes", position: 0)
@@ -35,10 +40,9 @@ class Course::IndexTest < ActiveSupport::TestCase
       chunk
     end
 
-    stub_embeddings([[1.0, 0.0] + Array.new(1_534, 0.0)]) do
-      assert_equal [nearest], @course.index.search("quantum", limit: 1)
-      assert_equal [nearest, farther], @course.index.search("quantum", limit: 2)
-    end
+    query = [1.0, 0.0] + Array.new(1_534, 0.0)
+    assert_equal [nearest.id], VectorStore.nearest(query, @course.id, k: 1)
+    assert_equal [nearest.id, farther.id], VectorStore.nearest(query, @course.id, k: 2)
   end
 
   test "notes_for formats coursework text with sources and page headers" do
