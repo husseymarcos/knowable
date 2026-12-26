@@ -1,4 +1,5 @@
 require "test_helper"
+require "fugit"
 
 class RecurringScheduleTest < ActiveSupport::TestCase
   test "production schedules reminders only when both VAPID keys are present" do
@@ -15,6 +16,19 @@ class RecurringScheduleTest < ActiveSupport::TestCase
       assert_equal always, schedule("public", blank)
     end
     assert_equal always, schedule(nil, nil)
+  end
+
+  test "weekly recaps are scheduled for Monday mornings only" do
+    value = schedule(nil, nil).fetch(:deliver_weekly_recaps).fetch(:schedule)
+    assert_equal "at 9am every Monday", value
+
+    # Solid Queue parses with Fugit.parse; prove the result is a Monday cron
+    # so a syntax slip cannot silently stop recaps from ever running.
+    cron = Fugit.parse(value, multi: :fail)
+    assert_instance_of Fugit::Cron, cron
+    following = cron.next_time(Time.utc(2026, 12, 27, 12)) # a Sunday
+    assert_equal 1, following.wday
+    assert_equal 9, following.hour
   end
 
   private
