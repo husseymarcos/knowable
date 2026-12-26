@@ -34,25 +34,25 @@ class Course::Onboarding
     entries = rows.sort_by { |id, _status, _updated_at| id.to_i }.map do |id, status, updated_at|
       effective = if status == "ready"
                     "ready"
-                  elsif needs_attention.call(status, updated_at)
+      elsif needs_attention.call(status, updated_at)
                     "needs_attention"
-                  else
+      else
                     "preparing"
-                  end
+      end
       "#{id}:#{status}:#{effective}:#{updated_at&.iso8601(6)}"
     end
 
     state = if rows.any? { |_id, status, _updated_at| status == "ready" }
               :ready
-            elsif rows.any? { |_id, status, _updated_at| %w[pending processing].include?(status) }
+    elsif rows.any? { |_id, status, _updated_at| %w[pending processing].include?(status) }
               :preparing
-            elsif rows.empty?
+    elsif rows.empty?
               :empty
-            elsif rows.any? { |_id, status, updated_at| needs_attention.call(status, updated_at) }
+    elsif rows.any? { |_id, status, updated_at| needs_attention.call(status, updated_at) }
               :needs_attention
-            else
+    else
               :complete
-            end
+    end
 
     Digest::SHA256.hexdigest(([state.to_s] + entries).join("|"))
   end
