@@ -76,6 +76,32 @@ class StudyScheduleTest < ActiveSupport::TestCase
     assert_equal schedule.clock.today, session.reload.scheduled_on
   end
 
+  test "refresh enqueues lesson preparation when a lesson is missing in the prefetch window" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+    session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
+    StudySchedule.new(@user).rebuild!
+    assert_equal Date.new(2026, 10, 5), session.reload.scheduled_on
+
+    travel 1.day do
+      assert_enqueued_jobs 1, only: PrepareLessonsJob do
+        StudySchedule.new(@user.reload).refresh!
+      end
+    end
+  end
+
+  test "refresh skips lesson preparation when every lesson in the prefetch window is prepared" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+    session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
+    StudySchedule.new(@user).rebuild!
+    session.prepare_lesson!
+
+    travel 1.day do
+      assert_no_enqueued_jobs only: PrepareLessonsJob do
+        StudySchedule.new(@user.reload).refresh!
+      end
+    end
+  end
+
   test "an exam prioritizes prerequisites ahead of an unrelated course" do
     unrelated = @user.courses.create!(name: "Unrelated course")
     path_b = unrelated.learning_path

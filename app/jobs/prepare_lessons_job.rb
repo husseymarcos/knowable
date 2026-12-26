@@ -8,11 +8,10 @@ class PrepareLessonsJob < ApplicationJob
   def perform(path, requested_session = nil)
     return unless path.ready?
 
-    sessions = path.study_sessions.unfinished.where.missing(:lesson)
     sessions = if requested_session
-      sessions.where(id: requested_session.id)
+      path.study_sessions.unfinished.where.missing(:lesson).where(id: requested_session.id)
     else
-      sessions.where(scheduled_on: ..prefetch_through(path))
+      path.lessons_to_prepare_through(prefetch_through(path))
     end
     sessions.order(:scheduled_on, :position, :id).each(&:prepare_lesson!)
   end

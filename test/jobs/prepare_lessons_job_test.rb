@@ -43,6 +43,18 @@ class PrepareLessonsJobTest < ActiveSupport::TestCase
     end
   end
 
+  test "lessons_to_prepare_through finds only unfinished sessions missing a lesson by the date" do
+    missing, prepared, completed, later = schedule(
+      [ "Missing", @today ],
+      [ "Prepared", @today ],
+      [ "Completed", @today, completed_at: Time.current ],
+      [ "Later", @today + 2 ]
+    )
+    prepared.prepare_lesson!
+
+    assert_equal [ missing ], @path.lessons_to_prepare_through(@today + PrepareLessonsJob::PREFETCH_DAYS).to_a
+  end
+
   test "a requested session is prepared on demand beyond the prefetch window" do
     requested = schedule([ "Later", @today + 5 ]).first
 

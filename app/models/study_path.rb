@@ -5,13 +5,13 @@ class StudyPath
 
   attr_reader :today
 
-  def initialize(user, clock: StudyClock.new(user), course: nil)
+  def initialize(user, clock: StudyClock.new(user), course: nil, refresh: true)
     @user = user
     @clock = clock
     @course = course
     @today = clock.today
     # A lesson missed yesterday moves forward before anything is shown.
-    StudySchedule.new(user, clock: clock).refresh!
+    StudySchedule.new(user, clock: clock).refresh! if refresh
   end
 
   # Finished before today, oldest first, so the latest one sits right above today.

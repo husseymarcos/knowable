@@ -13,6 +13,11 @@ class LearningPath < ApplicationRecord
 
   Sources = Data.define(:notes, :resources)
 
+  # Unfinished sessions with no lesson yet that are due on or before the date.
+  def lessons_to_prepare_through(date)
+    study_sessions.unfinished.where.missing(:lesson).where(scheduled_on: ..date)
+  end
+
   def ordered_sessions(sessions = study_sessions)
     sessions.sort_by(&:plan_position)
   end
