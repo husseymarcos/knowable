@@ -66,22 +66,27 @@ class Calendar::Month
       sessions = sessions.where(learning_path: LearningPath.where(course: filter_course)) if filter_course
 
       # The header describes the month in scope, even while a type filter hides some events.
-      month_sessions = sessions.where(scheduled_on: month_range)
-      @summary_lessons = month_sessions.count
-      @summary_minutes = month_sessions.sum(:minutes) || 0
-      @summary_exams = exams.where(date: month_range).count
+      # Types the grid shows are counted from their loaded rows; hidden types are
+      # counted in SQL instead of loading rows only to discard them.
+      loaded_sessions = event_type == "exams" || event_type == "classes" ? nil :
+        sessions.includes(learning_path: :course).where(scheduled_on: days.first..days.last).chronological.to_a
+      loaded_exams = event_type == "topics" || event_type == "classes" ? nil :
+        exams.includes(:course).where(date: days.first..days.last).order(:date, :title).to_a
+
+      if loaded_sessions
+        month_sessions = loaded_sessions.select { |session| session.scheduled_on.between?(month, month.end_of_month) }
+        @summary_lessons = month_sessions.size
+        @summary_minutes = month_sessions.sum(&:minutes)
+      else
+        month_sessions = sessions.where(scheduled_on: month_range)
+        @summary_lessons = month_sessions.count
+        @summary_minutes = month_sessions.sum(:minutes) || 0
+      end
+      @summary_exams = loaded_exams ? loaded_exams.count { |exam| exam.date.between?(month, month.end_of_month) } : exams.where(date: month_range).count
       @summary_classes = class_courses.sum { |course| ClassMeetings.new(course, clock: clock).dates(month_range).size }
 
-      if event_type == "topics" || event_type == "classes"
-        @exams_by_date = {}
-      else
-        @exams_by_date = exams.includes(:course).where(date: days.first..days.last).order(:date, :title).group_by(&:date)
-      end
-      if event_type == "exams" || event_type == "classes"
-        @topics_by_date = {}
-      else
-        @topics_by_date = sessions.includes(learning_path: :course).where(scheduled_on: days.first..days.last).chronological.group_by(&:scheduled_on)
-      end
+      @exams_by_date = loaded_exams ? loaded_exams.group_by(&:date) : {}
+      @topics_by_date = loaded_sessions ? loaded_sessions.group_by(&:scheduled_on) : {}
     end
 
     # The same cast find_by(id:) applied, so "12abc" still finds course 12
