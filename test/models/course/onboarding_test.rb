@@ -5,6 +5,35 @@ class Course::OnboardingTest < ActiveSupport::TestCase
     @course = users(:new_student).courses.create!(name: "Mechanics")
   end
 
+  test "display checks loaded materials without queries" do
+    freeze_time do
+      pending = create_material(@course)
+      stale = create_material(@course, status: :processing)
+      ready = create_material(@course, status: :ready)
+      failed = create_material(@course, status: :error)
+      pending.update_column(:updated_at, Generatable::STALE_AFTER.ago)
+      [stale, ready].each { |material| material.update_column(:updated_at, Generatable::STALE_AFTER.ago - 1.second) }
+
+      assert_no_queries do
+        assert_not pending.needs_attention?
+        assert stale.needs_attention?
+        assert_not ready.needs_attention?
+        assert failed.needs_attention?
+      end
+    end
+  end
+
+  test "completion counts current failures among the loaded materials in one query" do
+    4.times { create_material(@course, status: :error) }
+    onboarding = Course::Onboarding.new(@course)
+    Material.where(id: onboarding.materials.first.id).update_all(status: :ready)
+    create_material(@course, status: :error)
+
+    assert_queries_match(/FROM "materials"/, count: 1) do
+      assert_equal 3, onboarding.complete!.failed_count
+    end
+  end
+
   test "progression and completion agree across coursework states" do
     [
       [[], 3, false, :home, 0],

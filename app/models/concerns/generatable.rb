@@ -19,10 +19,12 @@ module Generatable
 
   def in_flight? = !ready? && !error?
 
-  def needs_attention? = self.class.needs_attention.where(id: id).exists?
+  def needs_attention?
+    error? || (!ready? && updated_at.present? && updated_at < STALE_AFTER.ago)
+  end
 
   def retry_later
-    return false unless needs_attention?
+    return false unless self.class.needs_attention.exists?(id: id)
 
     update!(status: :pending, error_message: nil)
     generate_later

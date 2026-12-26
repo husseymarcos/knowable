@@ -95,4 +95,27 @@ class CommandSearchTest < ActiveSupport::TestCase
       assert_equal expected, second.excerpt
     end
   end
+
+  test "blank query shows the four newest courses without loading every course" do
+    6.times { |index| @user.courses.create!(name: "Extra #{index}") }
+
+    assert_equal 4, CommandSearch.new(@user, "").courses.size
+    assert_equal 4, CommandSearch.new(@user, "   ").courses.size
+  end
+
+  test "blank query recent lessons skip revision HTML they never render" do
+    lesson = create_ready_lesson(topic: "Motion", html: "<article><h1>Motion</h1></article>")
+    expected_name = lesson.course.name
+    expected_minutes = lesson.study_session.minutes
+
+    match = CommandSearch.new(@user, "").lessons.find { |candidate| candidate.lesson == lesson }
+
+    assert match
+    assert_nil match.excerpt
+    assert_not match.lesson.association(:current_revision).loaded?
+    assert_no_queries do
+      assert_equal expected_name, match.lesson.course.name
+      assert_equal expected_minutes, match.lesson.study_session.minutes
+    end
+  end
 end
