@@ -107,10 +107,21 @@ class Lesson < ApplicationRecord
   def recall_ideas
     own = recall_entries(self)
     path = study_session.learning_path
-    earlier = Lesson.ready.joins(:study_session).includes(:current_revision, :study_session)
+    earlier = Lesson.ready.joins(:study_session)
       .where(study_sessions: { learning_path_id: path.id }).where.not(id: id).where.not(study_sessions: { completed_at: nil })
       .order("study_sessions.completed_at DESC").limit(RECALL_LESSONS)
-    own + earlier.select(&:current_revision).flat_map { |lesson| recall_entries(lesson) }.uniq { |entry| entry[:term].downcase }
+      .pluck(:id, :title, :current_revision_id)
+    revision_stubs = LessonRevision.where(id: earlier.filter_map { |_, _, revision_id| revision_id })
+      .select(:id, :updated_at).index_by(&:id)
+
+    from_earlier = earlier.flat_map do |lesson_id, title, revision_id|
+      stub = revision_stubs[revision_id] or next []
+      cached_recall_entries(stub).map do |entry|
+        entry = entry.symbolize_keys
+        { term: entry[:term], meaning: entry[:meaning], section: entry[:section], source: entry[:heading].presence || title, lesson_id: lesson_id }
+      end
+    end
+    own + from_earlier.uniq { |entry| entry[:term].downcase }
   end
 
   def reference_document
@@ -127,6 +138,18 @@ class Lesson < ApplicationRecord
       sections = lesson.document.sections
       lesson.document.ideas.map do |idea|
         { term: idea.term, meaning: idea.meaning, section: idea.section, source: sections[idea.section]&.heading.presence || lesson.title, lesson_id: lesson.id }
+      end
+    end
+
+    # Only what the revision itself says: the title fallback and lesson id are
+    # assembled fresh on every read, so a rename or repoint never serves stale.
+    def cached_recall_entries(revision_stub)
+      Rails.cache.fetch([ "lesson-recall-v1", revision_stub.cache_key_with_version ], expires_in: 7.days) do
+        document = HtmlDocument.read_persisted(LessonRevision.find(revision_stub.id).html)
+        sections = document.sections
+        document.ideas.map do |idea|
+          { term: idea.term, meaning: idea.meaning, section: idea.section, heading: sections[idea.section]&.heading }
+        end
       end
     end
 
