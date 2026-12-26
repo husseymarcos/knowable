@@ -121,17 +121,16 @@ class ExamPeriod < ApplicationRecord
   # The final the setup modal starts from: the stored one, else the course's
   # latest exam with the plan's canonical tie-breaker.
   def setup_exam_for(course)
-    final_exams.find { |exam| exam.course_id == course.id } || course.exams.max_by { |exam| [ exam.date, exam.id ] }
+    stored_final_for(course.id) || course.exams.max_by { |exam| [ exam.date, exam.id ] }
   end
 
   # Every final setup stored, including paused courses, so a course can be
-  # re-enabled without falling back to another exam.
+  # re-enabled without falling back to another exam. Memoized on this
+  # request-scoped instance so every course lookup shares one join/preload;
+  # the memo keys on +final_exam_ids+, so a direct reassignment re-reads.
   def final_exams
-    return Exam.none if final_exam_ids.empty?
-
-    Exam.includes(:course).joins(:course)
-      .where(courses: { user_id: user_id }, id: final_exam_ids)
-      .order(:date, :id)
+    load_final_exams_memo unless final_exams_memo_fresh?
+    @final_exams_memo[:list]
   end
 
   # The finals Today shows, one per unpaused course. A stored final wins; a
@@ -221,6 +220,29 @@ class ExamPeriod < ApplicationRecord
     def reset_exam_cache
       @exams = nil
       @wrap_up_exams = nil
+      @final_exams_memo = nil
+    end
+
+    def final_exams_memo_fresh?
+      !@final_exams_memo.nil? && @final_exams_memo[:ids] == Array(final_exam_ids)
+    end
+
+    def load_final_exams_memo
+      stored = if Array(final_exam_ids).empty?
+        []
+      else
+        Exam.includes(:course).joins(:course)
+          .where(courses: { user_id: user_id }, id: final_exam_ids)
+          .order(:date, :id).to_a
+      end
+      by_course = {}
+      stored.each { |exam| by_course[exam.course_id] ||= exam }
+      @final_exams_memo = { ids: Array(final_exam_ids).dup, list: stored, by_course: by_course }
+    end
+
+    def stored_final_for(course_id)
+      final_exams
+      @final_exams_memo[:by_course][course_id]
     end
 
     def configured_paused_course_ids(finals)
@@ -244,13 +266,14 @@ class ExamPeriod < ApplicationRecord
         course = user.courses.find_by(id: course_id)
         next unless course
 
-        stored = final_exams.find { |exam| exam.course_id == course.id }
+        stored = stored_final_for(course.id)
         exam = stored || course.exams.order(:date, :id).last
         if exam
           exam.update!(date: date)
         else
           exam = course.exams.create!(title: final_title(course), date: date)
         end
+        @final_exams_memo = nil
         ids << exam.id
       end
       ids.uniq
