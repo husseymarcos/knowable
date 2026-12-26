@@ -10,12 +10,14 @@
 #     schedule: at 5am every day
 
 production:
+<% if PushSubscription.configured? %>
   class_reminders:
     class: ClassRemindersJob
     schedule: every minute
   exam_period_reminders:
     class: ExamPeriodRemindersJob
     schedule: every 10 minutes
+<% end %>
   deliver_weekly_recaps:
     class: WeeklyRecapJob
     schedule: at 9am every day
