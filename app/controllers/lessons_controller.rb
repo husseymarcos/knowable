@@ -2,11 +2,14 @@ class LessonsController < ApplicationController
   before_action :set_lesson
 
   def show
-    @messages = @lesson.nova_messages.order(:id)
+    # A refresh of the lesson frame replaces only that frame; the path around it
+    # is discarded, so building it (which loads every study session) is wasted work.
+    lesson_frame_refresh = turbo_frame_request? && request.headers["Turbo-Frame"] == ActionView::RecordIdentifier.dom_id(@lesson)
+    @messages = lesson_frame_refresh && !@lesson.ready? ? [] : @lesson.nova_messages.order(:id)
     @previous_session, @next_session = @lesson.study_session.learning_path.sessions_around(@lesson.study_session)
     ActiveRecord::Associations::Preloader.new(records: [ @previous_session, @next_session ].compact, associations: :lesson_card).call
     @practice = Lesson::Practice.new(@lesson)
-    @path = StudyPath.new(Current.user, clock: Current.study_clock)
+    @path = StudyPath.new(Current.user, clock: Current.study_clock) unless lesson_frame_refresh
     @reward = StudyDay.new(Current.user, clock: Current.study_clock).reward if params[:celebrate] == "1"
   end
 

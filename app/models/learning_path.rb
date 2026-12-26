@@ -18,11 +18,24 @@ class LearningPath < ApplicationRecord
   end
 
   def sessions_around(session, sessions = study_sessions)
-    ordered = ordered_sessions(sessions)
-    index = ordered.index(session)
+    unless sessions.is_a?(ActiveRecord::Relation)
+      ordered = ordered_sessions(sessions)
+      index = ordered.index(session)
+      return [ nil, nil ] unless index
+
+      return [ (ordered[index - 1] if index.positive?), ordered[index + 1] ]
+    end
+
+    ordered_ids = sessions.pluck(:scheduled_on, :position, :id)
+      .sort_by { |scheduled_on, position, id| [ scheduled_on || Date.new(9999), position, id ] }
+      .map(&:last)
+    index = ordered_ids.index(session.id)
     return [ nil, nil ] unless index
 
-    [ (ordered[index - 1] if index.positive?), ordered[index + 1] ]
+    previous_id = ordered_ids[index - 1] if index.positive?
+    next_id = ordered_ids[index + 1]
+    neighbours = StudySession.includes(:lesson_card).where(id: [ previous_id, next_id ].compact).index_by(&:id)
+    [ neighbours[previous_id], neighbours[next_id] ]
   end
 
   def generate!
