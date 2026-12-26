@@ -1,0 +1,68 @@
+runner: muse-ember-1.1 max (native subagent, blind to expect/)
+mode: --frozen at 91850b3, single invocation: time bin/test --verbose (exit 1, 3m50s wall)
+failure browser pdf-preview slide-preview
+check exit: 1
+---
+WAIT Another full suite is running on this machine
+RUN  Test database
+PASS Test database
+RUN  Rails tests
+FAIL Rails tests (exit 1); $SCRATCH/repo/tmp/agent-check/runs/run-20261226-2500869-cbwzxs/logs/rails-tests.log
+Error:
+Summary::SelfChecksTest#test_keyboard_reveals_and_hides_accessible_answers_and_browser_print_excludes_open_checks:
+Ferrum::BinaryNotFoundError: Could not find an executable for the browser. Try to make it available on the PATH or set environment variable for example BROWSER_PATH="/usr/bin/chrome"
+    test/test_helpers/test_browser.rb:13:in 'Ferrum::Browser.new'
+    test/test_helpers/test_browser.rb:13:in 'TestBrowser.browser'
+    test/test_helpers/test_browser.rb:3:in 'TestBrowser.with_page'
+    test/models/summary/self_checks_test.rb:31:in 'block in <class:SelfChecksTest>'
+
+bin/rails test test/models/summary/self_checks_test.rb:28
+Error:
+SummaryTest#test_visual_summaries_render_accessible_controls_and_preserve_expanded_content_in_PDF:
+Pdf::Error: Could not find an executable for the browser. Try to make it available on the PATH or set environment variable for example BROWSER_PATH="/usr/bin/chrome"
+    app/models/pdf.rb:41:in 'Pdf::FerrumAdapter#render'
+    app/models/pdf.rb:105:in 'Pdf.render'
+    app/models/print_document.rb:13:in 'PrintDocument.pdf'
+    test/models/summary_test.rb:187:in 'block in <class:SummaryTest>'
+
+bin/rails test test/models/summary_test.rb:166
+Error:
+SummaryTest#test_every_legacy_block_kind_remains_readable_in_HTML_and_PDF:
+Pdf::Error: Could not find an executable for the browser. Try to make it available on the PATH or set environment variable for example BROWSER_PATH="/usr/bin/chrome"
+    app/models/pdf.rb:41:in 'Pdf::FerrumAdapter#render'
+    app/models/pdf.rb:105:in 'Pdf.render'
+    app/models/print_document.rb:13:in 'PrintDocument.pdf'
+    test/models/summary_test.rb:216:in 'block in <class:SummaryTest>'
+
+bin/rails test test/models/summary_test.rb:195
+Error:
+SummaryTest#test_HTML_notes_export_accented_prose_tables_equations_and_sources_as_PDF:
+Pdf::Error: Could not find an executable for the browser. Try to make it available on the PATH or set environment variable for example BROWSER_PATH="/usr/bin/chrome"
+    app/models/pdf.rb:41:in 'Pdf::FerrumAdapter#render'
+    app/models/pdf.rb:105:in 'Pdf.render'
+    app/models/print_document.rb:13:in 'PrintDocument.pdf'
+    test/models/summary_test.rb:247:in 'block in <class:SummaryTest>'
+
+bin/rails test test/models/summary_test.rb:241
+Error:
+MaterialTest#test_PowerPoint_thumbnails_use_and_cache_the_embedded_cover_image:
+NoMethodError: undefined method 'new' for nil
+    test/models/material_test.rb:111:in 'block in <class:MaterialTest>'
+
+bin/rails test test/models/material_test.rb:99
+Failure:
+MaterialTest#test_thumbnail_is_an_unprocessed_preview_for_PDFs [test/models/material_test.rb:95]:
+Expected nil to be an instance of ActiveStorage::Preview, not NilClass.
+
+bin/rails test test/models/material_test.rb:91
+Failure:
+CoursesControllerTest#test_course_overview_separates_lessons_from_progress_and_info [test/controllers/courses_controller_test.rb:253]:
+Expected at least 1 element matching ".path-now h2", found 0.
+Expected 0 to be >= 1.
+
+bin/rails test test/controllers/courses_controller_test.rb:238
+Finished in 79.008446s, 9.2522 runs/s, 70.0052 assertions/s.
+731 runs, 5531 assertions, 2 failures, 5 errors, 0 skips
+Command exited with non-zero status 1
+130.48user 8.25system 3:50.48elapsed 60%CPU (0avgtext+0avgdata 355004maxresident)k
+74608inputs+184920outputs (42major+572809minor)pagefaults 0swaps
