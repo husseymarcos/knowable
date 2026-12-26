@@ -22,6 +22,26 @@ class StudyDayTest < ActiveSupport::TestCase
     assert_equal 30, day.minutes
   end
 
+  test "building its path refreshes the schedule only once" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+    session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
+    session.update_columns(scheduled_on: Date.new(2026, 10, 6))
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+
+    # In steady state each refresh! runs one exists? check on study_sessions.
+    session_queries = 0
+    counter = lambda do |event|
+      if event.payload[:sql].to_s.match?(/FROM "study_sessions"/) && event.payload[:name] != "SCHEMA"
+        session_queries += 1
+      end
+    end
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      StudyDay.new(@user.reload).path
+    end
+
+    assert_equal 1, session_queries
+  end
+
   test "fortnight marks two calendar weeks with planned, done and exam days" do
     path = courses(:physics).create_learning_path!(status: :ready)
     exam = courses(:physics).exams.create!(title: "Quiz", date: Date.new(2026, 10, 16))

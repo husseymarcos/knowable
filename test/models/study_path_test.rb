@@ -30,6 +30,18 @@ class StudyPathTest < ActiveSupport::TestCase
     assert_not path.done_for_today?
   end
 
+  test "a standalone path refreshes a stale schedule, unless refresh is skipped" do
+    @user.update!(study_minutes: 60, study_days: [ 0, 1, 2, 3, 4, 5, 6 ])
+    missed = add_session("Missed", on: 5)
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 5))
+
+    StudyPath.new(@user.reload, refresh: false)
+    assert_equal Date.new(2026, 10, 5), missed.reload.scheduled_on
+
+    StudyPath.new(@user.reload)
+    assert_equal Date.new(2026, 10, 6), missed.reload.scheduled_on
+  end
+
   test "lessons without a day are unplaced, unless their course is paused for exams" do
     stuck = add_session("No room", on: 6)
     stuck.update_column(:scheduled_on, nil)

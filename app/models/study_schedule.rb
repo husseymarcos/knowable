@@ -91,7 +91,9 @@ class StudySchedule
     def prepare_upcoming_lessons
       user.courses.includes(:learning_path).each do |course|
         path = course.learning_path
-        PrepareLessonsJob.perform_later(path) if path&.ready?
+        if path&.ready? && path.lessons_to_prepare_through(today + PrepareLessonsJob::PREFETCH_DAYS).exists?
+          PrepareLessonsJob.perform_later(path)
+        end
       end
     end
 
