@@ -9,24 +9,30 @@ class ExamPeriodRemindersJob < ApplicationJob
     now = Time.current
 
     due_subscriptions(now).find_in_batches do |batch|
-      reminders_by_user = {}
+      # The slot (kind + local date) needs only the student's clock, so check
+      # already-delivered rows before paying for the deliverable? computation.
+      slots_by_user = {}
       candidates = []
 
       batch.each do |subscription|
         user = subscription.session.user
-        reminder = reminders_by_user.fetch(user.id) do
-          reminders_by_user[user.id] = deliverable_reminder_for(user, now: now)
+        slot = slots_by_user.fetch(user.id) do
+          slots_by_user[user.id] = reminder_slot_for(user, now: now)
         end
-        candidates << [ subscription, reminder ] if reminder
+        candidates << [ subscription, user, slot ] if slot
       end
 
       next if candidates.empty?
 
       delivered = delivered_keys(candidates)
-      candidates.each do |subscription, reminder|
-        next if delivered.include?([ subscription.id, reminder.kind, reminder.on ])
+      deliverable_by_user = {}
+      candidates.each do |subscription, user, (kind, on)|
+        next if delivered.include?([ subscription.id, kind, on ])
 
-        ExamPeriodReminderDeliveryJob.perform_later(subscription.id, reminder.kind, reminder.on.iso8601)
+        reminder = deliverable_by_user.fetch(user.id) do
+          deliverable_by_user[user.id] = deliverable_reminder_for(user, kind: kind, on: on)
+        end
+        ExamPeriodReminderDeliveryJob.perform_later(subscription.id, reminder.kind, reminder.on.iso8601) if reminder
       end
     end
 
@@ -43,18 +49,20 @@ class ExamPeriodRemindersJob < ApplicationJob
         .distinct
     end
 
-    def deliverable_reminder_for(user, now:)
+    def reminder_slot_for(user, now:)
       clock = StudyClock.new(user, now: now)
       kind = kind_for(clock.now.hour)
-      return unless kind
+      [ kind, clock.today ] if kind
+    end
 
-      reminder = ExamPeriod::Reminder.new(user, kind: kind, on: clock.today)
+    def deliverable_reminder_for(user, kind:, on:)
+      reminder = ExamPeriod::Reminder.new(user, kind: kind, on: on)
       reminder if reminder.deliverable?
     end
 
     def delivered_keys(candidates)
-      subscription_ids = candidates.map { |subscription, _| subscription.id }
-      dates = candidates.map { |_, reminder| reminder.on }.uniq
+      subscription_ids = candidates.map { |subscription, _, _| subscription.id }
+      dates = candidates.map { |_, _, (_, on)| on }.uniq
       ExamPeriodReminderDelivery
         .where(push_subscription_id: subscription_ids, remind_on: dates)
         .pluck(:push_subscription_id, :kind, :remind_on)
