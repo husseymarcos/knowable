@@ -102,9 +102,10 @@ class Course::Index
       end
       rows.each_slice(500) do |batch|
         inserted = material.material_chunks.insert_all!(batch, returning: %w[id page position])
-        inserted.rows.each do |id, page, position|
-          VectorStore.store!(chunk_id: id, course_id: course.id, embedding: vectors_by_location.fetch([ page, position ]))
+        vector_rows = inserted.rows.map do |id, page, position|
+          { chunk_id: id, course_id: course.id, embedding: vectors_by_location.fetch([ page, position ]) }
         end
+        VectorStore.store_all!(vector_rows)
       end
     end
 
