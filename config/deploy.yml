@@ -62,4 +62,11 @@ aliases:
   shell: app exec --interactive --reuse "bash"
   logs: app logs --follow
   dbconsole: app exec --interactive --reuse "bin/rails dbconsole"
-  failed_jobs: app exec --reuse "bin/rails runner 'SolidQueue::FailedExecution.includes(:job).find_each { |failure| puts [failure.created_at, failure.job.class_name, failure.error].join(%q( | )) }'"
+  # Reads the queue database directly: booting Rails took 5-6 seconds in each role's
+  # container. Newest first; use `console` for a full backtrace.
+  failed_jobs: >-
+    app exec --roles=web --reuse "sqlite3 -readonly -separator ' | ' storage/production_queue.sqlite3
+    \"SELECT failure.created_at, job.class_name, json_extract(failure.error, '$.exception_class'),
+    substr(json_extract(failure.error, '$.message'), 1, 300), json_extract(failure.error, '$.backtrace[0]')
+    FROM solid_queue_failed_executions failure JOIN solid_queue_jobs job ON job.id = failure.job_id
+    ORDER BY failure.id DESC\""
