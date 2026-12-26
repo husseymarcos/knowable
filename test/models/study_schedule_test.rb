@@ -228,14 +228,14 @@ class StudyScheduleTest < ActiveSupport::TestCase
     end
   end
 
-  test "coursework additions publish final dates and prepare each new lesson" do
+  test "coursework additions publish final dates and prepare the new lessons once" do
     assert_final_batch_dates do |course|
       path = course.create_learning_path!(status: :ready)
       update = path.coursework_updates.create!(status: :ready, milestones: [
         { "title" => "Forces", "minutes" => 15 },
         { "title" => "Motion", "minutes" => 15 }
       ])
-      assert_enqueued_jobs 2, only: PrepareLessonsJob do
+      assert_enqueued_jobs 1, only: PrepareLessonsJob do
         update.apply!
       end
       assert update.reload.applied_at.present?
@@ -264,6 +264,43 @@ class StudyScheduleTest < ActiveSupport::TestCase
     assert_equal history, session.schedule_history
     session.update!(minutes: 30)
     assert_nil session.reload.scheduled_on
+  end
+
+  test "publishing many sessions enqueues lesson preparation once" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+    milestones = 30.times.map { |index| { "title" => "Topic #{index}", "minutes" => 15 } }
+
+    assert_enqueued_jobs 1, only: PrepareLessonsJob do
+      StudySession.publish!(path, milestones: milestones)
+    end
+    assert_equal 30, path.study_sessions.count
+  end
+
+  test "a rolled back publish enqueues no lesson preparation" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+
+    assert_no_enqueued_jobs only: PrepareLessonsJob do
+      assert_raises(RuntimeError) do
+        ApplicationRecord.transaction(requires_new: true) do
+          StudySession.publish!(path, milestones: [ { "title" => "Forces", "minutes" => 15 } ])
+          raise "stop"
+        end
+      end
+    end
+    assert_empty path.study_sessions
+  end
+
+  test "scheduling a review or a practice session enqueues lesson preparation once each" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+    session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 30)
+    schedule = StudySchedule.new(@user)
+
+    assert_enqueued_jobs 1, only: PrepareLessonsJob do
+      schedule.record_outcome!(session, outcome: "correct")
+    end
+    assert_enqueued_jobs 1, only: PrepareLessonsJob do
+      schedule.record_outcome!(session, outcome: "needs_practice")
+    end
   end
 
   test "a correct answer earns spaced reviews and stops after the last interval" do
