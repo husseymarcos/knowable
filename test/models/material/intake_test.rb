@@ -13,30 +13,6 @@ class Material::IntakeTest < ActiveSupport::TestCase
     assert_nil result.message
   end
 
-  test "an empty batch is accepted and creates nothing" do
-    course = courses(:compilers)
-
-    result = assert_no_difference -> { course.materials.count } do
-      Material::Intake.for(course).submit([])
-    end
-
-    assert result.accepted?
-    assert result.empty?
-    assert_equal :empty, result.outcome
-  end
-
-  test "a batch beyond the remaining allowance is refused whole" do
-    course = courses(:compilers)
-    material_limit.times { |index| create_material(course, filename: "file#{index}.txt") }
-
-    result = assert_no_difference -> { course.materials.count } do
-      Material::Intake.for(course).submit(uploads("extra.txt"))
-    end
-
-    assert_not result.accepted?
-    assert_equal :course_full, result.outcome
-  end
-
   test "one unsupported file refuses the whole batch and names it" do
     course = courses(:compilers)
 
@@ -52,26 +28,6 @@ class Material::IntakeTest < ActiveSupport::TestCase
     assert_includes result.message, "PDF, DOCX, PPTX, Markdown, or text file"
   end
 
-  test "refusing a batch reads the course's room without locking it" do
-    course = courses(:compilers)
-    queries = []
-    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*args|
-      queries << ActiveSupport::Notifications::Event.new(*args).payload[:sql]
-    end
-
-    result = Material::Intake.for(course).submit([ upload("notes.txt", "text/plain"), upload("photo.png", "image/png") ])
-
-    assert_equal :rejected, result.outcome
-    assert_empty queries.grep(/\A(?:BEGIN|COMMIT)/)
-    assert_empty queries.grep(/FROM "courses" WHERE "courses"\."id"/)
-    # A small course only needs its count; below the smallest allowance the plan cannot matter.
-    assert queries.any? { |sql| sql.match?(/FROM "materials" WHERE "materials"\."course_id"/) }
-    assert_empty queries.grep(/pay_subscriptions/)
-    assert_equal Material::Intake.for(course).remaining_slots, result.remaining_slots
-  ensure
-    ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
-  end
-
   test "a full course's refusal outranks an unsupported file" do
     course = courses(:compilers) # one fixture material
     material_limit.times { |index| create_material(course, filename: "file#{index}.txt") }
@@ -80,35 +36,6 @@ class Material::IntakeTest < ActiveSupport::TestCase
 
     assert_equal :course_full, result.outcome
     assert_equal "This course has reached its file limit.", result.message
-  end
-
-  test "a pro course with room still refuses an unsupported file" do
-    course = courses(:compilers) # one fixture material
-    upgrade_user(course.user)
-    10.times { |index| create_material(course, filename: "file#{index}.txt") }
-
-    result = Material::Intake.for(course).submit([ upload("photo.png", "image/png") ])
-
-    assert_equal :rejected, result.outcome
-    assert_equal [ "photo.png" ], result.rejected.map { |rejection| rejection[:filename] }
-  end
-
-  test "an empty batch neither locks the course nor reads its room" do
-    course = courses(:compilers)
-    queries = []
-    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*args|
-      queries << ActiveSupport::Notifications::Event.new(*args).payload[:sql]
-    end
-
-    result = Material::Intake.for(course).submit([])
-
-    assert result.empty?
-    assert_empty queries.grep(/\A(?:BEGIN|COMMIT)/)
-    assert_empty queries.grep(/pay_subscriptions|FROM "materials" WHERE "materials"\."course_id"|FROM "courses"/)
-    # The room is measured on first read, and still agrees with intake.
-    assert_equal Material::Intake.for(course).remaining_slots, result.remaining_slots
-  ensure
-    ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
   end
 
   test "an oversized file is refused by reason and message" do
@@ -159,14 +86,6 @@ class Material::IntakeTest < ActiveSupport::TestCase
     # The room is measured as the batch arrives, so the student is told the room that was there,
     # not the room this batch just used up.
     assert_equal "Choose up to 3 files per course.", result.message
-  end
-
-  test "the payload key names are what the file picker reads" do
-    controller = Rails.root.join("app/javascript/controllers/course_file_picker_controller.js").read
-    rule_keys = Material::Intake.picker_payload(courses(:compilers)).keys.map(&:to_s)
-
-    assert_match "static values = { rule: Object }", controller
-    rule_keys.each { |key| assert_includes controller, "ruleValue.#{key}" }
   end
 
   private

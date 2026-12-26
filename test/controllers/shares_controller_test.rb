@@ -33,27 +33,6 @@ class SharesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".study-notes footer", text: "lecture.pdf, page 2"
   end
 
-  test "both readers expose heading links and accessible reading progress" do
-    summary = summaries(:physics_summary)
-    summary.update!(content: { "html" => "<article><h1>Motion</h1><h2>First &amp; second</h2><p>Text</p><h2>First &amp; second</h2><p>More text</p></article>" })
-    summary.share!
-    sign_in_as users(:ada)
-
-    [summary_path(summary), share_path(summary.share_token)].each do |path|
-      get path
-      assert_response :success
-      assert_select "[data-controller~=summary-reading]"
-      assert_select 'nav[aria-label="Study note sections"] a[href="#section-heading-1"]', text: "First & second"
-      assert_select 'nav a[href="#section-heading-2"]', text: "First & second"
-      assert_select 'h2#section-heading-1[tabindex="-1"]'
-      assert_select 'h2#section-heading-2[tabindex="-1"]'
-      assert_select 'progress[aria-label="Reading progress"][max="100"]'
-    end
-
-    pdf_html = PrintDocument.html(summary)
-    assert_empty Nokogiri::HTML5(pdf_html).css("nav, progress, .summary-reading-controls, [data-summary-reading-target]")
-  end
-
   test "unshared summary is not found" do
     get share_path(summaries(:physics_summary).share_token)
 

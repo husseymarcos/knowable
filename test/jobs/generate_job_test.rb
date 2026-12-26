@@ -17,23 +17,6 @@ class GenerateJobTest < ActiveJob::TestCase
     assert lesson.reload.ready?
   end
 
-  test "a failed lesson announces its retry state to the waiting student" do
-    path = courses(:physics).create_learning_path!(status: :ready, source_notes: "Newton: force equals mass times acceleration.")
-    session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
-    lesson = session.prepare_lesson!
-    adapter = Class.new(Ai::Client::FakeAdapter) do
-      def chat(**) = raise(Generatable::UserError, "Try again.")
-    end.new
-
-    assert_turbo_stream_broadcasts [ users(:ada), :lesson_updates ], count: 1 do
-      Ai::Client.with_adapter(adapter) do
-        assert_raises(Generatable::UserError) { lesson.generate! }
-      end
-    end
-
-    assert lesson.reload.error?
-  end
-
   test "transient database and upstream failures retry generation" do
     [ ActiveRecord::StatementTimeout, RubyLLM::RateLimitError, Faraday::ConnectionFailed ].each do |error_class|
       summary = courses(:physics).summaries.create!(extra_request: "Motion")

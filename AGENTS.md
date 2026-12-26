@@ -1,8 +1,12 @@
 # Agent instructions
 
 Run `bin/agent-check` before finishing. Use `bin/test` for focused Rails tests and
-`bin/runner` for ad-hoc scripts or benchmarks; all isolate test state. Navigation
-is checked by `bin/check-local-references`.
+`bin/runner` for ad-hoc scripts or benchmarks; all isolate test state. To look at
+a page, run `bin/preview`: it prepares the database, starts the server and prints a
+sign-in link; do not run `bin/rails server` by hand. Open that link with `orlok`
+if it is installed, not Playwright, and run `orlok close` when done; use `--phone`
+for phone layouts.
+Navigation is checked by `bin/check-local-references`.
 
 ## Judgment calls not in checks
 

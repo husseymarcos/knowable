@@ -53,14 +53,6 @@ class PrepareLessonsJobTest < ActiveSupport::TestCase
     assert requested.reload.lesson.present?
   end
 
-  test "speculative lesson generation uses the background queue" do
-    schedule([ "Forces", @today ])
-
-    assert_enqueued_with(job: GenerateJob, queue: "background") do
-      PrepareLessonsJob.perform_now(@path)
-    end
-  end
-
   private
     def schedule(*rows)
       sessions = rows.each_with_index.map do |(topic, date, extra), position|

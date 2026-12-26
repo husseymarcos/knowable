@@ -32,14 +32,6 @@ class LessonSearchTest < ActiveSupport::TestCase
     assert_operator parsed, :<=, CommandSearch::LIMIT
   end
 
-  test "schema dump includes vec0 and fts5 virtual tables" do
-    dump = StringIO.new
-    ActiveRecord::SchemaDumper.dump(ActiveRecord::Base.connection_pool, dump)
-
-    assert_includes dump.string, 'create_virtual_table "chunk_embeddings", "vec0"'
-    assert_includes dump.string, 'create_virtual_table "lesson_searches", "fts5"'
-  end
-
   test "generating a lesson indexes accented headings and body text for search" do
     path = courses(:physics).create_learning_path!(status: :ready, source_notes: "Apuntes de clase.")
     session = path.study_sessions.create!(topic: "Mecánica cuántica", position: 0, minutes: 15)

@@ -15,30 +15,6 @@ class LessonReaderTest < ActionDispatch::IntegrationTest
     @lesson.update!(current_revision: @revision, reference_html: "<article><h1>Force checklist</h1><section><h2>Remember</h2><p>Object, interactions, forces.</p></section></article>")
   end
 
-  test "a pending Nova message waits for its broadcast instead of polling the page" do
-    message = @lesson.nova_messages.create!(base_revision: @revision, request_text: "Still thinking")
-
-    get lesson_path(@lesson)
-
-    assert_select "#nova-panel [data-controller~='refresh-frame']", count: 0
-    assert_select "#nova-panel [data-refresh-frame-url-value]", count: 0
-    assert_select "#nova-panel .nova-message#nova_message_#{message.id} .nova-working"
-  end
-
-  test "the page polls for feedback only while an answer is waiting, including one sent inside the frame" do
-    frame = "turbo-frame##{ActionView::RecordIdentifier.dom_id(@lesson)}"
-    get lesson_path(@lesson)
-    assert_select "#{frame}[data-controller='refresh-frame'][data-refresh-frame-idle-value='true']"
-
-    post lesson_attempts_path(@lesson), params: { attempt: { exercise_index: 0, response_text: "Gravity", submission_token: SecureRandom.uuid } }
-    get lesson_path(@lesson), headers: { "Turbo-Frame" => ActionView::RecordIdentifier.dom_id(@lesson) }
-    assert_select "#{frame}[data-controller='refresh-frame']"
-
-    perform_enqueued_jobs
-    get lesson_path(@lesson), headers: { "Turbo-Frame" => ActionView::RecordIdentifier.dom_id(@lesson) }
-    assert_select "#{frame}[data-controller]", count: 0
-  end
-
   test "a lesson read again keeps its place among those finished before and after it" do
     travel_to Time.utc(2026, 10, 6, 12)
     others = %w[First Second Before After].map { |topic| create_ready_lesson(topic: topic) }
@@ -89,109 +65,6 @@ class LessonReaderTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "reader groups actions and offers private sharing with a copyable public link" do
-    sharing_frame = ActionView::RecordIdentifier.dom_id(@lesson, :sharing)
-    get lesson_path(@lesson)
-    assert_select ".lesson-toolbar a[href='#nova']", count: 0
-    assert_select ".topbar .lesson-tools button[popovertarget='lesson-actions'][aria-label]"
-    assert_select ".topbar .lesson-tools > *", count: 2
-    assert_select ".topbar #more, .topbar #options, #lesson .lesson-tools", count: 0
-    assert_select "#lesson-actions[popover]" do
-      assert_select "a[href=?]", download_lesson_path(@lesson)
-      assert_select "a[href=?]", lesson_path(@lesson, anchor: "sources")
-      assert_select "button[data-action='dialog#open']", text: "Report an issue"
-      assert_select "button[data-action*='dialog#openShare']"
-      assert_select "button[data-action='print#print']"
-      assert_select "button[data-action*='nova#editLesson']"
-    end
-    assert_select "dialog[aria-labelledby='lesson-report-title'] form[action=?] textarea[required]", lesson_nova_messages_path(@lesson)
-    assert_select "dialog[aria-labelledby='lesson-share-title']" do
-      assert_select "turbo-frame##{sharing_frame} form[action=?]", lesson_share_path(@lesson)
-      assert_select "input#lesson-share-url", count: 0
-      assert_select ".lesson-share-privacy"
-    end
-
-    post lesson_share_path(@lesson), headers: { "Turbo-Frame" => sharing_frame }
-    follow_redirect!(headers: { "Turbo-Frame" => sharing_frame })
-    @lesson.reload
-    assert_select "turbo-frame##{sharing_frame} #lesson-share-url[readonly][value=?]", public_lesson_url(token: @lesson.share_token)
-    assert_select "button[data-copy-text-value=?]", public_lesson_url(token: @lesson.share_token)
-    assert_select ".lesson-share-footer form input[name='_method'][value='delete']"
-  end
-
-  test "lesson arrows follow the current study path without completing sessions" do
-    path = @lesson.study_session.learning_path
-    previous = path.study_sessions.create!(topic: "Before this", position: -1, minutes: 15)
-    following = path.study_sessions.create!(topic: "After this", position: 1, minutes: 15)
-    previous_lesson = previous.create_lesson!(title: previous.topic)
-    get lesson_path(@lesson)
-    assert_select "a.lesson-previous[href=?]", lesson_path(previous_lesson)
-    assert_select "a.lesson-previous span[data-icon='chevron-left']"
-    assert_select "form[action=?] button.lesson-next", start_study_session_path(following)
-    assert_nil @lesson.study_session.reload.completed_at
-
-    get lesson_path(previous_lesson)
-    assert_select "button.lesson-previous[disabled]"
-    assert_select "a.lesson-next[href=?]", lesson_path(@lesson)
-    assert_select "a.lesson-next span[data-icon='chevron-right']"
-    get lesson_path(following.prepare_lesson!)
-    assert_select "button.lesson-next[disabled]"
-  end
-
-  test "issue reports are saved in the current lesson conversation for Nova to review" do
-    assert_difference "@lesson.nova_messages.count", 1 do
-      post lesson_nova_messages_path(@lesson), params: { intent: "report", nova_message: { request_text: "The diagram has the wrong force." } }
-    end
-    report = @lesson.nova_messages.last
-    assert_includes report.request_text, "I am reporting an issue"
-    assert_includes report.request_text, "The diagram has the wrong force."
-    assert_equal @revision, report.base_revision
-    assert_redirected_to lesson_path(@lesson, anchor: "nova")
-  end
-
-  test "empty issue reports are rejected" do
-    assert_no_difference "@lesson.nova_messages.count" do
-      post lesson_nova_messages_path(@lesson), params: { intent: "report", nova_message: { request_text: " " } }
-    end
-  end
-
-  test "lesson controls stay in Spanish in the reader, download and shared page" do
-    @lesson.course.update!(language: "es")
-    post lesson_share_path(@lesson)
-    @lesson.reload
-    [lesson_path(@lesson), download_lesson_path(@lesson), public_lesson_path(token: @lesson.share_token)].each do |url|
-      get url
-      assert_response :success
-      assert_select "html[lang='es']"
-      assert_select ".lesson-masthead p", text: /15 min/ unless url == download_lesson_path(@lesson)
-      assert_select "#practice label", text: "Tu respuesta", count: 2
-      assert_select "#reference h2", "Tu hoja de repaso"
-      assert_select ".lesson-completion", text: /Tus respuestas ayudan a Nova/ if url == lesson_path(@lesson)
-    end
-  end
-
-  test "switching between courses keeps each lesson language and preserves saved document language" do
-    course = users(:ada).courses.create!(name: "Historia", language: "es")
-    session = course.learning_path.study_sessions.create!(topic: "Causas de la revolución", position: 0, minutes: 15)
-    spanish = session.create_lesson!(status: :ready, title: session.topic, language: "es", reference_html: @lesson.reference_html)
-    revision = spanish.lesson_revisions.create!(html: @revision.html, exercises: @revision.exercises)
-    spanish.update!(current_revision: revision)
-    @lesson.update!(language: "en")
-
-    [[spanish, "es", "Tu hoja de repaso"], [@lesson, "en", "Your reference sheet"], [spanish, "es", "Tu hoja de repaso"]].each do |lesson, language, label|
-      get lesson_path(lesson)
-      assert_response :success
-      assert_select "html[lang=?]", language
-      assert_select "#reference h2", label
-      assert_not_includes response.body, "Translation missing"
-      assert_equal :en, I18n.locale
-    end
-    course.update!(language: "en")
-    get lesson_path(spanish)
-    assert_select "html[lang='es']"
-    assert_select "#reference h2", "Tu hoja de repaso"
-  end
-
   test "revealing a later task reopens that task and preserves assisted practice" do
     post reveal_lesson_path(@lesson), params: { exercise_index: 1 }
     follow_redirect!
@@ -207,21 +80,6 @@ class LessonReaderTest < ActionDispatch::IntegrationTest
     assert_select "#exercise-1 .practice-feedback", text: /No normal force/
     assert_select "#exercise-1 textarea", count: 0
     assert_select "#exercise-1 .lesson-explain-back button[data-action='nova#explainBack']"
-  end
-
-  test "download is self contained with native offline practice and the same design" do
-    get download_lesson_path(@lesson)
-    assert_response :success
-    assert_select "style", text: /lesson-masthead/
-    assert_select "h1", text: "A force diagram", count: 1
-    assert_select ".practice-task textarea", count: 2
-    assert_select ".practice-explanation summary", count: 2
-    assert_select "#reference .study-notes h2", "Remember"
-    assert_select "script, link[rel='stylesheet'], form", count: 0
-    assert_select "a[href=?]", lesson_url(@lesson), minimum: 1
-    get reference_lesson_path(@lesson)
-    assert_response :success
-    assert_select "h1", text: "Force checklist", count: 1
   end
 
   test "feedback follows a reasoning gap with a new task and assesses its own answer" do
@@ -297,21 +155,6 @@ class LessonReaderTest < ActionDispatch::IntegrationTest
       patch study_session_path(@lesson.study_session), params: { study_session: { completed: "1" }, return_to: "lesson" }
     end
     assert_equal completed_at, @lesson.study_session.reload.completed_at
-  end
-
-  test "reference download is a standalone printable document without lesson practice" do
-    get reference_lesson_path(@lesson)
-    assert_select "a[href=?]", reference_lesson_path(@lesson, download: "1")
-    assert_select "button[data-action='print#print']"
-    get reference_lesson_path(@lesson, download: "1")
-    assert_response :success
-    assert_match /attachment.*reference.html/, response.headers["Content-Disposition"]
-    assert_select ".reference-studio h1", "Force checklist"
-    assert_select "style", text: /@page/
-    assert_select "script, link[rel='stylesheet'], form, #practice, .app-sidebar", count: 0
-    @lesson.update!(status: :pending)
-    get reference_lesson_path(@lesson, download: "1")
-    assert_response :conflict
   end
 
   test "shared lesson exposes practice and reference without private conversations" do

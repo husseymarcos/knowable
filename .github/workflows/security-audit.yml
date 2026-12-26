@@ -1,0 +1,24 @@
+name: Security Audit
+
+on:
+  schedule:
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Importmap audit
+        run: bin/importmap audit
+
+      - name: Gem audit
+        run: bin/bundler-audit

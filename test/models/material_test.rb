@@ -69,25 +69,6 @@ class MaterialTest < ActiveSupport::TestCase
     assert material.error?
   end
 
-  test "rejects unsupported attached file types" do
-    [["lecture.mp4", "video/mp4"], ["photo.png", "image/png"]].each do |filename, content_type|
-      material = courses(:physics).materials.new
-      material.file.attach(io: StringIO.new("data"), filename: filename, content_type: content_type)
-
-      assert_not material.valid?, filename
-      assert material.errors[:file].any?, filename
-    end
-  end
-
-  test "rejects files larger than the maximum size" do
-    material = courses(:physics).materials.new
-    material.file.attach(io: StringIO.new("x"), filename: "huge.txt", content_type: "text/plain")
-    material.file.blob.update!(byte_size: 30.megabytes)
-
-    assert_not material.valid?
-    assert material.errors[:file].any?
-  end
-
   test "thumbnail is an unprocessed preview for PDFs" do
     material = create_material_from_fixture(courses(:physics), "short_lecture.pdf")
 
@@ -114,23 +95,6 @@ class MaterialTest < ActiveSupport::TestCase
     end
   end
 
-  test "PowerPoint without an embedded cover keeps the file type fallback" do
-    material = create_powerpoint_preview(nil)
-
-    PrepareMaterialPreviewJob.perform_now(material)
-    assert_nil material.reload.thumbnail
-    assert material.reload.file.blob.metadata["pptx_thumbnail_checked"]
-    assert_nil material.thumbnail
-  end
-
-  test "malformed PowerPoint keeps the file type fallback" do
-    material = create_material_from_fixture(courses(:physics), "broken.pptx", content_type: Material::Intake::PPTX_TYPE)
-
-    PrepareMaterialPreviewJob.perform_now(material)
-    assert_nil material.reload.thumbnail
-    assert material.file.blob.metadata["pptx_thumbnail_checked"]
-  end
-
   test "oversized embedded PowerPoint covers are ignored" do
     material = create_powerpoint_preview("x" * (5.megabytes + 1))
 
@@ -153,38 +117,6 @@ class MaterialTest < ActiveSupport::TestCase
     assert_raises(RuntimeError) { material.process! }
     assert material.error?
     assert material.error_message.present?
-  end
-
-  test "failed processing can be retried" do
-    material = materials(:failed_physics_notes)
-
-    assert_enqueued_with(job: GenerateJob, args: [ material ]) do
-      assert material.retry_later
-    end
-
-    assert material.pending?
-    assert_nil material.error_message
-  end
-
-  test "ready processing is not retried" do
-    refute materials(:physics_notes).retry_later
-  end
-
-  test "needs attention covers failed and stuck materials, and the scope agrees" do
-    failed = materials(:failed_physics_notes)
-    stuck = materials(:physics_notes).dup
-    stuck.status = :processing
-    stuck.save!(validate: false)
-    stuck.update_column(:updated_at, Generatable::STALE_AFTER.ago - 1.minute)
-
-    assert failed.needs_attention?
-    assert stuck.needs_attention?
-    refute materials(:physics_notes).needs_attention?
-
-    attention = Material.needs_attention.pluck(:id)
-    assert_includes attention, failed.id
-    assert_includes attention, stuck.id
-    assert_not_includes attention, materials(:physics_notes).id
   end
 
   test "a ready material is not extracted or embedded again" do

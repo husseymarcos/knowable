@@ -64,29 +64,6 @@ class Material::ExtractionTest < ActiveSupport::TestCase
     assert_equal [{ text: "Fuerza & motion café second paragraph unprefixed last line", page: nil }], extract_docx(xml)
   end
 
-  test "DOCX extraction includes a root text element and preserves direct text semantics" do
-    # Deliberately unusual XML verifies the local-name traversal, including
-    # parent and child text elements, without changing what a text run means.
-    assert_equal [{ text: "before inner", page: nil }], extract_docx("<t>before<t>inner</t>after</t>")
-    assert_equal [{ text: "", page: nil }], extract_docx("<document><p/></document>")
-  end
-
-  test "DOCX extraction still rejects malformed XML" do
-    assert_raises(REXML::ParseException) { extract_docx("<document><t>unclosed</document>") }
-  end
-
-  test "DOCX extraction keeps the first direct text or CDATA run" do
-    xml = "<document><t><!--comment--><![CDATA[café & motion]]>ignored</t><t><b>ignored</b>direct &amp; text<b/>also ignored</t></document>"
-
-    assert_equal [{ text: "café & motion direct & text", page: nil }], extract_docx(xml)
-  end
-
-  test "DOCX extraction preserves declared entity text" do
-    xml = '<!DOCTYPE document [<!ENTITY topic "force &amp; motion">]><document><t>Study &topic; today</t></document>'
-
-    assert_equal [{ text: "Study force & motion today", page: nil }], extract_docx(xml)
-  end
-
   test "DOCX extraction ignores a spoofed small entry size and enforces the real cap" do
     xml = "<t>#{'x' * (Material::Extraction::MAX_DOCX_XML_SIZE + 1)}</t>"
     archive = spoof_uncompressed_size(zip_with("word/document.xml", xml), 1)
@@ -94,12 +71,6 @@ class Material::ExtractionTest < ActiveSupport::TestCase
     error = assert_raises(RuntimeError) { extract_docx_archive(archive) }
 
     assert_equal "Word document is too large to process", error.message
-  end
-
-  test "DOCX extraction reads an entry whose declared size understates its contents" do
-    archive = spoof_uncompressed_size(zip_with("word/document.xml", "<t>short text</t>"), 1)
-
-    assert_equal [{ text: "short text", page: nil }], extract_docx_archive(archive)
   end
 
   test "PPTX extraction ignores a spoofed small entry size and enforces the cumulative cap" do

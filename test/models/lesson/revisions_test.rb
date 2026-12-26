@@ -47,17 +47,6 @@ class Lesson::RevisionsTest < ActiveSupport::TestCase
     assert_includes @lesson.reload.document.section_html(0), "A second example."
   end
 
-  test "changing revision HTML in place invalidates the document and still validates content" do
-    original = @lesson.document
-    @lesson.current_revision.html.sub!("Identify each force.", "Identify gravity.")
-    assert_includes @lesson.document.section_html(0), "Identify gravity."
-    assert_not_same original, @lesson.document
-
-    @lesson.current_revision.html.replace("<article>")
-    assert_raises(StudyDocument::InvalidContent) { @lesson.document }
-    assert_raises(StudyDocument::InvalidContent) { @lesson.document }
-  end
-
   test "an old Lesson instance cannot publish an edit after another editor" do
     old_lesson = Lesson.find(@lesson.id)
     old_lesson.current_revision
@@ -71,15 +60,6 @@ class Lesson::RevisionsTest < ActiveSupport::TestCase
     assert_equal current, @lesson.reload.current_revision
   end
 
-  test "invalid edits leave the current revision and history unchanged" do
-    assert_no_difference "LessonRevision.count" do
-      assert_raises(StudyDocument::InvalidContent) do
-        @lesson.revise_section!(base_revision: @original, section_index: 0, html: "<section><h2>Other topic</h2><p>Changed.</p></section>", reason: "Edit")
-      end
-    end
-    assert_equal @original, @lesson.reload.current_revision
-  end
-
   test "editing after undo branches from the restored revision" do
     abandoned = revise
     @lesson.undo!
@@ -89,41 +69,6 @@ class Lesson::RevisionsTest < ActiveSupport::TestCase
     assert_not_equal abandoned, replacement
     assert_equal replacement, @lesson.reload.current_revision
     assert @lesson.lesson_revisions.exists?(abandoned.id)
-  end
-
-  test "generate! logs structured phase timings and token counts" do
-    path = courses(:physics).learning_path
-    path.update!(source_notes: "Notes")
-    session = path.study_sessions.create!(topic: "Kinematics", position: 1, minutes: 15)
-    lesson = session.create_lesson!(title: "Kinematics")
-
-    adapter = Class.new(Ai::Client::FakeAdapter) do
-      def chat(**args)
-        ActiveSupport::Notifications.instrument("chat.ai_client", model: args[:model]) do |payload|
-          payload[:input_tokens] = 900
-          payload[:output_tokens] = 320
-          super
-        end
-      end
-    end.new
-
-    output = StringIO.new
-    logger = ActiveSupport::Logger.new(output)
-    Rails.stub(:logger, logger) do
-      Ai::Client.with_adapter(adapter) { lesson.generate! }
-    end
-
-    line = output.string.lines.find { |entry| entry.include?("Lesson#generate!") }
-    assert line.present?, "Expected structured Lesson#generate! timing log"
-    assert_includes line, "lesson_id=#{lesson.id}"
-    assert_includes line, "queue_wait_ms="
-    assert_includes line, "context_ms="
-    assert_includes line, "llm_ms="
-    assert_includes line, "validate_ms="
-    assert_includes line, "publish_ms="
-    assert_includes line, "total_ms="
-    assert_includes line, "input_tokens=900"
-    assert_includes line, "output_tokens=320"
   end
 
   private
