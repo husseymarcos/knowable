@@ -49,6 +49,7 @@ Rails.application.routes.draw do
   end
   resource :study_preferences, only: :update
   resources :courses, only: %i[index show new create update destroy] do
+    resource :study_plan_signature, only: :show, module: :courses
     resources :exams, only: %i[create update destroy]
     resource :learning_path, only: %i[create show] do
       post :retry

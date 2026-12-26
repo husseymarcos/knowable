@@ -32,6 +32,25 @@ class Course::Overview
 
   def plan_preparing? = sessions.empty? && materials.any? && %i[preparing waiting].include?(state)
 
+  # Digest of everything the study-plan frame can show changing while a plan is
+  # being prepared: the learning path's status, updated_at and error, plus how
+  # many sessions and materials back it. The signature endpoint feeds plucked
+  # rows into the same function so the two cannot drift.
+  def self.study_plan_signature_for(status:, updated_at:, error_message:, sessions_count:, materials_count:)
+    Digest::SHA256.hexdigest([ status.to_s, updated_at&.iso8601(6), error_message.to_s, sessions_count.to_i, materials_count.to_i ].join("|"))
+  end
+
+  def study_plan_signature
+    path = learning_path
+    self.class.study_plan_signature_for(
+      status: path&.status,
+      updated_at: path&.updated_at,
+      error_message: path&.error_message,
+      sessions_count: @sessions ? @sessions.size : (path ? path.study_sessions.size : 0),
+      materials_count: @materials ? @materials.size : course.materials.size
+    )
+  end
+
   def next_exam = progress.next_exam
 
   def exams = @exams ||= course.exams.order(:date, :id).to_a

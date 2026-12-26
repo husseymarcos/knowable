@@ -1,6 +1,6 @@
 <%# locals: (course:, overview:) %>
 <% path = overview.learning_path %>
-<%= turbo_frame_tag dom_id(course, :study_plan), class: "course-path", target: "_top", "data-refresh-frame-url-value": (course_path(course) if overview.plan_preparing? && !turbo_frame_request?), data: (overview.plan_preparing? ? { controller: "refresh-frame", refresh_frame_interval_value: 3000 } : {}) do %>
+<%= turbo_frame_tag dom_id(course, :study_plan), class: "course-path", target: "_top", "data-refresh-frame-url-value": (course_path(course) if overview.plan_preparing? && !turbo_frame_request?), data: (overview.plan_preparing? ? { controller: "refresh-frame", refresh_frame_interval_value: 3000, refresh_frame_signature_url_value: course_study_plan_signature_path(course), refresh_frame_signature_value: overview.study_plan_signature } : {}) do %>
   <% if overview.sessions.any? %>
     <%= render "study_paths/path", path: overview.study_path, course: course, today_tag: :h2, heading_id: "path-today", rest: tag.p("Nothing from this course today.") %>
     <% if path.resources.any? %><details class="topic-details"><summary>Trusted resources</summary><ul><% path.resources.each do |resource| %><li><%= link_to resource["title"], resource["url"], rel: "noopener noreferrer" %><p><%= resource["annotation"] %></p></li><% end %></ul></details><% end %>
