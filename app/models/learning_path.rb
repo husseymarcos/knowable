@@ -9,7 +9,9 @@ class LearningPath < ApplicationRecord
   validates :topic, length: { maximum: 500 }
   schedule_inputs %w[priority_position], owner: -> { course.user }, on: :update
   before_update -> { presentation.invalidate }, if: :will_save_change_to_milestones?
-  after_update_commit -> { presentation.enqueue_if_changed }
+  # No automatic map generation: nothing renders presentation_html (the study-map
+  # reader retired with the learning-path show redirect), so enqueueing an LLM
+  # generation on every publish/update was pure waste. Manual retry still works.
 
   Sources = Data.define(:notes, :resources)
 
