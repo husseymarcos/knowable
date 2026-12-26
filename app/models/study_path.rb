@@ -72,9 +72,19 @@ class StudyPath
     def finished_on(session) = clock.date_of(session.completed_at)
 
     def shaky_session_ids
-      @shaky_session_ids ||= Attempt.ready.joins(:lesson).where(lessons: { study_session_id: finished.map(&:id) }).order(:id)
-        .pluck("lessons.study_session_id", :exercise_index, :outcome)
-        .to_h { |session_id, exercise_index, outcome| [ [ session_id, exercise_index ], outcome ] }
-        .filter_map { |(session_id, _), outcome| session_id if outcome == "needs_practice" }.to_set
+      @shaky_session_ids ||= begin
+        finished_ids = finished.map(&:id)
+        if finished_ids.empty?
+          Set.new
+        else
+          # Latest ready answer per exercise, ranked in SQL so only shaky session ids come back.
+          ranked = Attempt.ready.joins(:lesson).where(lessons: { study_session_id: finished_ids }).select(
+            "lessons.study_session_id AS study_session_id",
+            "attempts.outcome AS outcome",
+            "ROW_NUMBER() OVER (PARTITION BY lessons.study_session_id, attempts.exercise_index ORDER BY attempts.id DESC) AS latest_rank"
+          )
+          Attempt.from(ranked, :attempts).where(latest_rank: 1, outcome: "needs_practice").distinct.pluck(:study_session_id).to_set
+        end
+      end
     end
 end
