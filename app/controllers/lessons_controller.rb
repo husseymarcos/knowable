@@ -11,6 +11,9 @@ class LessonsController < ApplicationController
     @practice = Lesson::Practice.new(@lesson)
     @path = StudyPath.new(Current.user, clock: Current.study_clock) unless lesson_frame_refresh
     @reward = StudyDay.new(Current.user, clock: Current.study_clock).reward if params[:celebrate] == "1"
+    # Only the lazy sources frame (or its no-JS link) asks for the snapshot;
+    # a normal open never pays to render or parse it.
+    @show_sources = params[:sources] == "1"
   end
 
   def retry
