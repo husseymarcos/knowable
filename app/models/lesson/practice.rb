@@ -75,13 +75,39 @@ class Lesson::Practice
 
   def in_flight? = attempts.any?(&:in_flight?)
 
+  # Digest of everything the practice section can show changing while an
+  # attempt is generating: each attempt row's status, updated_at, exercise,
+  # follow-up link and outcome, the lesson's current revision (tasks filter
+  # attempts by it), and the revealed exercise digests. Rows are
+  # [id, status, updated_at, exercise_index, previous_attempt_id, outcome]
+  # sextuples, so the signature endpoint can feed it straight from one pluck
+  # while the view feeds it the already-loaded attempts.
+  def self.signature_for(rows, current_revision_id:, reveal_digests:)
+    entries = rows.sort_by { |id, _status, _updated_at, _exercise_index, _previous_attempt_id, _outcome| id.to_i }.map do |id, status, updated_at, exercise_index, previous_attempt_id, outcome|
+      "#{id}:#{status}:#{updated_at&.iso8601(6)}:#{exercise_index}:#{previous_attempt_id}:#{outcome}"
+    end
+
+    Digest::SHA256.hexdigest(([ current_revision_id.to_s ] + reveal_digests.map(&:to_s).sort + entries).join("|"))
+  end
+
+  def signature
+    self.class.signature_for(
+      attempts.map { |attempt| [ attempt.id, attempt.status, attempt.updated_at, attempt.exercise_index, attempt.previous_attempt_id, attempt.outcome ] },
+      current_revision_id: @lesson.current_revision_id,
+      reveal_digests: revealed_digests
+    )
+  end
+
   private
     def attempts
       @attempts ||= @lesson.attempts.includes(:previous_attempt).order(:id).to_a
     end
 
-    def revealed?(exercise)
+    def revealed_digests
       @revealed_digests ||= @lesson.exercise_reveals.pluck(:exercise_digest)
-      @revealed_digests.include?(ExerciseReveal.digest(exercise))
+    end
+
+    def revealed?(exercise)
+      revealed_digests.include?(ExerciseReveal.digest(exercise))
     end
 end

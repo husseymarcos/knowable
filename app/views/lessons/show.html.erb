@@ -13,7 +13,9 @@
     <% pending = @practice.in_flight? %>
     <%# The whole page always carries the controller: answers are sent inside this frame, and only its content is replaced. %>
     <% refreshes = pending || (@lesson.ready? && !turbo_frame_request?) %>
-    <%= turbo_frame_tag dom_id(@lesson), class: "lesson-frame", "data-refresh-frame-url-value": (lesson_path(@lesson) if refreshes && !turbo_frame_request?), data: (refreshes ? { controller: "refresh-frame", refresh_frame_interval_value: 3000, refresh_frame_idle_value: !pending } : {}) do %>
+    <% refresh_data = { controller: "refresh-frame", refresh_frame_interval_value: 3000, refresh_frame_idle_value: !pending } %>
+    <% refresh_data.merge!(refresh_frame_signature_url_value: lesson_signature_path(@lesson), refresh_frame_signature_value: @practice.signature) if pending %>
+    <%= turbo_frame_tag dom_id(@lesson), class: "lesson-frame", "data-refresh-frame-url-value": (lesson_path(@lesson) if refreshes && !turbo_frame_request?), data: (refreshes ? refresh_data : {}) do %>
       <% if @lesson.ready? %><% document = @lesson.document %>
         <div class="path-panel" id="nova-background" data-nova-target="panel">
           <%= render "masthead", lesson: @lesson, document: document %>

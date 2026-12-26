@@ -69,6 +69,7 @@ Rails.application.routes.draw do
   get "lesson/s/:token", to: "public_lessons#show", as: :public_lesson
   resources :lessons, only: :show do
     resource :share, only: %i[create destroy], controller: "lesson_shares"
+    resource :signature, only: :show, module: :lessons
     member do
       post :retry
       post :undo
