@@ -130,6 +130,6 @@ class StudySchedule
     end
 
     def refresh_needed?
-      user.schedule_refreshed_on != today || user.study_sessions.unfinished.where(scheduled_on: ...today).exists?
+      user.schedule_refreshed_on != today
     end
 end

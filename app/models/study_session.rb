@@ -7,7 +7,7 @@ class StudySession < ApplicationRecord
   validates :topic, presence: true, length: { maximum: 200 }
   validates :minutes, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 120 }
   validates :purpose, inclusion: { in: %w[learn practice review] }
-  schedule_inputs %w[id learning_path_id position minutes purpose completed_at not_before], owner: -> { course.user }
+  schedule_inputs %w[id learning_path_id position minutes purpose completed_at not_before scheduled_on], owner: -> { course.user }
   after_update :reindex_lesson_search, if: -> { saved_change_to_topic? }
   scope :unfinished, -> { where(completed_at: nil) }
   scope :chronological, -> { order(:scheduled_on, :position, :id) }
