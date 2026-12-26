@@ -59,7 +59,14 @@ class User < ApplicationRecord
   end
 
   def pro?
-    paid_subscriptions.exists?
+    return @pro if defined?(@pro)
+
+    @pro = paid_subscriptions.exists?
+  end
+
+  def reload(options = nil)
+    remove_instance_variable(:@pro) if defined?(@pro)
+    super
   end
 
   def plan = Plan.new(tier: pro? ? :pro : :free)
