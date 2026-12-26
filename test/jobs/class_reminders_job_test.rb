@@ -38,6 +38,49 @@ class ClassRemindersJobTest < ActiveJob::TestCase
     end
   end
 
+  test "does not remind for a class that already started today" do
+    @course.update!(class_days: [ 1 ], class_time: "08:00")
+
+    assert_no_enqueued_jobs only: ClassReminderDeliveryJob do
+      ClassRemindersJob.perform_now
+    end
+  end
+
+  test "reminds when the class starts exactly at the window edge" do
+    travel_to Time.utc(2026, 10, 5, 11, 55)
+
+    assert_enqueued_with(job: ClassReminderDeliveryJob, queue: "reminders", args: [ @subscription.id, @course.id, "2026-10-05T09:10:00-03:00" ]) do
+      ClassRemindersJob.perform_now
+    end
+  end
+
+  test "does not remind when the class starts exactly now" do
+    travel_to Time.utc(2026, 10, 5, 12, 10)
+
+    assert_no_enqueued_jobs only: ClassReminderDeliveryJob do
+      ClassRemindersJob.perform_now
+    end
+  end
+
+  test "reminds for a class starting just after local midnight" do
+    travel_to Time.utc(2026, 10, 6, 2, 55)
+    @course.update!(class_days: [ 2 ], class_time: "00:05")
+
+    assert_enqueued_with(job: ClassReminderDeliveryJob, queue: "reminders", args: [ @subscription.id, @course.id, "2026-10-06T00:05:00-03:00" ]) do
+      ClassRemindersJob.perform_now
+    end
+  end
+
+  test "does not remind for tomorrow's class while classes are paused today" do
+    travel_to Time.utc(2026, 10, 6, 2, 55)
+    @course.update!(class_days: [ 2 ], class_time: "00:05")
+    create_exam_period
+
+    assert_no_enqueued_jobs only: ClassReminderDeliveryJob do
+      ClassRemindersJob.perform_now
+    end
+  end
+
   test "skips courses without a class time" do
     @course.update!(class_days: [], class_time: nil)
 
