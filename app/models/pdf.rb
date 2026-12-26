@@ -11,8 +11,12 @@ module Pdf
       process_timeout: 30,
       browser_options: { "no-sandbox" => nil, "disable-dev-shm-usage" => nil }
     }.freeze
+    # Finished PDFs are stored, so renders are rare. An idle Chrome holds over
+    # 100 MB; starting one again takes about a second.
+    IDLE_TIMEOUT = 60
 
-    def initialize
+    def initialize(idle_timeout: IDLE_TIMEOUT)
+      @idle_timeout = idle_timeout
       @mutex = Mutex.new
       @browser = nil
       @pid = nil
@@ -29,6 +33,7 @@ module Pdf
             display_header_footer: true, header_template:, footer_template:)
         ensure
           page&.close
+          quit_when_idle
         end
       end
     rescue Ferrum::Error => error
@@ -42,11 +47,41 @@ module Pdf
 
         @pid = Process.pid
         @browser = Ferrum::Browser.new(**BROWSER_OPTIONS)
-        pid = @pid
-        instance = @browser
-        at_exit { instance.quit if Process.pid == pid }
+        quit_at_exit
         @browser
       end
+
+      def quit_at_exit
+        return if @exit_hook_pid == @pid
+
+        @exit_hook_pid = pid = @pid
+        at_exit { @browser&.quit if Process.pid == pid }
+      end
+
+      # Called with the mutex held. One thread waits out the idle time and ends
+      # with the browser, so an unused process keeps neither.
+      def quit_when_idle
+        @last_used_at = monotonic_now
+        return if @idle_watcher&.alive?
+
+        @idle_watcher = Thread.new do
+          while (remaining = quit_or_time_left)
+            sleep remaining
+          end
+        end
+      end
+
+      def quit_or_time_left
+        @mutex.synchronize do
+          remaining = @last_used_at + @idle_timeout - monotonic_now
+          return remaining if remaining.positive?
+
+          reset_browser
+          @idle_watcher = nil
+        end
+      end
+
+      def monotonic_now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
       def reset_browser
         @browser&.quit

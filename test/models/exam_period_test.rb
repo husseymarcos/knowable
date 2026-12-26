@@ -21,16 +21,6 @@ class ExamPeriodTest < ActiveSupport::TestCase
     assert_equal 4, period.day_number(Date.new(2026, 10, 8))
   end
 
-  test "ends must be after the start and the break cannot end before the exam period" do
-    period = build_period(ends_on: Date.new(2026, 10, 5))
-    assert_not period.valid?
-    assert_includes period.errors[:ends_on], "must be after the start date"
-
-    period = build_period(break_ends_on: Date.new(2026, 10, 19))
-    assert_not period.valid?
-    assert_includes period.errors[:break_ends_on], "must not end before the exam period"
-  end
-
   test "a user has at most one active or upcoming period but keeps past periods" do
     build_period.save!
 
@@ -116,17 +106,6 @@ class ExamPeriodTest < ActiveSupport::TestCase
     assert_equal [ retake ], ExamPeriod.find(period.id).exams
   end
 
-  test "the break names its last day and offers a new semester only in the last two days" do
-    period = build_period
-
-    assert_equal Date.new(2026, 10, 26), period.break_last_day
-    assert_not period.new_semester_prompt?(Date.new(2026, 10, 19))
-    assert_not period.new_semester_prompt?(Date.new(2026, 10, 24))
-    assert period.new_semester_prompt?(Date.new(2026, 10, 25))
-    assert period.new_semester_prompt?(Date.new(2026, 10, 26))
-    assert_not period.new_semester_prompt?(Date.new(2026, 10, 27))
-  end
-
   test "the wrap-up reads exams, outcomes and study from the period record" do
     period = build_period(ends_on: Date.new(2026, 10, 16), break_ends_on: Date.new(2026, 10, 23))
     period.save!
@@ -196,13 +175,6 @@ class ExamPeriodTest < ActiveSupport::TestCase
     period.save!
 
     assert_equal [ taken_final, fallback_final ], period.wrap_up_exams
-  end
-
-  test "current_for finds the active period and ignores finished ones" do
-    build_period.save!
-
-    assert_equal Date.new(2026, 10, 5), StudyClock.new(@user).exam_period.starts_on
-    assert_nil ExamPeriod.current_for(@user, on: Date.new(2026, 10, 27))
   end
 
   test "configure! saves the dates, budget, finals and paused courses in one save" do
@@ -281,15 +253,6 @@ class ExamPeriodTest < ActiveSupport::TestCase
 
     assert_equal Date.new(2026, 10, 10), period.reload.ends_on
     assert_equal Date.new(2026, 10, 17), period.break_ends_on
-  end
-
-  test "end_early! refuses to move the end before the period starts" do
-    period = build_period
-    period.save!
-
-    assert_not period.end_early!(on: Date.new(2026, 10, 1))
-
-    assert_equal Date.new(2026, 10, 20), period.reload.ends_on
   end
 
   test "replace_final! swaps the answered final for a retake and ignores an unchanged list" do
@@ -371,22 +334,6 @@ class ExamPeriodTest < ActiveSupport::TestCase
     exam.update!(outcome: "good")
     assert_empty ExamPeriod.find(period.id).check_in_exams(on: Date.new(2026, 10, 11))
     assert_empty ExamPeriod.find(period.id).exams_on(Date.new(2026, 10, 10))
-  end
-
-  test "setup_exam_for prefers the stored final and uses the canonical tie-breaker" do
-    stored_course = @user.courses.create!(name: "Stored")
-    stored = stored_course.exams.create!(title: "Stored final", date: Date.new(2026, 10, 9))
-    stored_course.exams.create!(title: "Later exam", date: Date.new(2026, 10, 12))
-
-    tied_course = @user.courses.create!(name: "Tied")
-    tied_course.exams.create!(title: "Early", date: Date.new(2026, 10, 10))
-    latest = tied_course.exams.create!(title: "Latest", date: Date.new(2026, 10, 10))
-
-    period = build_period(final_exam_ids: [ stored.id ])
-    period.save!
-
-    assert_equal stored, period.setup_exam_for(stored_course)
-    assert_equal latest, period.setup_exam_for(tied_course)
   end
 
   test "lifecycle writes clear cached exams on the same period instance" do

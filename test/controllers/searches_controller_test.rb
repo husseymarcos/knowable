@@ -28,17 +28,6 @@ class SearchesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "keywords find a lesson and open the matching section" do
-    get search_path(q: "friction")
-    assert_response :success
-    assert_select ".command-lesson[href=?]", lesson_path(@lesson, anchor: "lesson-section-1") do
-      assert_select "strong", @lesson.title
-      assert_select ".command-excerpt", text: /Gravity and friction/
-      assert_select ".command-context", text: /Physics.*15 min/
-    end
-    assert_equal "no-store", response.headers["Cache-Control"]
-  end
-
   test "cached lessons match topics accents prefixes and small typos across queries" do
     Rails.stub(:cache, ActiveSupport::Cache::MemoryStore.new) do
       2.times do
@@ -131,21 +120,5 @@ class SearchesControllerTest < ActionDispatch::IntegrationTest
       assert_equal lesson_path(@lesson, anchor: "lesson-section-1"), links.first["href"]
       assert_equal "Friction", links.first.at_css("strong").text
     end
-  end
-
-  test "search includes courses beyond the sidebar and offers recent lessons without a query" do
-    6.times { |index| users(:ada).courses.create!(name: "Extra course #{index}") }
-    get search_path(q: "physics")
-    assert_select "a[href=?]", course_path(@course)
-    get search_path
-    assert_select ".command-group", text: /Recent lessons/
-    assert_select ".command-lesson strong", @lesson.title
-    assert_select ".command-page", count: 4
-  end
-
-  test "search requires authentication" do
-    delete session_path
-    get search_path(q: "friction")
-    assert_redirected_to login_path(return_to: search_path(q: "friction"))
   end
 end

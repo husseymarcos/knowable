@@ -1,4 +1,5 @@
 require "fileutils"
+require "timeout"
 require "tmpdir"
 require "uri"
 
@@ -31,15 +32,33 @@ module Checks
     def check(label, *command)
       log = File.join(root, "logs", "#{label.downcase.gsub(/[^a-z0-9]+/, '-')}.log")
       puts "RUN  #{label}"
-      if system(*command, out: log, err: [ :child, :out ])
+      status = run_in_group(command, log)
+      if status&.success?
         puts "PASS #{label}"
       else
-        status = $?
         exit_code = status&.exitstatus || (status&.termsig ? 128 + status.termsig : 1)
         warn "FAIL #{label} (exit #{exit_code}); #{log}"
         warn failure_excerpt(log)
         exit exit_code
       end
+    end
+
+    # Full suites start a worker and a Chrome per core, so two at once double the
+    # memory and finish no sooner. Agents in every worktree take turns; the lock
+    # goes with this process, however it ends. Focused runs never wait.
+    def wait_for_suite_turn
+      return if ENV["CI"] || ENV["KNOWABLE_SUITE_TURN"]
+
+      path = File.join(Dir.home, ".cache/knowable/suite.lock")
+      FileUtils.mkdir_p(File.dirname(path))
+      @suite_lock = File.open(path, File::RDWR | File::CREAT)
+      unless @suite_lock.flock(File::LOCK_EX | File::LOCK_NB)
+        puts "WAIT Another full suite is running on this machine"
+        @suite_lock.flock(File::LOCK_EX)
+      end
+      ENV["KNOWABLE_SUITE_TURN"] = "1"
+    rescue SystemCallError => error
+      warn "Suite lock unavailable, running without it: #{error.message}"
     end
 
     def failure_excerpt(log)
@@ -55,6 +74,28 @@ module Checks
     end
 
     private
+      # A check in its own process group can be stopped whole. Without this, a
+      # timeout that kills the runner leaves its test workers running.
+      def run_in_group(command, log)
+        pid = Process.spawn(*command, out: log, err: [ :child, :out ], pgroup: true)
+        Process.wait2(pid).last
+      rescue Errno::ENOENT, Errno::EACCES => error
+        File.write(log, "#{error.message}\n")
+        nil
+      rescue SignalException
+        stop_group(pid) if pid
+        raise
+      end
+
+      def stop_group(pid)
+        Process.kill(:TERM, -pid)
+        Timeout.timeout(5) { Process.wait(pid) }
+      rescue Timeout::Error
+        Process.kill(:KILL, -pid)
+      rescue Errno::ESRCH, Errno::ECHILD
+        nil
+      end
+
       def extract_minitest_failures(lines)
         blocks = []
         capturing = false

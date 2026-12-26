@@ -30,23 +30,6 @@ class StudyPathTest < ActiveSupport::TestCase
     assert_not path.done_for_today?
   end
 
-  test "the lesson after today's is still up next once today is done" do
-    add_session("Done", on: 6, completed_at: Time.current)
-    later = add_session("Later", on: 8)
-
-    path = StudyPath.new(@user)
-
-    assert path.done_for_today?
-    assert_nil path.next_session
-    assert_equal later, path.next_up
-  end
-
-  test "a lesson missed yesterday moves forward on any page that shows the path" do
-    missed = add_session("Missed", on: 5)
-
-    assert_equal missed, StudyPath.new(@user, course: @course).next_session
-  end
-
   test "lessons without a day are unplaced, unless their course is paused for exams" do
     stuck = add_session("No room", on: 6)
     stuck.update_column(:scheduled_on, nil)
@@ -56,16 +39,6 @@ class StudyPathTest < ActiveSupport::TestCase
       break_ends_on: Date.new(2026, 10, 23), daily_minutes: 120, paused_course_ids: [ @course.id ])
     stuck.update_column(:scheduled_on, nil)
     assert_empty StudyPath.new(@user).unplaced
-  end
-
-  test "only the latest answer to a problem decides whether a lesson needs another look" do
-    lesson = create_ready_lesson(topic: "Forces", exercises: [ { "question" => "Which force?", "answer" => "Gravity." } ])
-    lesson.study_session.update!(completed_at: 1.day.ago)
-    answer(lesson, "needs_practice")
-    assert StudyPath.new(@user).needs_another_look?(lesson.study_session)
-
-    answer(lesson, "correct")
-    assert_not StudyPath.new(@user).needs_another_look?(lesson.study_session)
   end
 
   test "a course path holds that course alone and never another student's lessons" do

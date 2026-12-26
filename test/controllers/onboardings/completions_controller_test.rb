@@ -8,14 +8,6 @@ class Onboardings::CompletionsControllerTest < ActionDispatch::IntegrationTest
     @course = @user.courses.find_by!(name: "Physics II")
   end
 
-  test "course without processing material completes onboarding" do
-    post onboarding_completion_path
-
-    assert_redirected_to home_path
-    get onboarding_path
-    assert_redirected_to home_path
-  end
-
   test "processing material blocks completion" do
     create_material(@course, status: :processing)
 

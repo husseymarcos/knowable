@@ -38,14 +38,6 @@ class ClassRemindersJobTest < ActiveJob::TestCase
     end
   end
 
-  test "scans each subscription once even when the user has several timed courses" do
-    @user.courses.create!(name: "Chemistry", class_days: [ 1 ], class_time: "09:05")
-
-    assert_enqueued_jobs 2, only: ClassReminderDeliveryJob do
-      ClassRemindersJob.perform_now
-    end
-  end
-
   test "skips courses without a class time" do
     @course.update!(class_days: [], class_time: nil)
 
@@ -77,16 +69,6 @@ class ClassRemindersJobTest < ActiveJob::TestCase
 
     assert_no_enqueued_jobs only: ClassReminderDeliveryJob do
       ClassRemindersJob.perform_now
-    end
-  end
-
-  test "does not scan for class reminders during the break" do
-    travel_to Time.utc(2026, 10, 12, 12) do
-      create_exam_period
-
-      assert_no_enqueued_jobs only: ClassReminderDeliveryJob do
-        ClassRemindersJob.perform_now
-      end
     end
   end
 

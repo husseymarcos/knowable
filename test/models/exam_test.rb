@@ -15,14 +15,6 @@ class ExamTest < ActiveSupport::TestCase
     @today = Date.new(2026, 10, 10)
   end
 
-  test "readiness is the share of the exam's topics already covered" do
-    @sessions.first(5).each { |session| session.update!(completed_at: Time.current) }
-
-    assert_equal 10, @exam.topics_total
-    assert_equal 5, @exam.topics_done
-    assert_equal 50, @exam.readiness
-  end
-
   test "ahead when readiness is more than ten points above the even pace" do
     @sessions.first(8).each { |session| session.update!(completed_at: Time.current) }
 

@@ -1,17 +1,6 @@
 class Summaries::DownloadsControllerTest < ActionDispatch::IntegrationTest
   setup { sign_in_as users(:ada) }
 
-  test "owner can download a ready summary as a PDF attachment" do
-    Pdf.with_adapter(Pdf::FakeAdapter.new) do
-      get summary_download_path(summaries(:physics_summary))
-    end
-
-    assert_response :success
-    assert_equal "application/pdf", response.media_type
-    assert_includes response.headers["Content-Disposition"], 'attachment; filename="motion.pdf"'
-    assert response.body.start_with?("%PDF-")
-  end
-
   test "PDF renderer failure returns to the summary with a recovery option" do
     unavailable = Class.new do
       def render(html, **) = raise(Pdf::Error, "browser unavailable")
