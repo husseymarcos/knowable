@@ -83,7 +83,7 @@ class LearningPath < ApplicationRecord
       else
                     "preparing"
       end
-      "#{course_id}:#{id}:#{status}:#{effective}:#{updated_at&.iso8601(6)}:#{error_message.present?}"
+      "#{course_id}:#{id}:#{status}:#{effective}:#{updated_at&.iso8601(6)}:#{error_message}"
     end
 
     Digest::SHA256.hexdigest(entries.join("|"))
