@@ -109,6 +109,38 @@ class Course::IndexTest < ActiveSupport::TestCase
     assert_equal "Source: adjacent.txt\nabcdefghij", @course.index.notes_for([material.id]).text
   end
 
+  test "notes_within_limit? matches the built length at the boundary for multibyte content" do
+    material = create_material(@course, filename: "bounds.txt")
+    material.material_chunks.create!(course: @course, content: "áé🧪" * 40, position: 0, page: 12)
+    built_length = @course.index.notes_for([ material.id ]).text.length
+
+    assert @course.index.notes_within_limit?([ material.id ], built_length)
+    refute @course.index.notes_within_limit?([ material.id ], built_length - 1)
+  end
+
+  test "notes_within_limit? stays an upper bound when stitching removes overlap" do
+    material = create_material(@course, filename: "stitch.txt")
+    [[0, "abcdef"], [4, "efgh"], [8, "ij"]].each do |position, content|
+      material.material_chunks.create!(course: @course, content: content, position: position)
+    end
+    built_length = @course.index.notes_for([ material.id ]).text.length
+
+    # The bound ignores the 2 removed overlap characters but allows a
+    # "\n\n" stitch separator for each chunk after the first: built + 6.
+    refute @course.index.notes_within_limit?([ material.id ], built_length - 1)
+    refute @course.index.notes_within_limit?([ material.id ], built_length + 5)
+    assert @course.index.notes_within_limit?([ material.id ], built_length + 6)
+  end
+
+  test "notes_within_limit? mirrors the notes_for id semantics" do
+    assert @course.index.notes_within_limit?([], 0)
+
+    built_length = @course.index.notes_for(nil).text.length
+    assert built_length.positive?
+    assert @course.index.notes_within_limit?(nil, built_length)
+    refute @course.index.notes_within_limit?(nil, built_length - 1)
+  end
+
   test "Unicode chunks preserve characters overlap and offsets at window boundaries" do
     ["á", "力", "🧪", "Aé力🧪\n"].each do |alphabet|
       [1, 1299, 1300, 1301, 1499, 1500, 1501, 2600, 6001, 12001].each do |length|
