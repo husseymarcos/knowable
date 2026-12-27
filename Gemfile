@@ -16,7 +16,6 @@ gem "turbo-rails"
 gem "stimulus-rails"
 gem "sqlite-vec", "~> 0.1.9", require: "sqlite_vec"
 gem "pdf-reader", "~> 2.16"
-gem "image_processing", "~> 2.3"
 gem "ruby-vips", "~> 2.0", require: false
 
 # S3-compatible storage adapter for Cloudflare R2
