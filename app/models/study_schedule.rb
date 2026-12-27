@@ -89,12 +89,21 @@ class StudySchedule
 
     # A refreshed calendar is the moment a new study day's lessons become reachable.
     def prepare_upcoming_lessons
-      user.courses.includes(:learning_path).each do |course|
-        path = course.learning_path
-        if path&.ready? && path.lessons_to_prepare_through(today + PrepareLessonsJob::PREFETCH_DAYS).exists?
-          PrepareLessonsJob.perform_later(path)
-        end
+      paths_needing_preparation.find_each do |path|
+        PrepareLessonsJob.perform_later(path)
       end
+    end
+
+    # Ready paths of this student with an unfinished, lesson-less session due
+    # within the prefetch window — the lessons_to_prepare_through scope as one
+    # EXISTS subquery, so a refresh costs one query instead of one per course.
+    def paths_needing_preparation
+      through = today + PrepareLessonsJob::PREFETCH_DAYS
+      missing = StudySession.select(1)
+        .where("study_sessions.learning_path_id = learning_paths.id")
+        .unfinished.where.missing(:lesson).where(scheduled_on: ..through)
+      LearningPath.joins(:course).where(courses: { user_id: user.id }, status: :ready)
+        .where("EXISTS (?)", missing)
     end
 
     def planner = Planner.new(self, schedulable_sessions)
