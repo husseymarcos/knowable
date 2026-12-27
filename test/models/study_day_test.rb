@@ -49,6 +49,61 @@ class StudyDayTest < ActiveSupport::TestCase
     assert_raises(ActiveModel::MissingAttributeError) { loaded.first.learning_path.presentation_html }
   end
 
+  test "sessions reuse the path's already-loaded sessions with no study_sessions query" do
+    path = courses(:physics).create_learning_path!(status: :ready, milestones: [ { "title" => "Forces", "minutes" => 15, "sources" => [ "notes.txt" ] } ])
+    created = 3.times.map do |position|
+      path.study_sessions.create!(position: position, topic: "Topic #{position}", minutes: 15 * (position + 1))
+    end
+    later = path.study_sessions.create!(position: 3, topic: "Later", minutes: 15)
+    # Set dates last: each new session reschedules the unfinished ones.
+    # Positions decide the order within the day, not creation/id order.
+    created[0].update_columns(scheduled_on: Date.new(2026, 10, 6), position: 2)
+    created[1].update_column(:scheduled_on, Date.new(2026, 10, 6))
+    created[2].update_columns(scheduled_on: Date.new(2026, 10, 6), position: 0)
+    later.update_column(:scheduled_on, Date.new(2026, 10, 7))
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+
+    day = StudyDay.new(@user.reload)
+
+    day.path.current # rendering the path loads all of its sessions first
+    assert day.path.sessions_loaded?
+
+    # No oracle query before this block: an identical chronological select
+    # would fill the query cache and hide a fallback query here.
+    loaded = nil
+    assert_queries_match(/FROM "study_sessions"/, count: 0) do
+      loaded = day.sessions
+      assert_equal 90, day.minutes
+    end
+    expected = @user.study_sessions.where(scheduled_on: day.today).chronological.map(&:id)
+    assert_equal [ created[2].id, created[1].id, created[0].id ], expected
+    assert_equal expected, loaded.map(&:id)
+    assert_equal [ "notes.txt" ], loaded.find { |session| session.position == 0 }.sources
+    assert_equal courses(:physics).name, loaded.first.course.name
+    # Reuse must not disturb the path's own readers.
+    assert_equal created[2].id, day.path.next_session.id
+  end
+
+  test "sessions fall back to their own query and load nothing extra when the path is not loaded" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+    created = 2.times.map do |position|
+      path.study_sessions.create!(position: position, topic: "Topic #{position}", minutes: 15)
+    end
+    # Set dates last: each new session reschedules the unfinished ones.
+    created[0].update_columns(scheduled_on: Date.new(2026, 10, 6), position: 1)
+    created[1].update_columns(scheduled_on: Date.new(2026, 10, 6), position: 0)
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+
+    day = StudyDay.new(@user.reload)
+    assert_not day.path.sessions_loaded?
+
+    assert_queries_match(/FROM "study_sessions"/, count: 1) do
+      assert_equal [ created[1].id, created[0].id ], day.sessions.map(&:id)
+    end
+    assert_not day.path.sessions_loaded?, "the fallback must not load the path's sessions (e.g. :exam_day mode)"
+    assert_equal 30, day.minutes
+  end
+
   test "building its path refreshes the schedule only once" do
     path = courses(:physics).create_learning_path!(status: :ready)
     session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
