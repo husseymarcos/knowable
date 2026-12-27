@@ -62,8 +62,8 @@ class Lessons::SignaturesControllerTest < ActionDispatch::IntegrationTest
     assert_equal Lesson::Practice.new(Lesson.find(@lesson.id)).signature, signature
   end
 
-  test "signature reads the lesson and attempts and reveals in two queries" do
-    assert_queries_match(/FROM "(lessons|attempts|exercise_reveals)"/, count: 2) { signature }
+  test "signature reads the lesson and attempts and reveals in one query" do
+    assert_queries_match(/FROM "(lessons|attempts|exercise_reveals)"/, count: 1) { signature }
   end
 
   test "the pending lesson frame is wired with the signature poll and its rendered signature" do
@@ -81,6 +81,12 @@ class Lessons::SignaturesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-frame[data-refresh-frame-signature-url-value]", count: 0
+  end
+
+  test "a pending lesson with no current revision still signs from the practice baseline" do
+    @lesson.update!(status: :pending, current_revision: nil)
+
+    assert_equal Lesson::Practice.new(Lesson.find(@lesson.id)).signature, signature
   end
 
   test "another user's lesson is a 404" do
