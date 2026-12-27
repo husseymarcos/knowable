@@ -1,5 +1,4 @@
 require "open3"
-require "pdf/reader"
 require "nokogiri"
 
 class Material::Extraction
@@ -31,24 +30,12 @@ class Material::Extraction
     attr_reader :file
 
     def extract_pdf(data)
-      extract_pdf_with_poppler(data) || extract_pdf_with_ruby(data)
-    end
-
-    def extract_pdf_with_poppler(data)
       stdout, _stderr, status = Open3.capture3("pdftotext", "-enc", "UTF-8", "-", "-", stdin_data: data, binmode: true)
-      return unless status.success?
+      raise Generatable::UserError, "PDF could not be read" unless status.success?
 
       pages = stdout.force_encoding(Encoding::UTF_8).split("\f", -1)
       pages.pop if pages.last == ""
       pages.each.with_index(1).map { |text, page| { text: normalize(text), page: page } }
-    rescue Errno::ENOENT
-      nil
-    end
-
-    def extract_pdf_with_ruby(data)
-      PDF::Reader.new(StringIO.new(data)).pages.each.with_index(1).map do |pdf_page, page|
-        { text: normalize(pdf_page.text), page: page }
-      end
     end
 
     def extract_docx(data)
