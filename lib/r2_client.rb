@@ -19,9 +19,12 @@ class R2Client
   def request(method, key, headers: {}, query: {}, body: nil, &block)
     uri = object_uri(key, query)
     signed = signed_headers(method, key, headers:, query:, body:)
+    signed["accept-encoding"] = "identity" # Preserve the stored bytes for checksum verification.
     request = Net::HTTPGenericRequest.new(method, !body.nil?, method != "HEAD", uri, signed)
     request.body_stream = body if body
     Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", open_timeout: 5, read_timeout: 60) do |http|
+      # A retry cannot rewind an upload or retract bytes already yielded to a reader.
+      http.max_retries = 0 if body || block
       http.request(request, &block)
     end
   end

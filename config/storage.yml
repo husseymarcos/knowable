@@ -6,17 +6,15 @@ local:
   service: Disk
   root: <%= Rails.root.join("storage") %>
 
-# For the R2 smoke test, switch service to R2 and omit both SDK checksum
-# settings. Restore S3 and the settings below to roll back. Keep the service
-# name "production" so existing blobs resolve to the same bucket.
+# Rollback: restore aws-sdk-s3 (~> 1.249), set service to S3 and set both
+# request_checksum_calculation and response_checksum_validation to when_required.
+# Keep the production name and bucket so existing blobs resolve unchanged.
 production:
-  service: S3
+  service: R2
   access_key_id: <%= Rails.application.credentials.dig(:r2, :access_key_id) %>
   secret_access_key: <%= Rails.application.credentials.dig(:r2, :secret_access_key) %>
   region: auto
   bucket: knowable
   endpoint: <%= Rails.application.credentials.dig(:r2, :endpoint) %>
   force_path_style: false
-  request_checksum_calculation: when_required
-  response_checksum_validation: when_required
 
