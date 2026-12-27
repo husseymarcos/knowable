@@ -25,6 +25,14 @@ class Material < ApplicationRecord
     file.attached? && (file.content_type == Material::Intake::PPTX_TYPE || Material::Intake.pptx_name?(filename))
   end
 
+  # Onboarding tiles ask every PPTX blob whether a preview exists; preload those
+  # attachments once for a loaded shelf instead of probing per deck.
+  def self.preload_preview_images(materials)
+    blobs = materials.select(&:pptx?).filter_map { |material| material.file.blob }
+    ActiveRecord::Associations::Preloader.new(records: blobs, associations: :preview_image_attachment).call if blobs.any?
+    materials
+  end
+
   def thumbnail
     return file.preview(resize_to_fill: [ 480, 640 ]) if pdf? && file.previewable?
     return unless pptx?
