@@ -6,26 +6,29 @@ export default class extends Controller {
   static values = { startedAt: String, duration: Number, statusUrl: String }
 
   connect() {
+    this.connected = true
     this.update()
     this.progressTimer = setInterval(() => this.update(), 1000)
     if (this.hasStatusUrlValue) {
-      setTimeout(() => this.checkStatus(), 1000)
+      this.initialStatusTimer = setTimeout(() => this.checkStatus(), 1000)
       this.statusTimer = setInterval(() => this.checkStatus(), 1500)
     }
   }
 
   disconnect() {
+    this.connected = false
     clearInterval(this.progressTimer)
     clearInterval(this.statusTimer)
+    clearTimeout(this.initialStatusTimer)
   }
 
   async checkStatus() {
     try {
       const response = await fetch(this.statusUrlValue, { headers: { Accept: "application/json" } })
-      if (!response.ok) return
+      if (!response.ok || !this.connected) return
 
       const { done, url } = await response.json()
-      if (done) Turbo.visit(url, { action: "replace" })
+      if (done && this.connected) Turbo.visit(url, { action: "replace" })
     } catch {
       // Keep showing progress through temporary connection failures.
     }

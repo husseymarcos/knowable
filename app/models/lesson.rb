@@ -20,8 +20,6 @@ class Lesson < ApplicationRecord
   def unshare! = update!(shared_at: nil)
 
   def generate!
-    return if ready?
-
     run!(:generating) do
       started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       queue_wait_ms = created_at ? ((Time.current - created_at) * 1000.0).round(1) : nil

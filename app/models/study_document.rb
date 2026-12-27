@@ -69,10 +69,6 @@ module StudyDocument
     parsed
   end
 
-  def self.sanitize(html, tags: TAGS, attributes: ATTRIBUTES)
-    fragment(html, tags: tags, attributes: attributes).to_html
-  end
-
   def self.fragment(html, tags: TAGS, attributes: ATTRIBUTES)
     scrub!(Nokogiri::HTML5.fragment(html.to_s, max_errors: 50), tags: tags, attributes: attributes)
   end

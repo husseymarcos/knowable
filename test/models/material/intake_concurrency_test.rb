@@ -27,13 +27,13 @@ class Material::IntakeConcurrencyTest < ActiveSupport::TestCase
 
     first = Thread.new do
       ApplicationRecord.connection_pool.with_connection do
-        Material::Intake.for(Course.find(course.id)).submit([first_file])
+        Material::Intake.new(Course.find(course.id)).submit([first_file])
       end
     end
     Timeout.timeout(10) { validating.pop }
     second = Thread.new do
       ApplicationRecord.connection_pool.with_connection do
-        intake = Material::Intake.for(Course.find(course.id))
+        intake = Material::Intake.new(Course.find(course.id))
         started << true
         intake.submit([upload("second.txt")])
       end

@@ -31,7 +31,7 @@
       </div>
     <% end %>
 
-    <details class="settings-row-disclosure" <%= "open" if user.errors.any? %>>
+    <details class="settings-row-disclosure" id="settings-email-disclosure" <%= "open" if @open_disclosure == "email" %>>
       <summary class="settings-inspector-row">
         <div class="settings-row-key">
           <strong>Email</strong>
@@ -51,7 +51,7 @@
       <% end %>
     </details>
 
-    <details class="settings-row-disclosure" <%= "open" if user.errors.any? %>>
+    <details class="settings-row-disclosure" id="settings-password-disclosure" <%= "open" if @open_disclosure == "password" %>>
       <summary class="settings-inspector-row">
         <div class="settings-row-key">
           <strong>Password</strong>

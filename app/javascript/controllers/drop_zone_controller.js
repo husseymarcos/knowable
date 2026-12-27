@@ -6,8 +6,6 @@ export default class extends Controller {
 
   enter(event) { if (this.carriesFiles(event)) { event.preventDefault(); this.setDragging(true) } }
 
-  over(event) { if (this.carriesFiles(event)) { event.preventDefault(); this.setDragging(true) } }
-
   leave(event) { if (!this.element.contains(event.relatedTarget)) this.setDragging(false) }
 
   drop(event) {

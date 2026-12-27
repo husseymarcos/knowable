@@ -14,23 +14,6 @@
   font-size: 11px;
 }
 
-.course-page .week,
-.course-page .month-head {
-  display: none;
-}
-
-.course-page .workspace {
-  padding-top: 27px;
-}
-
-.course-page #topics-heading {
-  font-size: 14px;
-}
-
-.course-page .study-main {
-  padding-top: 17px;
-}
-
 /* Context aligns beside the page introduction with room at the outer edge. */
 
 #course-setup {
@@ -138,10 +121,6 @@
   margin-top: 20px;
 }
 
-.setup-preview {
-  padding-top: 70px;
-}
-
 .setup-preview-emoji {
   display: grid;
   place-items: center;
@@ -240,9 +219,6 @@
   .course-form-details {
     display: grid;
     gap: 4px;
-  }
-  .course-form-heading {
-    margin: 24px 0;
   }
   .course-setup-actions {
     margin-top: 20px;
@@ -474,8 +450,6 @@
   color: var(--color-muted);
   font-size: 9px;
 }
-
-/* A focused next lesson, followed by connected checkpoints. */
 
 .course-class-time .course-time-control {
   display: flex;

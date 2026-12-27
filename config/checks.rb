@@ -13,9 +13,8 @@ module Checks
     [ index, total ]
   end
 
-  def self.test_files(shard: nil)
+  def self.test_files(shard:)
     files = Dir.glob("test/**/*_test.rb").reject { |file| file.start_with?("test/system/") }.sort
-    return files unless shard
 
     index, total = shard
     buckets = Array.new(total) { [] }

@@ -21,7 +21,11 @@ ROOT = File.expand_path("..", __dir__)
 STATE = File.join(ROOT, "tmp/preview.json")
 LOG = File.join(ROOT, "log/preview.log")
 DATABASE = File.join(ROOT, "storage/development.sqlite3")
+PIDFILE = File.join(ROOT, "tmp/pids/preview.pid")
 Dir.chdir(ROOT)
+# Preview copies development data and must never run against the caller's
+# environment (a stray RAILS_ENV=test/production would target the wrong DB).
+ENV["RAILS_ENV"] = "development"
 
 options = {}
 OptionParser.new do |parser|
@@ -33,17 +37,54 @@ OptionParser.new do |parser|
   parser.on("--stop") { options[:stop] = true }
 end.parse!
 
+def pid_alive?(pid)
+  Process.kill(0, pid)
+  true
+rescue Errno::ESRCH, Errno::EPERM, TypeError
+  false
+end
+
+# A recycled PID must never be mistaken for (or killed as) the preview
+# server: the recorded process group must still match, and the pidfile the
+# server writes at boot must name the same PID when it exists.
+def preview_process?(state)
+  pid = state.fetch("pid")
+  return false unless pid_alive?(pid)
+  return false if state["pgid"] && Process.getpgid(pid) != state["pgid"]
+
+  !File.exist?(PIDFILE) || File.read(PIDFILE).strip.to_i == pid
+rescue Errno::ESRCH, Errno::EPERM, KeyError
+  false
+end
+
 def running_server
   state = JSON.parse(File.read(STATE))
-  Process.kill(0, state.fetch("pid"))
-  state
-rescue Errno::ENOENT, Errno::ESRCH, JSON::ParserError, KeyError
+  state if preview_process?(state)
+rescue Errno::ENOENT, JSON::ParserError
   nil
 end
 
 def stop_server
   if (state = running_server)
-    Process.kill("TERM", -Process.getpgid(state.fetch("pid")))
+    pid = state.fetch("pid")
+    pgid = state["pgid"] || Process.getpgid(pid)
+    begin
+      Process.kill("TERM", -pgid)
+    rescue Errno::ESRCH, Errno::EPERM
+      # Already gone (or not ours to signal); the wait below settles it.
+    end
+    5.times do
+      break unless pid_alive?(pid)
+      sleep 1
+    end
+    if pid_alive?(pid)
+      begin
+        Process.kill("KILL", -pgid)
+      rescue Errno::ESRCH, Errno::EPERM
+        nil
+      end
+    end
+    FileUtils.rm_f(PIDFILE)
     puts "Stopped the preview server on port #{state.fetch('port')}."
   else
     puts "No preview server is running."
@@ -56,19 +97,45 @@ def main_checkout
   line&.delete_prefix("worktree ")&.strip
 end
 
+# Snapshot through VACUUM INTO via the bundled sqlite3 gem: consistent even
+# while the main checkout's server is writing, and no sqlite3 CLI needed
+# (the gem's Database#backup API was removed in sqlite3 2.x).
+BACKUP = <<~RUBY
+  require "sqlite3"
+  source, destination = ARGV
+  source_db = SQLite3::Database.new(source, readonly: true)
+  source_db.busy_timeout(30_000)
+  escaped = destination.gsub("'", "''")
+  source_db.execute("VACUUM INTO '\#{escaped}'")
+  source_db.close
+RUBY
+
 def copy_development_data
   source = main_checkout
   source_storage = source && File.join(source, "storage")
   source_database = source_storage && File.join(source_storage, "development.sqlite3")
   return if source.nil? || File.identical?(source, ROOT) || !File.exist?(source_database)
 
-  FileUtils.mkdir_p(File.dirname(DATABASE))
-  Dir.glob(File.join(File.dirname(DATABASE), "development.sqlite3*")).each { |path| FileUtils.rm_f(path) }
-  # .backup takes a consistent copy even while the main checkout's server is writing.
-  system("sqlite3", source_database, ".backup '#{DATABASE}'", exception: true)
+  target_dir = File.dirname(DATABASE)
+  FileUtils.mkdir_p(target_dir)
+  temporary = File.join(target_dir, ".development.sqlite3.preview-copy")
+  FileUtils.rm_f(temporary)
+  begin
+    # The existing database is only replaced after the backup succeeds, so a
+    # failed copy can never destroy local preview data.
+    abort "Could not back up #{source_database}." unless system("bin/rails", "runner", BACKUP, source_database, temporary)
+    Dir.glob(File.join(target_dir, "development.sqlite3*")).each { |path| FileUtils.rm_f(path) }
+    FileUtils.mv(temporary, DATABASE)
+  ensure
+    FileUtils.rm_f(temporary)
+  end
+  # Uploads refresh alongside the database; keeping stale files would leave
+  # copied records pointing at uploads that no longer match.
+  Dir.children(target_dir).reject { |name| name.include?(".sqlite3") || name.start_with?(".") }.each do |name|
+    FileUtils.rm_rf(File.join(target_dir, name))
+  end
   Dir.children(source_storage).reject { |name| name.include?(".sqlite3") || name.start_with?(".") }.each do |name|
-    target = File.join(File.dirname(DATABASE), name)
-    FileUtils.cp_r(File.join(source_storage, name), target) unless File.exist?(target)
+    FileUtils.cp_r(File.join(source_storage, name), File.join(target_dir, name))
   end
   puts "Copied development data from #{source_storage}."
 end
@@ -87,15 +154,18 @@ rescue SystemCallError, IOError, Net::ReadTimeout, Net::OpenTimeout
 end
 
 def start_server(port)
+  # A healthy foreign server answering /up must never count as our startup.
+  abort "Port #{port} is already in use. Pick another with --port." if up?(port)
+
   FileUtils.mkdir_p([ File.dirname(LOG), File.join(ROOT, "tmp/pids") ])
   pid = Process.spawn("bin/rails", "server", "-p", port.to_s, "-P", "tmp/pids/preview.pid",
     out: LOG, err: [ :child, :out ], pgroup: true)
   Process.detach(pid)
-  File.write(STATE, JSON.generate(pid: pid, port: port))
+  File.write(STATE, JSON.generate(pid: pid, pgid: Process.getpgid(pid), port: port))
 
   60.times do
-    return if up?(port)
     abort "The preview server exited. Last lines of #{LOG}:\n#{File.readlines(LOG).last(20).join}" unless running_server
+    return if up?(port)
     sleep 1
   end
   abort "The preview server did not answer /up within 60 seconds. See #{LOG}."
@@ -109,6 +179,11 @@ SIGN_IN = <<~RUBY
     User.left_joins(:courses).group(:id).order(Arel.sql("COUNT(courses.id) DESC")).first ||
       User.create!(email: "preview@example.com", name: "Preview", password: SecureRandom.hex(12))
   end
+  # Consuming a magic link confirms the pending email change. Preview runs on
+  # a copied database, so drop the pending change here instead of letting a
+  # "just sign me in" link switch the account's email; --refresh-db restores
+  # it from the main checkout.
+  user.update_columns(unconfirmed_email: nil) if user.unconfirmed_email.present?
   puts "PREVIEW_SIGN_IN \#{user.email} \#{MagicLink.issue_for(user)}"
 RUBY
 

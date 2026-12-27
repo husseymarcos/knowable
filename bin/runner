@@ -5,15 +5,6 @@ Dir.chdir(File.expand_path("..", __dir__))
 $stdout.sync = true
 
 run = Checks::Run.new(Dir.pwd)
-run.prepare_database do
-  log = File.join(run.root, "logs", "test-database.log")
-  unless system("bin/rails", "db:test:prepare", out: log, err: [ :child, :out ])
-    status = $?
-    exit_code = status&.exitstatus || (status&.termsig ? 128 + status.termsig : 1)
-    warn "FAIL Test database (exit #{exit_code}); #{log}"
-    warn run.failure_excerpt(log)
-    exit exit_code
-  end
-end
+run.prepare_database { run.check("Test database", "bin/rails", "db:test:prepare", quiet: true) }
 
 exec "bin/rails", "runner", *ARGV

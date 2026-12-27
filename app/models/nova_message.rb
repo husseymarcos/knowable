@@ -11,7 +11,6 @@ class NovaMessage < ApplicationRecord
   after_update_commit :broadcast_answer, if: -> { saved_change_to_status? && (ready? || error?) }
 
   def generate!
-    return if ready?
     run!(:generating) do
       original = Lesson::HtmlDocument.new(base_revision.html)
       index = section_index || 0

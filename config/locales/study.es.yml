@@ -77,11 +77,9 @@ es:
     problem: "Problema %{number}"
     explain_back_prompt: "¡Bien! ¿Podés explicar por qué funciona?"
     explain_back: "Explicáselo a Nova"
-    ask_nova: "Consultar a Nova"
     download_html: "Descargar HTML"
     print_pdf: "Imprimir / PDF"
     stop_sharing: "Dejar de compartir"
-    working_on_it: "Preparando la respuesta…"
     retry_lesson: "Reintentar lección"
     lesson_generating_status: "Nova está escribiendo esta lección a partir de tu material."
     lesson_generating_progress: "Nova está escribiendo la lección"
@@ -105,7 +103,6 @@ es:
     open_lesson: "Abrir lección ↗"
     create_share_link: "Crear enlace para compartir"
     share_privacy: "Tu conversación y tu progreso son privados."
-    close_nova: "Cerrar Nova"
     study_summary: "Documento de estudio"
     min_read: "min de lectura"
     sources_used: "Fuentes utilizadas"
@@ -146,10 +143,6 @@ es:
     finishing_up: "Terminando"
     seconds_left: "Quedan unos %{count} segundos"
     minutes_left: "Quedan unos %{count} minutos"
-    ask_lesson_placeholder: "Preguntá sobre tu lección…"
-    nova_selected_passage: "Fragmento seleccionado"
-    nova_remove_passage: "Quitar fragmento seleccionado"
-    nova_selection_hint: "Seleccioná un fragmento para consultar sobre él."
     exam_period:
       name: "Época de exámenes"
       break: "Receso"
@@ -279,10 +272,6 @@ es:
       course_days_left:
         one: "queda %{count} día"
         other: "quedan %{count} días"
-      pace:
-        ahead: "Adelantado"
-        on_pace: "Al día"
-        behind: "Atrasado"
       reminders:
         morning_title: "Tu plan de examen de hoy"
         exam_eve_title: "Mucha suerte mañana"

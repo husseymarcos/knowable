@@ -289,8 +289,7 @@
 }
 
 @media (max-width: 640px) {
-  #command-input,
-  #chat-input {
+  #command-input {
     font-size: 16px;
   }
   #command-menu {

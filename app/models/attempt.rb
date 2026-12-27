@@ -17,8 +17,6 @@ class Attempt < ApplicationRecord
   def follow_up? = ready? && outcome == "needs_practice" && follow_up["question"].present? && follow_up["answer"].present?
 
   def generate!
-    return if ready?
-
     run!(:generating) do
       result = Ai::Teaching.feedback(attempt: self)
       publish! { publish_feedback(result) }

@@ -467,7 +467,6 @@
   }
 }
 
-/* Daily study */
 /* First value, source checks, and the second-course decision share the app's visual language. */
 @scope (body[data-design]) {
   .upload-guidance {

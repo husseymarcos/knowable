@@ -343,34 +343,6 @@
   letter-spacing: -0.045em;
   text-wrap: balance;
 }
-.lesson-outcome {
-  display: flex;
-  align-items: baseline;
-  gap: 20px;
-  max-width: 76ch;
-  margin: 26px 0 32px;
-}
-.lesson-outcome > span {
-  flex-shrink: 0;
-  color: var(--lesson-blue);
-  font-size: 12px;
-  font-weight: 800;
-}
-.lesson-studio .lesson-outcome p {
-  color: var(--lesson-muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.lesson-studio .lesson-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  align-items: start;
-}
-.lesson-reading,
-.lesson-sidebar {
-  min-width: 0;
-}
 .lesson-studio .lesson-document {
   max-width: none;
   margin: 0;
@@ -711,42 +683,14 @@
 .lesson-reference .study-notes h2 {
   font-size: 19px;
 }
-.lesson-waiting {
-  padding-block: 24px 64px;
-  max-width: 70ch;
-}
-.lesson-waiting img {
-  margin-bottom: 24px;
-}
-.lesson-studio .lesson-waiting h1 {
-  font:
-    400 42px/1.2 Georgia,
-    "Times New Roman",
-    serif;
-}
-.lesson-waiting p {
-  margin-top: 20px;
-}
 @media (max-width: 1100px) {
   .lesson-studio {
     padding: 28px;
-  }
-  .lesson-studio .lesson-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
   }
   /* A narrower column needs the masthead to give up height, not the mode links. Tighten the
      spacing between blocks so the first concept starts sooner; the three links keep their size. */
   .lesson-context {
     margin-bottom: 16px;
-  }
-  .lesson-outcome {
-    margin: 18px 0 22px;
-  }
-}
-@media (max-width: 850px) {
-  .lesson-studio .lesson-layout {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 600px) {
@@ -771,16 +715,6 @@
   }
   .lesson-studio .lesson-masthead h1 {
     font-size: 38px;
-  }
-  .lesson-outcome {
-    display: block;
-    margin-block: 24px;
-  }
-  .lesson-outcome p {
-    margin-top: 8px;
-  }
-  .lesson-studio .lesson-document {
-    font-size: 18px;
   }
   .lesson-studio .lesson-document h2 {
     font-size: 21px;
@@ -819,8 +753,6 @@
     :is(
       .lesson-toolbar,
       .lesson-share-dialog,
-      .lesson-sidebar,
-      .lesson-outcome > span,
       .practice-task,
       .lesson-completion,
       .lesson-section-heading > a,
@@ -828,18 +760,12 @@
     ) {
     display: none !important;
   }
-  .lesson-studio .lesson-layout {
-    display: block;
-  }
   .lesson-studio .lesson-masthead h1 {
     font-size: 28pt;
     max-width: none;
   }
   .lesson-context {
     margin-bottom: 12px;
-  }
-  .lesson-outcome {
-    margin-block: 12px 24px;
   }
   .lesson-studio .lesson-document {
     font-size: 11pt;

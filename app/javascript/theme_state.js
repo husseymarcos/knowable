@@ -13,25 +13,23 @@
       }
     }
 
-    function read(storage) {
+    function read() {
       try {
-        storage ||= window.localStorage
-        const saved = storage.getItem(storageKey)
+        const saved = window.localStorage.getItem(storageKey)
         if (validThemes.has(saved)) return saved
       } catch { /* Storage is optional. */ }
       return systemTheme()
     }
 
-    function write(theme, storage) {
+    function write(theme) {
       if (!validThemes.has(theme)) return
       try {
-        storage ||= window.localStorage
-        storage.setItem(storageKey, theme)
+        window.localStorage.setItem(storageKey, theme)
       } catch { /* Storage is optional. */ }
     }
 
-    function apply(theme, root) {
-      const target = root || document.documentElement
+    function apply(theme) {
+      const target = document.documentElement
       const resolved = validThemes.has(theme) ? theme : read()
       target.dataset.theme = resolved
       return resolved

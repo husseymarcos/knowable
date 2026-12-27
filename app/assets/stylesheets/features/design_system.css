@@ -214,10 +214,6 @@ body[data-design="design_system"] {
   align-content: start;
 }
 
-.ds-surface-box--flush {
-  padding: 0;
-  overflow: hidden;
-}
 
 .ds-cluster {
   display: flex;
@@ -746,6 +742,10 @@ legend.ds-field-label {
 
 .ds-status--next svg {
   color: var(--color-muted);
+}
+
+.ds-status--active svg {
+  color: var(--color-accent);
 }
 
 .ds-status--warning svg {

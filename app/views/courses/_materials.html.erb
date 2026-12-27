@@ -1,8 +1,7 @@
 <%# locals: (course:, overview:) %>
-<% materials = overview.materials %>
-<% intake = Material::Intake.for(course) %>
+<% intake = Material::Intake.new(course) %>
 <% remaining = intake.remaining_slots %>
-<div class="materials-panel" data-controller="drop-zone" data-action="dragenter->drop-zone#enter dragover->drop-zone#over dragleave->drop-zone#leave drop->drop-zone#drop">
+<div class="materials-panel" data-controller="drop-zone" data-action="dragenter->drop-zone#enter dragover->drop-zone#enter dragleave->drop-zone#leave drop->drop-zone#drop">
   <% if remaining.positive? %>
     <div class="materials-drop-overlay" data-drop-zone-target="overlay" hidden aria-hidden="true">
       <span><%= ui_icon "upload", size: 24 %> Drop to add to <%= course.name %></span>

@@ -1,8 +1,4 @@
 /* Shared first-course invitation on Today and Courses. */
-.content.course-welcome-page > .hero {
-  min-height: 76px;
-  padding: 12px 0 0;
-}
 
 .course-welcome {
   display: grid;

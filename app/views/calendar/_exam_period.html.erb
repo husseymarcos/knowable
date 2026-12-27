@@ -20,7 +20,7 @@
         <label class="exam-setup-field">
           <span><%= t("study.exam_period.starts_on") %></span>
           <%= date_field_tag "exam_period[starts_on]", starts_on, id: "exam-period-starts",
-                required: true, data: { exam_period_target: "starts", action: "change->exam-period#datesChanged" } %>
+                required: true, data: { exam_period_target: "starts", action: "change->exam-period#syncEnds" } %>
         </label>
         <label class="exam-setup-field">
           <span><%= t("study.exam_period.ends_on") %></span>
@@ -64,12 +64,12 @@
             <label class="exam-final-date">
               <span class="sr-only"><%= t("study.exam_period.final_date_for", course: course.name) %></span>
               <%= date_field_tag "finals[#{course.id}][date]", row[:date], id: "final-date-#{course.id}",
-                    min: starts_on.iso8601, data: { exam_period_target: "finalDate", action: "change->exam-period#finalDateChanged" } %>
+                    min: starts_on.iso8601, data: { exam_period_target: "finalDate", action: "change->exam-period#finalChanged" } %>
             </label>
             <label class="switch">
               <%= hidden_field_tag "finals[#{course.id}][has_final]", "0", id: nil %>
               <%= check_box_tag "finals[#{course.id}][has_final]", "1", !row[:paused], id: "final-switch-#{course.id}",
-                    data: { exam_period_target: "finalSwitch", action: "change->exam-period#toggleFinal" },
+                    data: { exam_period_target: "finalSwitch", action: "change->exam-period#finalChanged" },
                     aria: { label: t("study.exam_period.has_final_for", course: course.name) } %>
               <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
             </label>
@@ -108,7 +108,7 @@
     <button type="button" class="exam-period-menu-close" data-action="exam-period#closeMenu" aria-label="<%= t("study.exam_period.close") %>"><%= ui_icon "close", size: 16 %></button>
   </header>
   <div class="exam-period-menu-actions">
-    <button type="button" class="exam-period-menu-item" data-action="exam-period#edit"><%= ui_icon "edit", size: 15 %><%= t("study.exam_period.edit_dates") %></button>
+    <button type="button" class="exam-period-menu-item" data-action="exam-period#openSetup"><%= ui_icon "edit", size: 15 %><%= t("study.exam_period.edit_dates") %></button>
     <%= button_to end_early_exam_period_path, { method: :patch }, { class: "exam-period-menu-item", form_class: "exam-period-menu-form",
           form: { data: { turbo_frame: "_top" } } } do %>
       <%= ui_icon "clock", size: 15 %><%= t("study.exam_period.end_early") %>

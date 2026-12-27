@@ -166,15 +166,9 @@ en:
     nova_suggest_simpler: "Explain more simply"
     nova_suggest_hint: "Give me a hint"
     nova_suggest_quiz: "Quiz me"
-    nova_tutor_subtitle: "Your tutor for this lesson"
-    nova_empty_title: "Stuck on something?"
-    nova_empty_body: "Ask anything about this lesson, or select a passage and I'll work through it with you."
-    nova_asking_about: "Asking about"
-    nova_whole_lesson: "The whole lesson"
     nova_request_failed: "Nova couldn’t answer. Please retry."
     nova_selected_passage: "Selected passage"
     nova_remove_passage: "Remove selected passage"
-    nova_selection_hint: "Select a passage to ask about it."
     exam_period:
       name: "Exam period"
       break: "Break"
@@ -304,10 +298,6 @@ en:
       course_days_left:
         one: "%{count} day left"
         other: "%{count} days left"
-      pace:
-        ahead: "Ahead"
-        on_pace: "On pace"
-        behind: "Behind"
       reminders:
         morning_title: "Today's exam plan"
         exam_eve_title: "Good luck tomorrow"

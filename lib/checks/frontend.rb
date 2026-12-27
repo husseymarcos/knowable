@@ -24,8 +24,10 @@ module Checks
         unless relative.match?(%r{\A(?:components|features)/[a-z][a-z_-]*\.css\z}) || ROOT_STYLESHEETS.include?(path.basename(".css").to_s) && path.dirname == stylesheets
           errors << "#{path}: put new styles in components/ or features/"
         end
-        check_css(path)
-        check_theme_colors(path) if relative.match?(THEMED_STYLESHEETS)
+        source = path.read
+        nodes = Crass.parse(source)
+        check_css(path, source, nodes)
+        check_theme_colors(path, nodes) if relative.match?(THEMED_STYLESHEETS)
       end
       @root.join("app/views/layouts").glob("*.erb").each do |path|
         next if path.basename.to_s == "_analytics.html.erb"
@@ -34,8 +36,8 @@ module Checks
       errors
     end
 
-    def check_css(path)
-      source = Pathname(path).read
+    def check_css(path, source = nil, nodes = nil)
+      source ||= Pathname(path).read
       stack = []
       Crass::Tokenizer.tokenize(source).each do |token|
         type = token[:node].to_s
@@ -46,13 +48,13 @@ module Checks
         end
       end
       errors << "#{path}: unclosed CSS delimiter" if stack.any?
-      inspect_rules(Crass.parse(source), path)
+      inspect_rules(nodes || Crass.parse(source), path)
     end
 
     # A fixed dark text or light surface disappears in the opposite theme unless
     # the same rule also fixes the color it sits on. Use base.css tokens instead.
-    def check_theme_colors(path)
-      each_style_rule(Crass.parse(Pathname(path).read)) do |rule|
+    def check_theme_colors(path, nodes = nil)
+      each_style_rule(nodes || Crass.parse(Pathname(path).read)) do |rule|
         colors = rule[:children].select { |node| node[:node] == :property }.to_h { |node| [ node[:name], node[:value].to_s.strip ] }
         selector = rule.dig(:selector, :value).to_s.strip
         surface = colors["background"] || colors["background-color"]

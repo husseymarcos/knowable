@@ -6,7 +6,7 @@ class MaterialsController < ApplicationController
 
   def create
     files = Array(params[:files]).compact_blank
-    result = Material::Intake.for(@course).submit(files)
+    result = Material::Intake.new(@course).submit(files)
 
     return refuse_upload("Choose at least one file.") if result.empty?
     return refuse_upload(result.message) unless result.accepted?

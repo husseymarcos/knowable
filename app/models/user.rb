@@ -94,7 +94,7 @@ class User < ApplicationRecord
       raise CourseLimitExceeded unless can_create_course?
 
       created = courses.create!(attributes)
-      result = Material::Intake.for(created).submit(files)
+      result = Material::Intake.new(created).submit(files)
       raise ActiveRecord::Rollback unless result.accepted?
       created
     end
@@ -103,7 +103,7 @@ class User < ApplicationRecord
   end
 
   def change_settings(attributes, current_session:)
-    params = settings_params(attributes)
+    params = attributes.to_h.with_indifferent_access
     email_changing = email_changing?(params)
     password_changing = params[:password].present?
 
@@ -122,10 +122,6 @@ class User < ApplicationRecord
   end
 
   private
-    def settings_params(attributes)
-      attributes.to_h.with_indifferent_access
-    end
-
     def email_changing?(params)
       params[:email].present? && self.class.normalize_value_for(:email, params[:email]) != email
     end

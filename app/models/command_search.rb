@@ -168,8 +168,6 @@ class CommandSearch
       best = 0
       field_words.each do |word|
         score = quality(token, word)
-        return score if score == 3
-
         best = score if score > best
       end
       best
