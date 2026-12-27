@@ -11,14 +11,19 @@ class Material::ExtractionTest < ActiveSupport::TestCase
     assert_includes segments.last[:text], "El equilibrio depende de cada especie"
   end
 
-  test "PDF extraction falls back to PDF::Reader when pdftotext is unavailable" do
+  test "a missing pdftotext propagates as a processing failure" do
     material = create_material_from_fixture(courses(:physics), "long_lecture.pdf")
 
     Open3.stub(:capture3, ->(*) { raise Errno::ENOENT }) do
-      segments = Material::Extraction.new(material.file).extract_segments
+      assert_raises(Errno::ENOENT) { Material::Extraction.new(material.file).extract_segments }
+    end
+  end
 
-      assert_equal (1..39).to_a, segments.map { |segment| segment[:page] }
-      assert_includes segments.first[:text], "Introducción a los ecosistemas acuáticos"
+  test "an unreadable PDF produces a user error" do
+    material = create_material_from_fixture(courses(:physics), "long_lecture.pdf")
+
+    material.file.stub(:download, "invalid PDF") do
+      assert_raises(Generatable::UserError) { Material::Extraction.new(material.file).extract_segments }
     end
   end
 
