@@ -121,7 +121,8 @@ class MaterialsControllerTest < ActionDispatch::IntegrationTest
   # the loaded materials, so it adds one plan lookup (shared by both folder-capacity
   # partials) and no materials recount. The other plan reads are enforcement and tracking
   # outside display: Intake#submit under its lock, the AI budget check on enqueue, and the
-  # material_uploaded event. Intake itself still reads fresh.
+  # material_uploaded event (budget and tracking share the memoized loaded user).
+  # Intake itself still reads fresh.
   test "onboarding turbo upload threads plan and remaining into the uploader for display" do
     sql = []
     counter = ->(event) { sql << event.payload[:sql].to_s if event.payload[:name] != "SCHEMA" }
@@ -134,7 +135,7 @@ class MaterialsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     plan_lookups = sql.select { |query| query.include?(%(FROM "pay_subscriptions")) }
-    assert_equal 4, plan_lookups.size, "expected submit, budget, tracking and one display plan read, ran: #{plan_lookups.inspect}"
+    assert_equal 3, plan_lookups.size, "expected submit, one memoized read for budget and tracking, and one display plan read, ran: #{plan_lookups.inspect}"
     material_counts = sql.select { |query| query.match?(/COUNT\(.*FROM "materials"/) }
     assert_equal 1, material_counts.size, "expected only the submit recount, ran: #{material_counts.inspect}"
     assert_equal @user.plan.limit_for(:materials) - @course.materials.count, CGI.unescapeHTML(response.body)[/"remaining":(\d+)/, 1].to_i

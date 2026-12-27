@@ -13,6 +13,8 @@ class MaterialIntakeHelperTest < ActionView::TestCase
   test "materials panel reads the plan once and does not recount materials for display capacity" do
     overview = Course::Overview.new(@course, user: @user)
     overview.materials # loaded, as on the course page
+    @user.reload # clear memoized subscription checks so the render below is measured fresh
+    @course.reload
 
     sql = []
     counter = lambda do |event|
