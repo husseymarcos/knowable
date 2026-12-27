@@ -105,8 +105,17 @@ class Course::Overview
   # The next final that belongs to the active exam period.
   def exam_period_exam = exam_period&.active_final_for(course, on: today)
 
-  # The shared pace calculation from the exam period plan.
-  def exam_period_pace(exam) = exam_period&.pace_for(exam, on: today)
+  # The shared pace calculation from the exam period plan. When this
+  # course's sessions are already loaded (the course page loads them via
+  # progress before asking for pace), hand them to the exam instead of a
+  # per-exam query; never load them here.
+  def exam_period_pace(exam)
+    period = exam_period
+    return unless period
+
+    exam.sessions = @sessions if exam&.course_id == course.id && instance_variable_defined?(:@sessions)
+    period.pace_for(exam, on: today)
+  end
 
   # The topics an exam covers, in plan order. An exam without positions covers the whole course.
   def exam_topics(exam) = sessions.select { |session| exam.covers?(session) }

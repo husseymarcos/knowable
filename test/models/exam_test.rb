@@ -27,6 +27,33 @@ class ExamTest < ActiveSupport::TestCase
     assert_equal 2, @exam.topics_total
   end
 
+  test "sessions= injects loaded sessions filtered by covers? and in plan order without querying" do
+    @sessions[3].update_columns(scheduled_on: Date.new(2026, 10, 1), completed_at: Time.utc(2026, 10, 1, 12))
+    exam = Exam.find(@exam.id)
+    exam.positions = [ 1, 3 ]
+
+    assert_no_queries do
+      exam.sessions = @sessions.reverse
+      # Plan order is [scheduled_on, position, id]: the earlier-scheduled
+      # position 3 comes before the unscheduled position 1.
+      assert_equal [ @sessions[3].id, @sessions[1].id ], exam.sessions.map(&:id)
+      assert_equal 2, exam.topics_total
+      assert_equal 1, exam.topics_done
+      assert_equal 50, exam.readiness
+    end
+  end
+
+  test "sessions= injection re-reads from the database when positions change" do
+    exam = Exam.find(@exam.id)
+    exam.sessions = @sessions
+    assert_equal 10, exam.topics_total
+
+    exam.positions = [ 0, 1 ]
+    assert_queries_match(/FROM "study_sessions"/, count: 1) do
+      assert_equal 2, exam.topics_total
+    end
+  end
+
   test "sessions loads study sessions in a single join query without loading the full path" do
     sqls = []
     callback = ->(_name, _start, _finish, _id, payload) { sql = payload[:sql].to_s; sqls << sql if sql.include?("study_sessions") || sql.include?("learning_paths") }
