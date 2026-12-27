@@ -197,6 +197,7 @@ class ExamPeriod < ApplicationRecord
         during_exam_period?(exam.date) &&
           (final_exam_ids.include?(exam.id) || !answered_course_ids.include?(exam.course_id))
       end
+      ActiveRecord::Associations::Preloader.new(records: unchecked, associations: :retakes).call if unchecked.any?
       (answered.to_a + unchecked).uniq(&:id).sort_by { |exam| [ exam.date, exam.id ] }
     end
   end
