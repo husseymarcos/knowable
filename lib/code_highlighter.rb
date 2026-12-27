@@ -126,12 +126,11 @@ module CodeHighlighter
     if (text = scanner.scan(/<!--(?:.|\n)*?-->/))
       return span("c1", text)
     end
-    if scanner.scan(/<\/?/)
-      closing = scanner.peek(1) == "/"
+    if (tag_open = scanner.scan(/<\/?/))
       name = scanner.scan(/[A-Za-z][A-Za-z0-9-]*/)
-      return ERB::Util.html_escape("<#{closing ? "/" : ""}") unless name
+      return ERB::Util.html_escape(tag_open) unless name
 
-      return ERB::Util.html_escape("<#{closing ? "/" : ""}") + span("nt", name)
+      return ERB::Util.html_escape(tag_open) + span("nt", name).html_safe
     end
     nil
   end
