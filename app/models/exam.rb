@@ -61,8 +61,9 @@ class Exam < ApplicationRecord
     return @sessions if defined?(@sessions) && @sessions_positions == positions
 
     @sessions_positions = positions.dup
-    path = course.learning_path
-    @sessions = path ? path.ordered_sessions(path.study_sessions.select(:id, :position, :scheduled_on, :completed_at).to_a.select { |session| covers?(session) }) : []
+    path_id = LearningPath.where(course_id: course.id).pick(:id)
+    found = path_id ? StudySession.where(learning_path_id: path_id).select(:id, :position, :scheduled_on, :completed_at).to_a.select { |session| covers?(session) } : []
+    @sessions = LearningPath.new(id: path_id).ordered_sessions(found)
   end
 
   def topics_total = sessions.size
