@@ -18,8 +18,18 @@ class Onboardings::SignaturesControllerTest < ActionDispatch::IntegrationTest
   test "signature covers a course with no materials yet" do
     start_course
 
+    assert_equal Course::Onboarding.signature_for([]), signature
     assert_match(/\A\h{64}\z/, signature)
     assert_equal signature, signature
+  end
+
+  test "signature matches the baseline fed from the materials pluck" do
+    course = start_course
+    create_material(course, status: :processing)
+    create_material(course, status: :ready)
+
+    expected = Course::Onboarding.signature_for(course.materials.order(:id).pluck(:id, :status, :updated_at))
+    assert_equal expected, signature
   end
 
   test "signature changes when a file finishes preparing" do
@@ -56,11 +66,11 @@ class Onboardings::SignaturesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "signature reads the materials in one query" do
+  test "signature reads the course and its materials in one query" do
     course = start_course
     create_material(course, status: :processing)
 
-    assert_queries_match(/FROM "materials"/, count: 1) do
+    assert_queries_match(/FROM "courses"|FROM "materials"/, count: 1) do
       signature
     end
   end
