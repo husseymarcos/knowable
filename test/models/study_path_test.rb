@@ -30,6 +30,31 @@ class StudyPathTest < ActiveSupport::TestCase
     assert_not path.done_for_today?
   end
 
+  test "sessions preload only the path and course columns the path views read" do
+    @plan.update!(milestones: [ { "title" => "Forces", "minutes" => 15, "sources" => [ "notes.txt" ] } ], source_notes: "wide notes", presentation_html: "<p>wide</p>")
+    add_session("Forces", on: 6)
+
+    sql = []
+    counter = ->(event) { sql << event.payload[:sql].to_s if event.payload[:name] != "SCHEMA" }
+    path = nil
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      path = StudyPath.new(@user, refresh: false)
+      path.current
+    end
+
+    path_sql = sql.select { |query| query.include?(%(FROM "learning_paths")) }
+    assert path_sql.any?, "expected a learning_paths query, ran: #{sql.inspect}"
+    path_sql.each do |query|
+      assert_no_match(/"learning_paths"\."(source_notes|presentation_html)"/, query)
+      assert_includes query, %("learning_paths"."milestones")
+    end
+    session = path.current.first
+    assert_equal [ "notes.txt" ], session.sources
+    assert_equal @course.name, session.course.name
+    assert_equal @course.emoji, session.course.emoji
+    assert_raises(ActiveModel::MissingAttributeError) { session.learning_path.source_notes }
+  end
+
   test "a standalone path refreshes a stale schedule, unless refresh is skipped" do
     @user.update!(study_minutes: 60, study_days: [ 0, 1, 2, 3, 4, 5, 6 ])
     missed = add_session("Missed", on: 5)

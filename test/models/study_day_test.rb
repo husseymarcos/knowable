@@ -25,6 +25,30 @@ class StudyDayTest < ActiveSupport::TestCase
     assert_equal 30, day.minutes
   end
 
+  test "sessions preload only the path and course columns today's views read" do
+    path = courses(:physics).create_learning_path!(status: :ready, milestones: [ { "title" => "Forces", "minutes" => 15, "sources" => [ "notes.txt" ] } ], source_notes: "wide notes", presentation_html: "<p>wide</p>")
+    session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
+    session.update_columns(scheduled_on: Date.new(2026, 10, 6))
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+    day = StudyDay.new(@user.reload)
+
+    sql = []
+    counter = ->(event) { sql << event.payload[:sql].to_s if event.payload[:name] != "SCHEMA" }
+    loaded = nil
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { loaded = day.sessions }
+
+    path_sql = sql.select { |query| query.include?(%(FROM "learning_paths")) }
+    assert path_sql.any?, "expected a learning_paths query, ran: #{sql.inspect}"
+    path_sql.each do |query|
+      assert_no_match(/"learning_paths"\."(source_notes|presentation_html)"/, query)
+      assert_includes query, %("learning_paths"."milestones")
+    end
+    assert_equal [ "notes.txt" ], loaded.first.sources
+    assert_equal courses(:physics).name, loaded.first.course.name
+    assert_equal courses(:physics).emoji, loaded.first.course.emoji
+    assert_raises(ActiveModel::MissingAttributeError) { loaded.first.learning_path.presentation_html }
+  end
+
   test "building its path refreshes the schedule only once" do
     path = courses(:physics).create_learning_path!(status: :ready)
     session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)

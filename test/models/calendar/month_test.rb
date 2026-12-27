@@ -24,6 +24,30 @@ class Calendar::MonthTest < ActiveSupport::TestCase
     assert_equal [ "Forces" ], calendar.topics_by_date[Date.new(2026, 10, 15)].map(&:topic)
   end
 
+  test "topic sessions preload only the path and course columns the grid reads" do
+    physics_path = @course.learning_path
+    physics_path.update_columns(source_notes: "wide notes", presentation_html: "<p>wide</p>")
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+
+    sql = []
+    counter = ->(event) { sql << event.payload[:sql].to_s if event.payload[:name] != "SCHEMA" }
+    calendar = nil
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      calendar = Calendar::Month.new(@user, { month: "2026-10" })
+    end
+
+    path_sql = sql.select { |query| query.include?(%(FROM "learning_paths")) }
+    assert path_sql.any?, "expected a learning_paths query, ran: #{sql.inspect}"
+    path_sql.each do |query|
+      assert_no_match(/"learning_paths"\."(source_notes|presentation_html|milestones)"/, query)
+      assert_includes query, %("learning_paths"."course_id")
+    end
+    session = calendar.topics_by_date[Date.new(2026, 10, 15)].first
+    assert_equal @course.name, session.course.name
+    assert_equal @course.emoji, session.course.emoji
+    assert_raises(ActiveModel::MissingAttributeError) { session.learning_path.milestones }
+  end
+
   test "header counts include topics hidden by the exams filter" do
     calendar = Calendar::Month.new(@user, { month: "2026-10", event_type: "exams" })
 
