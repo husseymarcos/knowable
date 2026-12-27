@@ -85,6 +85,22 @@ class ApplicationHelperTest < ActionView::TestCase
   end
 
   private
+  test "exams partial renders edit forms from overview exams without re-querying" do
+    course = courses(:physics)
+    course.exams.create!(title: "Physics final", date: Date.new(2026, 10, 15))
+    overview = Course::Overview.new(course, user: course.user)
+    overview.exams
+    @course = course
+
+    html = nil
+    assert_queries_match(/FROM "exams"/, count: 0) do
+      html = render(partial: "learning_paths/exams", locals: { overview: overview }).to_s
+    end
+
+    assert_includes html, "Physics final"
+    assert_includes html, "Update exam"
+  end
+
     def create_course(name:, color: nil)
       Course.create!(user: @user, name: name, color: color)
     end
