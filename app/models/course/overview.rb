@@ -11,7 +11,7 @@ class Course::Overview
   def learning_path = @learning_path ||= course.learning_path
 
   # This course's part of the student's path: learned, today, and what is ahead.
-  def study_path = @study_path ||= StudyPath.new(user, clock: clock, course: course)
+  def study_path = @study_path ||= StudyPath.new(user, clock: clock, course: course, sessions: sessions)
 
   def materials = @materials ||= course.materials.with_attached_file.reverse_chronologically.load
 

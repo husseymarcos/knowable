@@ -55,6 +55,37 @@ class StudyPathTest < ActiveSupport::TestCase
     assert_raises(ActiveModel::MissingAttributeError) { session.learning_path.source_notes }
   end
 
+  test "injected sessions run no study_sessions query in steady state" do
+    @plan.update!(milestones: [ { "title" => "Today", "minutes" => 15, "sources" => [ "notes.txt" ] } ])
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+    session = add_session("Today", on: 6)
+    injected = @plan.study_sessions.includes(:lesson_card).load
+    path = nil
+
+    assert_queries_match(/FROM "study_sessions"/, count: 0) do
+      path = StudyPath.new(@user, course: @course, sessions: injected)
+      path.current
+      path.unplaced
+    end
+
+    assert_equal [ session.id ], path.current.map(&:id)
+    assert_equal @course.name, path.current.first.course.name
+    assert_equal [ "notes.txt" ], path.current.first.sources
+  end
+
+  test "injected sessions loaded before a first-of-day refresh display the refreshed dates" do
+    @user.update!(study_minutes: 60, study_days: [ 0, 1, 2, 3, 4, 5, 6 ])
+    missed = add_session("Missed", on: 5)
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 5))
+    injected = @plan.study_sessions.includes(:lesson_card).load
+
+    path = StudyPath.new(@user.reload, course: @course, sessions: injected)
+
+    assert_equal Date.new(2026, 10, 5), injected.find { |s| s.id == missed.id }.scheduled_on
+    assert_equal [ missed.id ], path.current.map(&:id)
+    assert_equal Date.new(2026, 10, 6), missed.reload.scheduled_on
+  end
+
   test "a standalone path refreshes a stale schedule, unless refresh is skipped" do
     @user.update!(study_minutes: 60, study_days: [ 0, 1, 2, 3, 4, 5, 6 ])
     missed = add_session("Missed", on: 5)

@@ -35,6 +35,25 @@ class Course::OverviewTest < ActiveSupport::TestCase
     assert_equal session, overview.next_session
   end
 
+  test "study_path reuses the already-loaded sessions with no second study_sessions query" do
+    travel_to Time.utc(2026, 10, 6, 12) do
+      path = @course.create_learning_path!(status: :ready)
+      session = path.study_sessions.create!(topic: "Forces", position: 0, minutes: 15)
+      session.update_column(:scheduled_on, Date.new(2026, 10, 6))
+      @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+      overview = Course::Overview.new(@course, user: @user)
+      assert overview.sessions.any?
+
+      assert_queries_match(/FROM "study_sessions"/, count: 0) do
+        overview.study_path.current
+        overview.study_path.days
+        overview.study_path.unplaced
+      end
+
+      assert_equal [ session.id ], overview.study_path.current.map(&:id)
+    end
+  end
+
   test "next_exam respects the student's study timezone" do
     @user.update!(study_timezone: "America/Argentina/Buenos_Aires")
     travel_to Time.utc(2027, 1, 1, 1) do # Dec 31, 2026 in Buenos Aires
