@@ -106,6 +106,19 @@ class Material::IntakeTest < ActiveSupport::TestCase
     assert_equal "Choose up to 3 files per course.", result.message
   end
 
+  test "picker payload reports the intake remaining by default" do
+    course = courses(:compilers) # one fixture material
+
+    assert_equal Material::Intake.for(course).remaining_slots, Material::Intake.picker_payload(course).fetch(:remaining)
+  end
+
+  test "picker payload uses a given remaining, including zero, instead of recounting" do
+    course = courses(:compilers)
+
+    assert_equal 0, Material::Intake.picker_payload(course, remaining: 0).fetch(:remaining)
+    assert_equal 7, Material::Intake.picker_payload(course, remaining: 7).fetch(:remaining)
+  end
+
   private
     def material_limit(tier = :free)
       Plan.new(tier:).limit_for(:materials)

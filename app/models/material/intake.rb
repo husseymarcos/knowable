@@ -89,13 +89,14 @@ class Material::Intake
   # cannot know what is inside a file, so a renamed file passes here and is refused on arrival. It
   # also cannot see a folder's relative path, which is why skip_hidden exists with no server
   # counterpart — a webkitdirectory upload sends the bare filename and nothing else.
-  def self.picker_payload(course)
+  def self.picker_payload(course, remaining: nil)
     {
       mime_types: ACCEPTED_TYPES,
       extensions: ACCEPTED_EXTENSIONS,
       max_bytes: MAX_SIZE,
-      # Not `for`, which would read as a keyword here rather than a builder.
-      remaining: new(course).remaining_slots,
+      # Not `for`, which would read as a keyword here rather than a builder. A display caller
+      # that already computed the room passes it in; absent one, intake reads it fresh here.
+      remaining: remaining.nil? ? new(course).remaining_slots : remaining,
       # Client policy. The server never sees the path, and its human size helper counts in 1024
       # while the browser counts in 1000.
       skip_hidden: true,
