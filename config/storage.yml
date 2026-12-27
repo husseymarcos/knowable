@@ -6,6 +6,9 @@ local:
   service: Disk
   root: <%= Rails.root.join("storage") %>
 
+# For the R2 smoke test, switch service to R2 and omit both SDK checksum
+# settings. Restore S3 and the settings below to roll back. Keep the service
+# name "production" so existing blobs resolve to the same bucket.
 production:
   service: S3
   access_key_id: <%= Rails.application.credentials.dig(:r2, :access_key_id) %>

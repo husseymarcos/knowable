@@ -40,6 +40,7 @@ class LocalHttpServer
       request_body = length.positive? ? socket.read(length).to_s : ""
       method, path = request_line.split
       @requests << Request.new(method: method, path: path, headers: headers, body: request_body)
+      body = body.call(@requests.last) if body.respond_to?(:call)
 
       response_body = body.is_a?(String) ? body : JSON.generate(body)
       socket.write "HTTP/1.1 #{status} X\r\nContent-Type: application/json\r\nContent-Length: #{response_body.bytesize}\r\nConnection: close\r\n\r\n#{response_body}"
