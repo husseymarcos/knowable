@@ -81,16 +81,24 @@ class Summary < ApplicationRecord
       publish! { update!(title: document.title, content: document.content, language: course.language) }
     end
     @document = nil
+    @citation_references = nil
     @preloaded_card_metadata = nil
   end
 
   def citation_references
-    ids = source_material_ids.presence || (course.materials.ready.ids unless extra_request.present?) || []
-    materials = course.materials.where(id: ids).joins(:file_attachment).with_attached_file.to_a
-    references = materials.map do |material|
-      { "material_id" => material.id, "filename" => material.filename }
+    @citation_references ||= begin
+      materials =
+        if source_material_ids.blank? && extra_request.blank?
+          course.materials.where(id: course.materials.ready.select(:id)).joins(:file_attachment).with_attached_file.to_a
+        else
+          ids = source_material_ids.presence || (course.materials.ready.ids unless extra_request.present?) || []
+          course.materials.where(id: ids).joins(:file_attachment).with_attached_file.to_a
+        end
+      references = materials.map do |material|
+        { "material_id" => material.id, "filename" => material.filename }
+      end
+      SourceCitations.lookup(course, references, materials: materials)
     end
-    SourceCitations.lookup(course, references, materials: materials)
   end
 
   # Renders once per document revision, then serves the stored bytes so a repeat

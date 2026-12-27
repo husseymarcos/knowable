@@ -85,6 +85,48 @@ class SourceCitationsTest < ActiveSupport::TestCase
     assert_empty attachment_queries
   end
 
+  test "a summary memoizes its citation references across calls" do
+    summary = summaries(:physics_summary)
+    summary.update!(source_material_ids: [ @material.id ])
+
+    references, material_queries = capture_queries(/FROM "materials"/) do
+      first = summary.citation_references
+      assert_same first, summary.citation_references
+      first
+    end
+
+    assert_equal({ "notes.pdf" => @material }, references)
+    assert_equal 1, material_queries.size
+  end
+
+  test "a summary with no recorded materials cites the course's ready materials without a separate ids query" do
+    summary = summaries(:physics_summary)
+    summary.update!(source_material_ids: [], extra_request: "")
+    create_material(@course, filename: "pending.pdf", status: :pending)
+    create_material(courses(:compilers), filename: "other.pdf", status: :ready)
+
+    references, material_queries = capture_queries(/FROM "materials"/) do
+      first = summary.citation_references
+      assert_same first, summary.citation_references
+      first
+    end
+
+    assert_equal @material, references["notes.pdf"]
+    assert_includes references.keys, "notes.txt"
+    assert_not_includes references.keys, "pending.pdf"
+    assert_not_includes references.keys, "other.pdf"
+    # One materials load for both calls: the ready ids ride along as a subquery.
+    assert_equal 1, material_queries.size
+    assert_empty material_queries.select { |sql| sql.match?(/\ASELECT "materials"\."id" FROM/) }
+  end
+
+  test "a topic-only summary cites no materials" do
+    summary = summaries(:physics_summary)
+    summary.update!(source_material_ids: [], extra_request: "Motion")
+
+    assert_empty summary.citation_references
+  end
+
   test "a lesson lookup preloads the file blob the citation helper reads" do
     path = @course.create_learning_path!(status: :ready, milestones: [ { "title" => "Forces" } ])
     session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
