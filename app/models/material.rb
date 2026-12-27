@@ -11,7 +11,7 @@ class Material < ApplicationRecord
   # console or course-creation create! never pays for a PPTX thumbnail nobody renders.
   attr_accessor :preview_requested
 
-  before_destroy { course.index.remove(self) }
+  before_destroy(prepend: true) { course.index.remove(self) }
 
   validate :acceptable_file
 
