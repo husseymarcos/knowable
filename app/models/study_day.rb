@@ -48,8 +48,16 @@ class StudyDay
   end
 
   def sessions
-    @sessions ||= user.study_sessions.includes(learning_path: :course)
-      .where(scheduled_on: today).chronological.to_a
+    @sessions ||= begin
+      loaded = user.study_sessions.where(scheduled_on: today).chronological.to_a
+      # Narrow preloads, one level at a time: today's views read milestones
+      # (via session.sources) and the course identity (id/name/emoji/color)
+      # through the path, never its wide text columns.
+      ActiveRecord::Associations::Preloader.new(records: loaded, associations: :learning_path, scope: LearningPath.select(:id, :course_id, :milestones)).call
+      paths = loaded.map(&:learning_path).compact.uniq(&:id)
+      ActiveRecord::Associations::Preloader.new(records: paths, associations: :course, scope: Course.select(:id, :name, :emoji, :color)).call
+      loaded
+    end
   end
 
   def minutes = @minutes ||= sessions.sum(&:minutes)

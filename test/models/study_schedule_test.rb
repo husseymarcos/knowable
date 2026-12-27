@@ -22,6 +22,36 @@ class StudyScheduleTest < ActiveSupport::TestCase
     assert_equal [Date.new(2026, 10, 5), Date.new(2026, 10, 8), Date.new(2026, 10, 9), Date.new(2026, 10, 6)], path.study_sessions.order(:id).pluck(:scheduled_on)
   end
 
+  test "rebuild preloads only the planner columns from paths, courses and exams" do
+    course = courses(:physics)
+    course.update!(class_days: [ 1 ], class_time: "10:00")
+    path = course.create_learning_path!(status: :ready, priority_position: 0, source_notes: "wide notes", presentation_html: "<p>wide</p>")
+    path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
+    course.exams.create!(title: "Midterm", date: Date.new(2026, 10, 20), topics: "wide topics")
+
+    sql = []
+    counter = ->(event) { sql << event.payload[:sql].to_s if event.payload[:name] != "SCHEMA" }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      StudySchedule.new(@user).rebuild!
+    end
+
+    path_sql = sql.select { |query| query.include?(%(FROM "learning_paths")) }
+    assert path_sql.any?, "expected a learning_paths query, ran: #{sql.inspect}"
+    path_sql.each do |query|
+      assert_no_match(/"learning_paths"\."(source_notes|presentation_html|milestones)"/, query)
+      assert_includes query, %("learning_paths"."priority_position")
+    end
+    course_sql = sql.select { |query| query.match?(/FROM "courses" WHERE "courses"\."id" (?:IN|=)/) && query.include?(%("courses"."class_days")) }
+    assert course_sql.any?, "expected a narrow courses preload, ran: #{sql.inspect}"
+    course_sql.each { |query| assert_no_match(/"courses"\."(teaching_notes|description)"/, query) }
+    exam_sql = sql.select { |query| query.include?(%(FROM "exams")) }
+    assert exam_sql.any?, "expected an exams preload, ran: #{sql.inspect}"
+    exam_sql.each do |query|
+      assert_includes query, %("exams"."positions")
+      assert_no_match(/"exams"\."(topics|title|outcome)"/, query)
+    end
+  end
+
   test "rebuild loads completions from local midnight onward to reserve study time" do
     @user.update!(study_timezone: "Asia/Tokyo")
     path = courses(:physics).create_learning_path!(status: :ready)

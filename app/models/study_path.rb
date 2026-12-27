@@ -59,9 +59,17 @@ class StudyPath
 
     def sessions
       @sessions ||= begin
-        scope = user.study_sessions.includes(:lesson_card, learning_path: :course)
-        scope = scope.where(learning_paths: { course_id: course.id }) if course
-        scope.to_a
+        scope = user.study_sessions.includes(:lesson_card)
+        scope = scope.joins(:learning_path).where(learning_paths: { course_id: course.id }) if course
+        loaded = scope.to_a
+        # Narrow preloads, one level at a time: a single Preloader scope would
+        # merge into every branch. Only milestones (via session.sources) and
+        # the course identity are read from the path, and id/name/emoji/color
+        # from its course.
+        ActiveRecord::Associations::Preloader.new(records: loaded, associations: :learning_path, scope: LearningPath.select(:id, :course_id, :milestones)).call
+        paths = loaded.map(&:learning_path).compact.uniq(&:id)
+        ActiveRecord::Associations::Preloader.new(records: paths, associations: :course, scope: Course.select(:id, :name, :emoji, :color)).call
+        loaded
       end
     end
 
