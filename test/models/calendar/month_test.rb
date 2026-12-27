@@ -112,7 +112,7 @@ class Calendar::MonthTest < ActiveSupport::TestCase
     assert_equal 0, calendar.summary_exams
   end
 
-  test "final_check_rows loads the stored finals once for every course" do
+  test "final_check_rows reuses the preloaded exams for the stored finals" do
     created = 3.times.map do |index|
       course = @user.courses.create!(name: "Row course #{index}")
       [ course, course.exams.create!(title: "Row final #{index}", date: Date.new(2026, 10, 10 + index)) ]
@@ -127,7 +127,7 @@ class Calendar::MonthTest < ActiveSupport::TestCase
     )
 
     calendar = nil
-    assert_queries_match(/FROM "exams" INNER JOIN "courses"/, count: 1) do
+    assert_queries_match(/FROM "exams" INNER JOIN "courses"/, count: 0) do
       calendar = Calendar::Month.new(@user, { month: "2026-10" })
       calendar.final_check_rows
     end
