@@ -27,6 +27,22 @@ class ExamTest < ActiveSupport::TestCase
     assert_equal 2, @exam.topics_total
   end
 
+  test "sessions picks the learning path id by course_id without loading the full path" do
+    sqls = []
+    callback = ->(_name, _start, _finish, _id, payload) { sqls << payload[:sql].to_s if payload[:sql].to_s.include?("learning_paths") }
+    exam = Exam.find(@exam.id)
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { assert_equal 10, exam.topics_total }
+
+    assert sqls.none? { |sql| sql.include?("source_notes") }, "must not load the source_notes payload: #{sqls.inspect}"
+    assert sqls.any? { |sql| sql.include?(%(SELECT "learning_paths"."id")) }, "expected a pick of learning_paths.id: #{sqls.inspect}"
+  end
+
+  test "sessions are empty when the course has no learning path" do
+    @path.destroy!
+
+    assert_equal [], Exam.find(@exam.id).sessions
+  end
+
   test "ahead when readiness is more than ten points above the even pace" do
     @sessions.first(8).each { |session| session.update!(completed_at: Time.current) }
 

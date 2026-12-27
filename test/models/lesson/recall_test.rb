@@ -54,6 +54,17 @@ class Lesson::RecallTest < ActiveSupport::TestCase
     assert_equal "One", current.recall_ideas.first[:source]
   end
 
+  test "recall_ideas does not load the learning path when the study session is loaded" do
+    current = lesson_with("Torque")
+    current.study_session
+
+    sqls = []
+    callback = ->(_name, _start, _finish, _id, payload) { sqls << payload[:sql].to_s if payload[:sql].to_s.include?("learning_paths") }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { current.recall_ideas }
+
+    assert_empty sqls, "recall_ideas must use learning_path_id from the loaded session, not load the path: #{sqls.inspect}"
+  end
+
   test "a cached recall for an earlier lesson loads no revision HTML on the second call" do
     finished = lesson_with("Net force", completed_at: Time.current)
     current = lesson_with("Torque")

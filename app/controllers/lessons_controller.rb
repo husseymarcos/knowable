@@ -6,7 +6,14 @@ class LessonsController < ApplicationController
     # is discarded, so building it (which loads every study session) is wasted work.
     lesson_frame_refresh = turbo_frame_request? && request.headers["Turbo-Frame"] == ActionView::RecordIdentifier.dom_id(@lesson)
     @messages = lesson_frame_refresh && !@lesson.ready? ? [] : @lesson.nova_messages.order(:id)
-    @previous_session, @next_session = @lesson.study_session.learning_path.sessions_around(@lesson.study_session)
+    # sessions_around only reads study_sessions and the view's course delegate
+    # only needs course_id, so install a narrow path (no source_notes payload).
+    session = @lesson.study_session
+    unless session.association(:learning_path).loaded?
+      session.association(:learning_path).target =
+        LearningPath.select(:id, :course_id).find(session.learning_path_id)
+    end
+    @previous_session, @next_session = session.learning_path.sessions_around(session)
     ActiveRecord::Associations::Preloader.new(records: [ @previous_session, @next_session ].compact, associations: :lesson_card).call
     @practice = Lesson::Practice.new(@lesson)
     @path = StudyPath.new(Current.user, clock: Current.study_clock) unless lesson_frame_refresh

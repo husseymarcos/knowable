@@ -22,6 +22,18 @@ class LessonsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a lesson frame loads the learning path by id and course_id only, without source_notes" do
+    sqls = []
+    callback = ->(_name, _start, _finish, _id, payload) { sqls << payload[:sql].to_s if payload[:sql].to_s.include?("learning_paths") }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      get lesson_path(@lesson), headers: @frame_headers
+    end
+
+    assert_response :success
+    assert sqls.any? { |sql| sql.include?(%(SELECT "learning_paths"."id", "learning_paths"."course_id")) }, "expected a narrow learning_paths select: #{sqls.inspect}"
+    assert sqls.none? { |sql| sql.include?("source_notes") }, "must not load the source_notes payload: #{sqls.inspect}"
+  end
+
   test "a full lesson request still builds the study path" do
     assert get_with_path_tracking(lesson_path(@lesson))
     assert_response :success
