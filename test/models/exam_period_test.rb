@@ -387,6 +387,50 @@ class ExamPeriodTest < ActiveSupport::TestCase
     assert_equal [], period.final_exams
   end
 
+  test "exams derives stored finals from the courses preload without a finals load" do
+    course = @user.courses.create!(name: "Reused")
+    final = course.exams.create!(title: "Final", date: Date.new(2026, 10, 12))
+    course.exams.create!(title: "Midterm", date: Date.new(2026, 10, 13))
+    period = build_period(final_exam_ids: [ final.id ])
+    period.save!
+
+    assert_queries_match(/FROM "exams"/, count: 1) do
+      assert_equal [ final ], period.exams
+    end
+  end
+
+  test "exams leaves the finals memo holding paused courses finals" do
+    paused = @user.courses.create!(name: "Paused stored")
+    paused_final = paused.exams.create!(title: "Paused final", date: Date.new(2026, 10, 10))
+    paused.exams.create!(title: "Later exam", date: Date.new(2026, 10, 16))
+    active = @user.courses.create!(name: "Active stored")
+    active_final = active.exams.create!(title: "Active final", date: Date.new(2026, 10, 11))
+    period = build_period(paused_course_ids: [ paused.id ], final_exam_ids: [ paused_final.id, active_final.id ])
+    period.save!
+
+    assert_equal [ active_final ], period.exams
+    assert_equal [ paused_final, active_final ], period.final_exams
+    assert_equal paused_final, period.setup_exam_for(paused)
+  end
+
+  test "setup_exam_for reuses loaded exams and follows final_exam_ids reassignment" do
+    course_record = @user.courses.create!(name: "Loaded setup")
+    first = course_record.exams.create!(title: "First", date: Date.new(2026, 10, 10))
+    second = course_record.exams.create!(title: "Second", date: Date.new(2026, 10, 12))
+    period = build_period(final_exam_ids: [ first.id ])
+    period.save!
+    course = @user.courses.includes(:exams).find(course_record.id)
+
+    assert_no_queries do
+      assert_equal first, period.setup_exam_for(course)
+    end
+
+    period.final_exam_ids = [ second.id ]
+    assert_no_queries do
+      assert_equal second, period.setup_exam_for(course)
+    end
+  end
+
   test "assigning final_exam_ids directly invalidates the memoized finals" do
     course = @user.courses.create!(name: "Direct")
     first = course.exams.create!(title: "First", date: Date.new(2026, 10, 10))
@@ -431,6 +475,19 @@ class ExamPeriodTest < ActiveSupport::TestCase
       assert period.paused_courses.any?
       period.paused_courses.each { |course| course.name }
     end
+  end
+
+  test "paused_courses is an empty array without a query when none are paused" do
+    course = @user.courses.create!(name: "Later paused")
+    period = build_period
+    period.save!
+
+    assert_no_queries do
+      assert_equal [], period.paused_courses
+    end
+
+    period.paused_course_ids = [ course.id ]
+    assert_equal [ course.id ], period.paused_courses.map(&:id)
   end
 
   test "assigning paused_course_ids directly invalidates the memoized paused courses" do
