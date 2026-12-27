@@ -186,11 +186,7 @@ class StudyDay
       @course_progress ||= Progress.for_courses(courses, today: today).values
     end
 
-    def dismissed_action?(action) = dismissed_kind?(action.course, action.kind)
-
-    def dismissed_kind?(course, kind)
-      active_dismissal_keys.include?([ course.id, kind.to_s ])
-    end
+    def dismissed_action?(action) = active_dismissal_keys.include?([ action.course.id, action.kind.to_s ])
 
     def active_dismissal_keys
       @active_dismissal_keys ||= Dismissal.active(today).where(user: user).pluck(:course_id, :kind)

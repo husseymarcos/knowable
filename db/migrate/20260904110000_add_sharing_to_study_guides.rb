@@ -1,4 +1,10 @@
 class AddSharingToStudyGuides < ActiveRecord::Migration[8.1]
+  # The StudyGuide model was later renamed to Summary and removed, so replay
+  # cannot reference it. Use a migration-local model like
+  # NormalizeStudyGuideContent does.
+  class StudyGuide < ActiveRecord::Base
+  end
+
   def up
     add_column :study_guides, :share_token, :string
     add_column :study_guides, :shared_at, :datetime

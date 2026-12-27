@@ -9,8 +9,6 @@ require "active_storage/engine"
 require "action_controller/railtie"
 require "action_cable/engine"
 require "action_mailer/railtie"
-# require "action_mailbox/engine"
-# require "action_text/engine"
 require "action_view/railtie"
 require "rails/test_unit/railtie"
 
@@ -31,13 +29,5 @@ module Knowable
     config.active_job.enqueue_after_transaction_commit = true
     config.active_storage.variant_processor = :vips
     config.generators.system_tests = nil
-
-    # Configuration for the application, engines, and railties goes here.
-    #
-    # These settings can be overridden in specific environments using the files
-    # in config/environments, which are processed later.
-    #
-    # config.time_zone = "Central Time (US & Canada)"
-    # config.eager_load_paths << Rails.root.join("extras")
   end
 end

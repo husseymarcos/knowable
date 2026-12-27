@@ -59,7 +59,7 @@ export default class extends Controller {
       return
     }
     const total = time ? time.hours * 60 + time.minutes : 9 * 60
-    this.inputTarget.value = this.format(time ? total + offset : total)
+    this.inputTarget.value = this.format(total + offset)
     this.update()
   }
 }

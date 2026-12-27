@@ -13,6 +13,8 @@ class MaterialIntakeHelperTest < ActionView::TestCase
   test "materials panel reads the plan once and does not recount materials for display capacity" do
     overview = Course::Overview.new(@course, user: @user)
     overview.materials # loaded, as on the course page
+    @user.reload # clear memoized subscription checks so the render below is measured fresh
+    @course.reload
 
     sql = []
     counter = lambda do |event|
@@ -35,7 +37,7 @@ class MaterialIntakeHelperTest < ActionView::TestCase
   test "picker data without a given remaining still reads intake fresh" do
     data = material_intake_picker_data(@course)
 
-    assert_equal Material::Intake.for(@course).remaining_slots, JSON.parse(data[:course_file_picker_rule_value]).fetch("remaining")
+    assert_equal Material::Intake.new(@course).remaining_slots, JSON.parse(data[:course_file_picker_rule_value]).fetch("remaining")
   end
 
   # The remaining picker doors thread the plan and room they already hold into the picker the

@@ -17,8 +17,6 @@ class Attempt < ApplicationRecord
   def follow_up? = ready? && outcome == "needs_practice" && follow_up["question"].present? && follow_up["answer"].present?
 
   def generate!
-    return if ready?
-
     run!(:generating) do
       preloaded = self.class.eager_load(:lesson_revision, :previous_attempt, lesson: { study_session: { learning_path: { course: :user } } }).find(id)
       association(:lesson_revision).target = preloaded.lesson_revision

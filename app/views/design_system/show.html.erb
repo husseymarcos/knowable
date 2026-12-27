@@ -45,63 +45,39 @@
       <span>On surface</span>
     </div>
 
-    <%# 1. Buttons %>
     <section id="ds-buttons" class="ds-row">
       <div class="ds-label">
         <h2>Buttons</h2>
         <p>Refined tactile beveled pills. One primary or cobalt accent action per group; secondary and danger share the same press physics.</p>
       </div>
-      <div class="ds-cell">
-        <div class="ds-cluster">
-          <button type="button" class="btn primary">Start studying</button>
-          <button type="button" class="btn accent">Ask Nova</button>
-          <button type="button" class="btn secondary">Secondary</button>
-          <button type="button" class="btn danger">Delete</button>
-          <button type="button" class="btn primary" disabled>Disabled</button>
+      <% 2.times do |col| %>
+        <div class="<%= col == 0 ? 'ds-cell' : 'ds-surface-box' %>">
+          <div class="ds-cluster">
+            <button type="button" class="btn primary">Start studying</button>
+            <button type="button" class="btn accent">Ask Nova</button>
+            <button type="button" class="btn secondary">Secondary</button>
+            <button type="button" class="btn danger">Delete</button>
+            <button type="button" class="btn primary" disabled>Disabled</button>
+          </div>
+          <div class="ds-cluster">
+            <button type="button" class="btn secondary split">
+              <span>Export</span>
+              <span class="split-end" aria-hidden="true">▾</span>
+            </button>
+            <span class="action-pill">
+              <button type="button" class="icon-button" aria-label="Search"><svg class="ds-svg-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg></button>
+              <button type="button" class="icon-button" aria-label="Edit"><svg class="ds-svg-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M13.8 3.6a1.8 1.8 0 0 1 2.6 2.6L7.5 15.1 4 16l.9-3.5 8.9-8.9Z"/></svg></button>
+              <button type="button" class="icon-button" aria-label="More"><svg class="ds-svg-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="10" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg></button>
+            </span>
+            <a href="#ds-buttons" class="back-link">
+              <span class="back-link-control" aria-hidden="true"><%= ui_icon "back", size: 14 %></span>
+              <span class="back-link-label">Courses</span>
+            </a>
+          </div>
         </div>
-        <div class="ds-cluster">
-          <button type="button" class="btn secondary split">
-            <span>Export</span>
-            <span class="split-end" aria-hidden="true">▾</span>
-          </button>
-          <span class="action-pill">
-            <button type="button" class="icon-button" aria-label="Search"><svg class="ds-svg-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg></button>
-            <button type="button" class="icon-button" aria-label="Edit"><svg class="ds-svg-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M13.8 3.6a1.8 1.8 0 0 1 2.6 2.6L7.5 15.1 4 16l.9-3.5 8.9-8.9Z"/></svg></button>
-            <button type="button" class="icon-button" aria-label="More"><svg class="ds-svg-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="10" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg></button>
-          </span>
-          <a href="#ds-buttons" class="back-link">
-            <span class="back-link-control" aria-hidden="true"><%= ui_icon "back", size: 14 %></span>
-            <span class="back-link-label">Courses</span>
-          </a>
-        </div>
-      </div>
-      <div class="ds-surface-box">
-        <div class="ds-cluster">
-          <button type="button" class="btn primary">Start studying</button>
-          <button type="button" class="btn accent">Ask Nova</button>
-          <button type="button" class="btn secondary">Secondary</button>
-          <button type="button" class="btn danger">Delete</button>
-          <button type="button" class="btn primary" disabled>Disabled</button>
-        </div>
-        <div class="ds-cluster">
-          <button type="button" class="btn secondary split">
-            <span>Export</span>
-            <span class="split-end" aria-hidden="true">▾</span>
-          </button>
-          <span class="action-pill">
-            <button type="button" class="icon-button" aria-label="Search"><svg class="ds-svg-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg></button>
-            <button type="button" class="icon-button" aria-label="Edit"><svg class="ds-svg-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M13.8 3.6a1.8 1.8 0 0 1 2.6 2.6L7.5 15.1 4 16l.9-3.5 8.9-8.9Z"/></svg></button>
-            <button type="button" class="icon-button" aria-label="More"><svg class="ds-svg-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="10" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg></button>
-          </span>
-          <a href="#ds-buttons" class="back-link">
-            <span class="back-link-control" aria-hidden="true"><%= ui_icon "back", size: 14 %></span>
-            <span class="back-link-label">Courses</span>
-          </a>
-        </div>
-      </div>
+      <% end %>
     </section>
 
-    <%# 2. Pagination %>
     <section class="ds-row">
       <div class="ds-label">
         <h2>Pagination</h2>
@@ -129,7 +105,6 @@
       <% end %>
     </section>
 
-    <%# 3. DropdownMenu %>
     <section class="ds-row">
       <div class="ds-label">
         <h2>DropdownMenu</h2>
@@ -151,7 +126,6 @@
       <% end %>
     </section>
 
-    <%# 4. Card & Tiles %>
     <section id="ds-surfaces" class="ds-row">
       <div class="ds-label">
         <h2>Card</h2>
@@ -175,7 +149,6 @@
       <% end %>
     </section>
 
-    <%# 5. Sidebar items %>
     <section id="ds-navigation" class="ds-row">
       <div class="ds-label">
         <h2>Sidebar items</h2>
@@ -210,7 +183,6 @@
       <% end %>
     </section>
 
-    <%# 6. Forms & Inputs %>
     <section id="ds-forms" class="ds-row">
       <div class="ds-label">
         <h2>Form controls</h2>
@@ -284,7 +256,6 @@
       <% end %>
     </section>
 
-    <%# 7. Dialogs & Badges %>
     <section class="ds-row">
       <div class="ds-label">
         <h2>Dialogs &amp; status</h2>
@@ -316,7 +287,6 @@
       <% end %>
     </section>
 
-    <%# 8. Table (Full-width, matching the reference layout) %>
     <section id="ds-table" class="ds-row ds-row--wide">
       <div class="ds-label">
         <h2>Table</h2>
@@ -359,7 +329,6 @@
       </div>
     </section>
 
-    <%# 9. Study UI: Tiles, Week strip & Elevation %>
     <section id="ds-study" class="ds-row">
       <div class="ds-label">
         <h2>Study surfaces</h2>
@@ -404,7 +373,6 @@
       </div>
     </section>
 
-    <%# 10. Typography %>
     <section id="ds-typography" class="ds-row ds-row--wide">
       <div class="ds-label">
         <h2>Typography</h2>
@@ -440,7 +408,6 @@
       </div>
     </section>
 
-    <%# 11. Color Tokens %>
     <section id="ds-tokens" class="ds-row ds-row--wide">
       <div class="ds-label">
         <h2>Color tokens</h2>
@@ -494,7 +461,6 @@
       </div>
     </section>
 
-    <%# 12. Brand & Iconography %>
     <section id="ds-brand" class="ds-row ds-row--wide">
       <div class="ds-label">
         <h2>Brand &amp; iconography</h2>

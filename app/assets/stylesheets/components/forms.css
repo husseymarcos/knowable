@@ -1,21 +1,3 @@
-.search input {
-  background: transparent;
-  border: 0;
-  min-width: 0;
-  width: 100%;
-  color: var(--color-sidebar-ink-strong);
-  outline: 0;
-  font-size: 12.5px;
-}
-
-.search input::placeholder {
-  color: var(--color-sidebar-muted);
-}
-
-.search,
-.search input[readonly] {
-  cursor: pointer;
-}
 
 /* Slider: a recessed track filled with ink up to a raised secondary-button thumb.
    range_controller.js sets --range-value (0 to 1). */
@@ -89,24 +71,6 @@ input[type="range"]:focus-visible::-moz-range-thumb {
   input[type="range"] {
     display: none;
   }
-}
-
-#workspace-action textarea {
-  width: 100%;
-  min-height: 120px;
-  resize: vertical;
-  border: 0;
-  border-radius: 14px;
-  padding: 12px 14px;
-  background: var(--bg-field);
-  color: var(--color-text);
-  box-shadow: var(--shadow-field);
-  font: inherit;
-}
-
-#workspace-action input[type="file"] {
-  font-size: 12px;
-  width: 100%;
 }
 
 @scope (body[data-design]) {
@@ -502,25 +466,11 @@ input[type="range"]:focus-visible::-moz-range-thumb {
     background: var(--color-danger);
     box-shadow: 0 0 0 3px var(--tint-danger-bg);
   }
-  .field-note,
-  .field-help {
+  .field-note {
     color: var(--color-muted);
     font-size: 11px;
     line-height: 1.6;
   }
-  .class-days-options,
-  .study-days-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .class-days-options label,
-  .study-days-options label {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-  }
-  .class-schedule-fields,
   .study-availability-fields {
     display: grid;
     gap: 14px;

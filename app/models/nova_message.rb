@@ -11,7 +11,6 @@ class NovaMessage < ApplicationRecord
   after_update_commit :broadcast_answer, if: -> { saved_change_to_status? && (ready? || error?) }
 
   def generate!
-    return if ready?
     run!(:generating) do
       preloaded = self.class.eager_load(:base_revision, lesson: { study_session: { learning_path: { course: :user } } }).find(id)
       association(:base_revision).target = preloaded.base_revision

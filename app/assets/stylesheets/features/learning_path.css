@@ -18,12 +18,4 @@
     color: var(--color-muted);
     font-size: 12px;
   }
-  .study-empty {
-    padding: 35px 0;
-    line-height: 1.6;
-  }
-  .study-empty p {
-    margin: 12px 0;
-    color: var(--color-muted);
-  }
 }

@@ -19,33 +19,21 @@ class RemoveDocumentMetadata < ActiveRecord::Migration[8.1]
     add_column :documents, :mime_type, :string
     add_column :documents, :size_bytes, :integer
 
-    execute <<~SQL
-      UPDATE documents SET
-        filename = (
-          SELECT active_storage_blobs.filename
-          FROM active_storage_attachments
-          JOIN active_storage_blobs ON active_storage_blobs.id = active_storage_attachments.blob_id
-          WHERE active_storage_attachments.record_type = 'Document'
-            AND active_storage_attachments.record_id = documents.id
-            AND active_storage_attachments.name = 'file'
-        ),
-        mime_type = (
-          SELECT active_storage_blobs.content_type
-          FROM active_storage_attachments
-          JOIN active_storage_blobs ON active_storage_blobs.id = active_storage_attachments.blob_id
-          WHERE active_storage_attachments.record_type = 'Document'
-            AND active_storage_attachments.record_id = documents.id
-            AND active_storage_attachments.name = 'file'
-        ),
-        size_bytes = (
-          SELECT active_storage_blobs.byte_size
-          FROM active_storage_attachments
-          JOIN active_storage_blobs ON active_storage_blobs.id = active_storage_attachments.blob_id
-          WHERE active_storage_attachments.record_type = 'Document'
-            AND active_storage_attachments.record_id = documents.id
-            AND active_storage_attachments.name = 'file'
-        )
-    SQL
+    # Each cached value came from the attached blob; restore them together so
+    # the three subqueries cannot drift apart.
+    { filename: "filename", mime_type: "content_type", size_bytes: "byte_size" }.each do |column, blob_column|
+      execute <<~SQL
+        UPDATE documents SET
+          #{column} = (
+            SELECT active_storage_blobs.#{blob_column}
+            FROM active_storage_attachments
+            JOIN active_storage_blobs ON active_storage_blobs.id = active_storage_attachments.blob_id
+            WHERE active_storage_attachments.record_type = 'Document'
+              AND active_storage_attachments.record_id = documents.id
+              AND active_storage_attachments.name = 'file'
+          )
+      SQL
+    end
 
     change_column_null :documents, :filename, false
   end

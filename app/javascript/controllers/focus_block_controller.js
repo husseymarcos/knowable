@@ -38,7 +38,6 @@ export default class extends Controller {
   get here() { return Boolean(this.lessonValue) && (!focusTimer.lesson || focusTimer.lesson.url === this.lessonValue) }
   all(selector) { return this.element.querySelectorAll(selector) }
 
-  // Actions
   choose({ currentTarget }) { focusTimer.choose(currentTarget.dataset.length) }
   option({ currentTarget }) { focusTimer[currentTarget.dataset.option] = currentTarget.checked; focusTimer.changed() }
   begin({ currentTarget }) {
@@ -94,7 +93,6 @@ export default class extends Controller {
     this.holding = setTimeout(() => { cancel(); this.dialog.close(); focusTimer.stop() }, HOLD)
   }
 
-  // The lock
   leaving(url) {
     if (!focusTimer.holding || !focusTimer.lesson) return false
     const next = new URL(url, location.href)
@@ -138,7 +136,6 @@ export default class extends Controller {
     this.noted = setTimeout(() => this.element.classList.remove("focus-noted"), 5000)
   }
 
-  // Drawing
   draw() {
     const { mode, running, holding, active } = focusTimer, here = this.here
     this.element.dataset.focusState = active && here ? mode : ""

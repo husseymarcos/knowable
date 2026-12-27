@@ -791,6 +791,11 @@
     justify-self: start;
   }
 
+  .calendar-agenda-item > form {
+    grid-column: 2;
+    justify-self: start;
+  }
+
   .calendar-add {
     width: calc(100vw - 24px);
     margin: auto auto 12px;

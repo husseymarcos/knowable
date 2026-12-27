@@ -16,10 +16,6 @@
     color: var(--color-muted);
     margin: 12px 0;
   }
-  .onboarding-skip {
-    display: inline-block;
-    margin-top: 22px;
-  }
   .onboarding-ready dl > div {
     display: flex;
     justify-content: space-between;

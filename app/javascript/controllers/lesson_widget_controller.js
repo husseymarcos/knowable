@@ -58,7 +58,6 @@ export default class extends Controller {
       this.stepsSeen = 0
       this.stepsTotal = this.element.querySelectorAll("[data-hot]").length + (this.element.querySelector("[data-last]") ? 1 : 0)
     } else if (this.type === "predict") {
-      this.confidence = 50
       this.setConfidence(50)
     } else if (this.type === "meter") {
       this.meterMax = this.element.querySelectorAll("[data-task]").length
@@ -158,7 +157,6 @@ export default class extends Controller {
   revealMask(mask) {
     mask.classList.add("is-revealed")
     mask.setAttribute("aria-pressed", "true")
-    this.award(5, mask)
     this.burst(mask, 10)
     if (this.masks().every(item => item.classList.contains("is-revealed"))) {
       this.show(this.element.querySelector("[data-after]"))
@@ -170,10 +168,11 @@ export default class extends Controller {
   topCard() { return this.element.querySelector("[data-deck] [data-card]") }
 
   judge(card, vote) {
-    if (!card || !vote) return
+    if (!card || !vote || card.dataset.judged) return
+    card.dataset.judged = "true"
     const correct = card.dataset.answer === vote
     this.judgeDone += 1
-    if (correct) { this.judgeRight += 1; this.award(5, card); this.burst(card, 12) }
+    if (correct) { this.judgeRight += 1; this.burst(card, 12) }
     this.feedback(correct, card.dataset.why)
     this.updateScore(this.judgeRight, this.judgeTotal)
     card.style.transform = `translateX(${vote === "yes" ? 480 : -480}px) rotate(${vote === "yes" ? 24 : -24}deg)`
@@ -199,7 +198,6 @@ export default class extends Controller {
   moveJudge(event) {
     const { card, startX } = this.drag
     const dx = event.clientX - startX
-    this.drag.dx = dx
     card.style.transform = `translateX(${dx}px) rotate(${dx / 14}deg)`
     card.querySelector(".lw-stamp--yes").style.opacity = Math.max(0, dx / 100)
     card.querySelector(".lw-stamp--no").style.opacity = Math.max(0, -dx / 100)
@@ -241,7 +239,6 @@ export default class extends Controller {
       chip.classList.add("is-right")
       bucket.querySelector("[data-bucket-items]")?.append(chip)
       this.sortRight += 1
-      this.award(5, bucket)
       this.burst(bucket, 12)
       this.feedback(true)
       this.updateScore(this.sortRight, this.sortTotal)
@@ -306,7 +303,6 @@ export default class extends Controller {
     hot.classList.add("is-seen")
     this.show(this.element.querySelector(`[data-note="${hot.dataset.hot}"]`))
     this.stepsSeen += 1
-    this.award(5, hot)
     this.burst(hot, 10)
     this.updateScore(this.stepsSeen, this.stepsTotal)
     if (this.element.querySelectorAll("[data-hot].is-seen").length === this.element.querySelectorAll("[data-hot]").length) {
@@ -318,7 +314,7 @@ export default class extends Controller {
     this.hide("[data-last]")
     const notes = this.element.querySelectorAll("[data-note]")
     const last = notes[notes.length - 1]
-    if (last && last.hidden) { this.show(last); this.stepsSeen += 1; this.award(5, last) }
+    if (last && last.hidden) { this.show(last); this.stepsSeen += 1 }
     this.updateScore(this.stepsSeen, this.stepsTotal)
     if (this.stepsSeen >= this.stepsTotal) this.win()
   }
@@ -341,7 +337,6 @@ export default class extends Controller {
     }
     this.dispatch("answer", { correct })
     if (correct) {
-      this.award(10, option)
       this.burst(option, 22)
       this.win()
     }
@@ -383,7 +378,6 @@ export default class extends Controller {
     const gauges = [...this.element.querySelectorAll("[data-gauge]")]
     gauges.find(gauge => gauge.dataset.gauge === "capability")?.style.setProperty("--value", String(count * 25))
     gauges.find(gauge => gauge.dataset.gauge === "understanding")?.style.setProperty("--value", "4")
-    this.meterValue = count
     if (count === this.meterMax && !this.element.classList.contains("is-won")) this.win()
   }
 
@@ -415,7 +409,6 @@ export default class extends Controller {
       left.classList.add("is-done")
       right.classList.add("is-done")
       this.matchPairs.push([left, right])
-      this.award(5, right)
       this.burst(right, 12)
       this.updateScore(this.matchPairs.length, this.matchTotal)
       this.drawLines()
@@ -453,7 +446,7 @@ export default class extends Controller {
     if (streak >= 2) badge.textContent = `🔥 ${streak}`
   }
 
-  // Shared feedback, score, reward and motion.
+  // Shared feedback, score, and motion.
   feedback(correct, why = "") {
     const node = this.element.querySelector("[data-feedback]")
     if (!node) return
@@ -470,10 +463,6 @@ export default class extends Controller {
     node.classList.add("is-bumped")
   }
 
-  award(amount, node) {
-    this.dispatch("xp", { amount, node })
-  }
-
   dispatch(name, detail) {
     this.element.dispatchEvent(new CustomEvent(`lesson-widget:${name}`, { bubbles: true, detail }))
   }
@@ -482,7 +471,6 @@ export default class extends Controller {
     if (this.element.classList.contains("is-won")) return
     this.element.classList.add("is-won")
     this.burst(this.element, 30)
-    this.award(20, this.element)
   }
 
   burst(node, count = 16) {

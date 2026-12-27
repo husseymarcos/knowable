@@ -43,4 +43,20 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "ada@example.com", @user.reload.email
   end
+
+  test "email error opens only the email disclosure" do
+    patch settings_path, params: { user: { email: "new-ada@example.com", current_password: "wrong-password" } }
+
+    assert_response :unprocessable_content
+    assert_select "#settings-email-disclosure[open]", count: 1
+    assert_select "#settings-password-disclosure[open]", count: 0
+  end
+
+  test "password error opens only the password disclosure" do
+    patch settings_path, params: { user: { current_password: "wrong-password", password: "new-password-123", password_confirmation: "new-password-123" } }
+
+    assert_response :unprocessable_content
+    assert_select "#settings-password-disclosure[open]", count: 1
+    assert_select "#settings-email-disclosure[open]", count: 0
+  end
 end

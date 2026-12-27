@@ -34,12 +34,12 @@ module Checks
       )
     end
 
-    def check(label, *command)
+    def check(label, *command, quiet: false)
       log = File.join(root, "logs", "#{label.downcase.gsub(/[^a-z0-9]+/, '-')}.log")
-      puts "RUN  #{label}"
+      puts "RUN  #{label}" unless quiet
       status = run_in_group(command, log)
       if status&.success?
-        puts "PASS #{label}"
+        puts "PASS #{label}" unless quiet
       else
         exit_code = status&.exitstatus || (status&.termsig ? 128 + status.termsig : 1)
         warn "FAIL #{label} (exit #{exit_code}); #{log}"

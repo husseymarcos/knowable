@@ -19,7 +19,7 @@ class MaterialTest < ActiveSupport::TestCase
 
   test "retrying a flagged PowerPoint re-enqueues its preview from the persisted flag" do
     upload = Rack::Test::UploadedFile.new(StringIO.new("x" * 64), Material::Intake::PPTX_TYPE, true, original_filename: "lecture.pptx")
-    result = Material::Intake.for(courses(:physics)).submit([ upload ], preview: true)
+    result = Material::Intake.new(courses(:physics)).submit([ upload ], preview: true)
     material = result.materials.first
     material.update!(status: :error)
 

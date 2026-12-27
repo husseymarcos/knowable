@@ -18,10 +18,6 @@ class Material::Intake
   # is crossed.
   SMALLEST_MATERIAL_ALLOWANCE = Plan::LIMITS.values.filter_map { |limits| limits[:materials] }.min
 
-  def self.for(course)
-    new(course)
-  end
-
   def initialize(course)
     @course = course
   end
@@ -94,8 +90,8 @@ class Material::Intake
       mime_types: ACCEPTED_TYPES,
       extensions: ACCEPTED_EXTENSIONS,
       max_bytes: MAX_SIZE,
-      # Not `for`, which would read as a keyword here rather than a builder. A display caller
-      # that already computed the room passes it in; absent one, intake reads it fresh here.
+      # A display caller that already computed the room passes it in; absent one,
+      # intake reads it fresh here.
       remaining: remaining.nil? ? new(course).remaining_slots : remaining,
       # Client policy. The server never sees the path, and its human size helper counts in 1024
       # while the browser counts in 1000.

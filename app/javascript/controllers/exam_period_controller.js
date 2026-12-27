@@ -72,10 +72,6 @@ export default class extends Controller {
     this.nextTarget.textContent = step === 3 ? this.submitLabelValue : this.nextLabelValue
   }
 
-  datesChanged() {
-    this.syncEnds()
-  }
-
   markEndsTouched() {
     this.endsTouched = true
   }
@@ -96,14 +92,9 @@ export default class extends Controller {
     this.endsTarget.value = this.formatDate(latest)
   }
 
-  toggleFinal(event) {
+  finalChanged(event) {
     const row = event.target.closest("[data-exam-period-target='finalRow']")
     this.refreshRow(row)
-    this.syncEnds()
-  }
-
-  finalDateChanged(event) {
-    this.refreshRow(event.target.closest("[data-exam-period-target='finalRow']"))
     this.syncEnds()
   }
 
@@ -122,15 +113,9 @@ export default class extends Controller {
     if (event.target === this.menuTarget) this.closeMenu()
   }
 
-  edit() {
-    this.closeMenu()
-    this.openSetup()
-  }
-
   datesValid() {
     const starts = this.startsTarget?.value
     const ends = this.endsTarget?.value
-    if (!this.endsTarget) return true
 
     this.endsTarget.setCustomValidity("")
     if (!starts || !ends) {

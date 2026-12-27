@@ -10,7 +10,6 @@
 }
 
 .app {
-  --inset: var(--app-inset);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   width: 100%;
@@ -25,8 +24,8 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 5px 12px;
+  gap: 3px;
+  padding: 0 0 12px;
   color: var(--color-sidebar-ink-strong);
   font-size: 16px;
   font-weight: 700;
@@ -40,48 +39,17 @@
   flex-shrink: 0;
 }
 
-.brand {
-  gap: 3px;
-  padding-left: 0;
-  padding-right: 0;
-}
-
 .brand .collapse {
   margin-left: auto;
 }
 
-.search {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  background: var(--color-search-bg);
-  border-radius: 10px;
-  padding: 0 10px;
-  height: 32px;
-  box-shadow: var(--shadow-search);
-  margin-bottom: 10px;
-}
 
-.search kbd {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--color-sidebar-muted);
-  white-space: nowrap;
-}
 
 nav {
   display: grid;
   gap: 3px;
 }
 
-.profile {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  padding: 6px 10px;
-  font-size: 13px;
-  font-weight: 500;
-}
 
 .avatar {
   background: var(--color-surface-hover);
@@ -115,52 +83,12 @@ nav {
   padding: 0 48px;
 }
 
-.hero {
-  min-height: 157px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  padding: 12px 0 24px;
-}
 
-.hero-copy p {
-  font-size: 12px;
-  color: var(--color-muted);
-  margin-top: 10px;
-  line-height: 1.6;
-}
 
-.hero-copy .date {
-  margin-top: 7px;
-}
 
-.sprite {
-  width: 142px;
-  height: 142px;
-  object-fit: contain;
-  margin-top: -12px;
-}
 
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 216px;
-  gap: 46px;
-  padding-top: 29px;
-}
 
-.list-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 4px 0 14px;
-}
 
-.list-actions {
-  display: flex;
-  gap: 7px;
-}
 
 .empty {
   padding: 28px 10px;
@@ -169,33 +97,10 @@ nav {
   line-height: 1.7;
 }
 
-.context {
-  padding-left: 0;
-  font-size: 12px;
-}
 
-.context-block {
-  padding: 0 0 22px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--color-line);
-}
 
-.context-block h2 {
-  color: var(--color-muted);
-  font-size: 11px;
-  font-weight: 400;
-  margin-bottom: 14px;
-}
 
-.context-block p {
-  line-height: 1.65;
-}
 
-.context-block .muted {
-  font-size: 11px;
-  color: var(--color-muted);
-  margin-top: 4px;
-}
 
 .support {
   font-size: 11px;
@@ -232,37 +137,14 @@ pre {
 }
 
 @media (max-width: 1200px) {
-  .app {
-    --inset: 10px;
-  }
   .content {
     padding: 0 32px;
-  }
-  .workspace {
-    gap: 26px;
-    grid-template-columns: minmax(0, 1fr) 185px;
   }
 }
 
 @media (max-width: 900px) {
-  .workspace {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
-  .context {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-  }
-  .sprite {
-    width: 115px;
-    height: 115px;
-  }
   .content {
     padding: 0 25px;
-  }
-  .list-heading {
-    flex-wrap: wrap;
   }
 }
 
@@ -271,7 +153,6 @@ pre {
     background: var(--color-canvas);
   }
   .app{
-    --inset: 0px;
     width: 100%;
     height: 100dvh;
     margin: 0;
@@ -288,31 +169,8 @@ pre {
   .content {
     padding: 0 20px;
   }
-  .hero {
-    min-height: 147px;
-    gap: 12px;
-    padding-top: 15px;
-  }
-  .sprite {
-    width: 96px;
-    height: 96px;
-  }
   h1 {
     font-size: 23px;
-  }
-  .hero-copy p {
-    font-size: 11px;
-    max-width: 170px;
-  }
-  .workspace {
-    padding-top: 22px;
-  }
-  .context {
-    font-size: 11px;
-    gap: 18px;
-  }
-  .list-heading h2 {
-    font-size: 14px;
   }
 }
 
@@ -323,13 +181,6 @@ pre {
   }
 }
 
-/* ---- Fullscreen app shell --------------------------------------------------
-The workspace owns the viewport; the page itself never scrolls.
-The page is black, so the "view above normal" read comes from the rounded
-white content panel, not from a drop shadow (a black shadow on black is
-invisible). `--inset` is the single knob between "fullscreen, corners
-intact" (default 14px) and "edge to edge" (0px). Sidebar and main scroll
-independently, which is the behaviour a production shell expects. */
 body.app-page {
   overflow: hidden;
 }
@@ -601,29 +452,13 @@ body.app-page {
 }
 
 /* Study plan follows the compact icon / actions / card hierarchy. */
-.list-heading {
-  margin: 0 0 13px;
-  gap: 12px;
-}
 
 @media (max-width: 1100px) {
-  .list-heading {
-    align-items: center;
-    flex-wrap: wrap;
-  }
 }
 
 /* Quiet context columns, with a single right panel in lessons. */
-.context-actions {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
 
 @media (max-width: 640px) {
-  .context-actions {
-    gap: 4px;
-  }
   .topbar {
     gap: 4px;
     padding-inline: 14px;
@@ -668,137 +503,36 @@ body.app-page {
     padding: 0;
     min-height: 0;
   }
-  .content {
-    display: none !important;
-  }
 }
 
 /* Anchored 2-column Studio layout (Layout 1). */
 @media (min-width: 901px) {
-  .context-layout .content {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 268px;
-    grid-template-rows: max-content auto;
-    align-items: start;
-    column-gap: 28px;
-    max-width: 1080px;
-    padding: 0 40px;
-  }
-  .context-layout .hero {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
 }
 
 @media (min-width: 901px) and (max-width: 1200px) {
-  .context-layout .content {
-    padding: 0 28px;
-    grid-template-columns: minmax(0, 1fr) 236px;
-    column-gap: 22px;
-  }
 }
 
-.hero-copy #page-description strong {
-  font-weight: 500;
-  color: var(--color-ink-soft);
-}
 
-.context-layout .hero {
-  padding-top: 16px;
-  padding-bottom: 20px;
-}
 
-.hero-copy #page-description {
-  margin-top: 11px;
-}
 
 @media (max-width: 640px) {
-  .hero-copy p {
-    max-width: none;
-  }
-  .hero {
-    min-height: 190px;
-  }
-  .hero-copy #page-description {
-    font-size: 12px;
-  }
 }
 
 /* Alternate welcome: brief greeting with quiet facts beside it. */
-.hero-copy {
-  width: 100%;
-  position: relative;
-}
 
 @media (max-width: 640px) {
-  .hero {
-    min-height: 205px;
-  }
-  .hero-copy .date {
-    margin-top: 8px;
-  }
 }
 
-#page-description:empty {
-  display: none;
-}
 
-.streamline-check {
-  display: block;
-  flex-shrink: 0;
-}
 
 /* A clickable date followed by compact, useful plan details. */
-.hero-copy .date {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: var(--color-muted);
-  font-size: 12px;
-  line-height: 1.6;
-  text-align: left;
-  border-radius: 4px;
-  margin-top: 8px;
-  cursor: pointer;
-  transition: color 120ms ease;
-}
 
-.hero-copy .date svg {
-  flex: 0 0 auto;
-  color: var(--color-muted);
-  transition: color 120ms ease;
-}
 
-.hero-copy .date:hover {
-  color: var(--color-ink-soft);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 
-.hero-copy .date:hover svg {
-  color: var(--color-ink-soft);
-}
 
-.hero-copy .date:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 4px;
-}
 
-.hero-copy .date:disabled {
-  opacity: 1;
-  cursor: default;
-}
 
 @media (max-width: 640px) {
-  .hero {
-    min-height: 170px;
-  }
-  .hero-copy .date {
-    font-size: 12px;
-  }
 }
 
 .brand .brand-logo {
@@ -828,11 +562,6 @@ body.app-page {
   gap: 7px;
 }
 
-.context-block .detail-line {
-  font-size: 11px;
-  line-height: 1.6;
-  margin-top: 8px;
-}
 
 .check {
   display: inline-grid;
@@ -856,14 +585,7 @@ body.app-page {
   color: inherit;
 }
 
-#context-edit svg {
-  flex-shrink: 0;
-}
 
-.review-tag {
-  color: var(--color-muted);
-  font-size: 10px;
-}
 
 /* Native links and Rails forms use the same controls as the reference buttons. */
 a.btn,
@@ -873,9 +595,6 @@ a.brand-logo {
   text-decoration: none;
 }
 
-.profile img.avatar {
-  object-fit: cover;
-}
 
 a.brand-logo,
 a.command-result {
@@ -888,7 +607,6 @@ a.command-result {
     background: var(--color-canvas);
   }
   .app-page > .app {
-    --inset: 0px;
     gap: 0;
     width: 100%;
     height: 100dvh;
@@ -950,9 +668,6 @@ a.command-result {
 
 @scope (body[data-design]) {
   /* Real record screens and forms, using the canonical reference tokens. */
-  [hidden] {
-    display: none !important;
-  }
   a {
     color: inherit;
   }
@@ -977,10 +692,6 @@ a.command-result {
     min-height: 100dvh;
   }
   @media (max-width: 900px) {
-    .settings-sidebar {
-      border-top: 1px solid var(--color-line);
-      padding-top: 24px;
-    }
     .page,
     .summary-page {
       padding: 20px 28px 40px;
@@ -1002,9 +713,6 @@ a.command-result {
     .main {
       padding: 0;
     }
-  }
-  .topbar .course-navigation-down {
-    transform: rotate(180deg);
   }
 }
 

@@ -131,15 +131,12 @@ class StudySchedule::Planner
     end
 
     def unschedule_pending
-      unschedule_changes(pending_sessions)
+      pending_sessions.filter_map { |session| [ session, nil ] unless session.scheduled_on.nil? }
     end
 
     def unschedule_paused
-      unschedule_changes(pending_sessions.select { |session| paused?(session) })
-    end
-
-    def unschedule_changes(sessions)
-      sessions.filter_map { |session| [ session, nil ] unless session.scheduled_on.nil? }
+      pending_sessions.select { |session| paused?(session) }
+        .filter_map { |session| [ session, nil ] unless session.scheduled_on.nil? }
     end
 
     def blocked?(session)

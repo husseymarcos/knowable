@@ -3,11 +3,19 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static values = { text: String }
 
+  disconnect() {
+    clearTimeout(this.copyTimer)
+  }
+
   copy() {
+    this.originalText ??= this.element.textContent
     navigator.clipboard.writeText(this.textValue).then(() => {
-      const original = this.element.textContent
       this.element.textContent = document.documentElement.lang === "es" ? "Copiado" : "Copied"
-      setTimeout(() => { this.element.textContent = original }, 1500)
+      clearTimeout(this.copyTimer)
+      this.copyTimer = setTimeout(() => {
+        this.element.textContent = this.originalText
+        this.originalText = null
+      }, 1500)
     })
   }
 
