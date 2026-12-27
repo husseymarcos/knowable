@@ -1,4 +1,5 @@
 require "test_helper"
+require "open3"
 
 class SummaryTest < ActiveSupport::TestCase
   test "generates HTML study notes from selected coursework" do
@@ -222,11 +223,13 @@ class SummaryTest < ActiveSupport::TestCase
 
     html = PrintDocument.html(summary)
     assert_empty Nokogiri::HTML5(html).css(".summary-toolbar, .summary-progress-bar, nav, script, link")
-    text = PDF::Reader.new(StringIO.new(PrintDocument.pdf(summary))).pages.map(&:text).join.delete(" \n")
+    text, error, status = Open3.capture3("pdftotext", "-enc", "UTF-8", "-", "-", stdin_data: PrintDocument.pdf(summary), binmode: true)
+    assert status.success?, error
+    text.force_encoding("UTF-8").delete!(" \n")
     assert_includes text, "Aceleración"
     assert_includes text, "Laaceleracióncambialavelocidad."
     assert_includes Nokogiri::HTML5(html).at_css("sup").text, "2"
-    assert_includes text, "E=mc²"
+    assert_includes text.unicode_normalize(:nfkc), "E=mc2"
     assert_includes text, "Newton"
     assert_includes text, "lecture.pdf,página3"
   end

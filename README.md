@@ -4,7 +4,7 @@ Knowable is a Rails 8.1 application that turns university coursework into a dail
 
 ## Local development
 
-Requirements: Ruby 3.4, SQLite 3, and the gems in Gemfile.
+Install Ruby 3.4, SQLite 3, libvips 8.13+ and Poppler (`poppler-utils`) for PDF materials.
 
     bundle install
     bin/setup
