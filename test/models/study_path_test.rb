@@ -86,6 +86,19 @@ class StudyPathTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 10, 6), missed.reload.scheduled_on
   end
 
+  test "sessions_for_path returns only that path's loaded sessions" do
+    mine = add_session("Mine", on: 6)
+    other_course = @user.courses.create!(name: "History")
+    other_path = other_course.learning_path || other_course.create_learning_path!(status: :ready)
+    other = other_path.study_sessions.create!(topic: "Rome", position: 0, minutes: 15)
+
+    path = StudyPath.new(@user, refresh: false)
+
+    assert_equal [ mine ], path.sessions_for_path(@plan.id)
+    assert_equal [ other ], path.sessions_for_path(other_path.id)
+    assert_empty path.sessions_for_path(0)
+  end
+
   test "a standalone path refreshes a stale schedule, unless refresh is skipped" do
     @user.update!(study_minutes: 60, study_days: [ 0, 1, 2, 3, 4, 5, 6 ])
     missed = add_session("Missed", on: 5)
