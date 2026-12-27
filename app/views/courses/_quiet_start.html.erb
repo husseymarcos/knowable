@@ -1,5 +1,5 @@
-<%# locals: (course:) %>
-<%= form_with url: course_materials_path(course), multipart: true, class: "content course-start", data: { controller: "course-file-picker drop-zone", action: "dragenter->drop-zone#enter dragover->drop-zone#over dragleave->drop-zone#leave drop->drop-zone#drop", **material_intake_picker_data(course) } do |form| %>
+<%# locals: (course:, remaining: nil) %>
+<%= form_with url: course_materials_path(course), multipart: true, class: "content course-start", data: { controller: "course-file-picker drop-zone", action: "dragenter->drop-zone#enter dragover->drop-zone#over dragleave->drop-zone#leave drop->drop-zone#leave drop->drop-zone#drop", **material_intake_picker_data(course, remaining: remaining) } do |form| %>
   <%= hidden_field_tag :return_to, "path", id: nil %>
   <div class="course-start-column" style="--hue: <%= course_hue(course) %>">
     <span class="course-start-emoji" aria-hidden="true"><%= course.emoji %></span>

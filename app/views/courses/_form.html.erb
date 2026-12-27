@@ -32,8 +32,9 @@
   </div>
   <% if course.new_record? %>
   <div class="setup-card" data-course-setup-target="panel"><h2>Course materials</h2><p class="support">Start with a few notes, slides, or readings.</p>
-  <div class="field material-field" data-controller="course-file-picker" <%= tag.attributes(material_intake_picker_data(course)) %>>
-    <%= render "materials/file_picker", form: form, prefix: "course", submit: false %>
+  <% plan = course.user.plan %>
+  <div class="field material-field" data-controller="course-file-picker" <%= tag.attributes(material_intake_picker_data(course, remaining: plan.limit_for(:materials))) %>>
+    <%= render "materials/file_picker", form: form, prefix: "course", submit: false, plan: plan %>
     <div class="selected-files" aria-live="polite"><p data-course-file-picker-target="emptyState">No files selected yet.</p><ul data-course-file-picker-target="list"></ul></div>
   </div>
   <%= render "materials/upload_guidance" %>
