@@ -81,7 +81,16 @@ class Courses::MaterialsSignaturesControllerTest < ActionDispatch::IntegrationTe
   test "signature reads the materials and the path with folded session positions in two queries" do
     create_material(@course, status: :processing)
 
-    assert_queries_match(/FROM "(materials|learning_paths|study_sessions)"/, count: 2) { signature }
+    assert_queries_match(/FROM "(courses|materials|learning_paths)"/, count: 2) { signature }
+    # The course lookup is folded into the materials pluck as the FROM
+    # table, so no query reads courses on its own.
+    assert_queries_match(/FROM "courses" WHERE/, count: 0) { signature }
+  end
+
+  test "signature matches the overview baseline for a course with no materials" do
+    course = @user.courses.create!(name: "Empty")
+
+    assert_equal Course::Overview.new(course.reload, user: @user).materials_signature, signature(course)
   end
 
   test "signature matches the overview baseline with several sessions citing one file" do
