@@ -44,7 +44,7 @@ class MaterialsController < ApplicationController
     end
 
     def render_onboarding_upload(result)
-      onboarding = Course::Onboarding.new(@course, materials: @course.materials.with_attached_file.reverse_chronologically.load)
+      onboarding = Course::Onboarding.new(@course, materials: Material.preload_preview_images(@course.materials.with_attached_file.reverse_chronologically.load))
       render turbo_stream: onboarding_streams(onboarding, reveal_ids: result.materials.map(&:id))
     end
 
@@ -62,7 +62,7 @@ class MaterialsController < ApplicationController
 
     def respond_after_deletion(course, notice:)
       if onboarding_stream?
-        onboarding = Course::Onboarding.new(course, materials: course.materials.with_attached_file.reverse_chronologically.load)
+        onboarding = Course::Onboarding.new(course, materials: Material.preload_preview_images(course.materials.with_attached_file.reverse_chronologically.load))
         render turbo_stream: onboarding_streams(onboarding)
       else
         redirect_to return_path(course), notice: notice, status: :see_other

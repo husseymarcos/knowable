@@ -103,6 +103,26 @@ class MaterialTest < ActiveSupport::TestCase
     assert material.error?
   end
 
+  test "preloaded PowerPoint previews probe no attachments per thumbnail" do
+    course = courses(:physics)
+    decks = Array.new(2) { create_material_from_fixture(course, "lecture_deck.pptx") }
+    materials = Material.preload_preview_images(course.materials.where(id: decks.map(&:id)).with_attached_file.load)
+
+    assert_queries_match(/"active_storage_attachments"/, count: 0) do
+      materials.each(&:thumbnail)
+    end
+  end
+
+  test "preview preload skips its query when no loaded material is a PowerPoint" do
+    course = courses(:physics)
+    note = create_material(course, filename: "notes.txt")
+    materials = course.materials.where(id: note.id).with_attached_file.load
+
+    assert_queries_match(/"active_storage_attachments".*preview_image|preview_image.*"active_storage_attachments"/, count: 0) do
+      Material.preload_preview_images(materials)
+    end
+  end
+
   test "thumbnail is an unprocessed preview for PDFs" do
     material = create_material_from_fixture(courses(:physics), "short_lecture.pdf")
 
