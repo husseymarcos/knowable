@@ -15,6 +15,7 @@ class ClassRemindersJob < ApplicationJob
         .group_by(&:user_id)
       due_by_user = {}
 
+      delivered = nil
       batch.each do |subscription|
         user = subscription.session.user
         due_courses = due_by_user.fetch(user.id) do
@@ -22,6 +23,12 @@ class ClassRemindersJob < ApplicationJob
         end
 
         due_courses.each do |course_id, starts_at_iso|
+          # The delivery job claims before sending, so a triple claimed in an
+          # earlier minute's scan needs no further enqueue; the claim stays
+          # authoritative for concurrent scanners.
+          delivered ||= delivered_keys(batch.map(&:id), now: now, cutoff: cutoff)
+          next if delivered.include?([ subscription.id, course_id, Time.iso8601(starts_at_iso).to_i ])
+
           ClassReminderDeliveryJob.perform_later(subscription.id, course_id, starts_at_iso)
         end
       end
@@ -41,6 +48,14 @@ class ClassRemindersJob < ApplicationJob
         starts_at = ClassMeetings.new(course, clock: clock).next_at
         [ course.id, starts_at.iso8601 ] if starts_at && starts_at <= cutoff
       end
+    end
+
+    def delivered_keys(subscription_ids, now:, cutoff:)
+      ClassReminderDelivery
+        .where(push_subscription_id: subscription_ids, starts_at: now..cutoff)
+        .pluck(:push_subscription_id, :course_id, :starts_at)
+        .map { |push_subscription_id, course_id, starts_at| [ push_subscription_id, course_id, starts_at.to_i ] }
+        .to_set
     end
 
     def due_subscriptions(now, cutoff)
