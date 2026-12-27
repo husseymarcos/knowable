@@ -33,8 +33,12 @@ class ExamPeriod < ApplicationRecord
     super(Array(value).compact_blank.map { |id| Integer(id, exception: false) }.compact.uniq)
   end
 
+  # Every paused course, narrowly loaded for the Home tile's name and emoji.
+  # Memoized on this request-scoped instance; the memo keys on
+  # +paused_course_ids+, so a direct reassignment re-reads.
   def paused_courses
-    user.courses.where(id: paused_course_ids)
+    load_paused_courses_memo unless paused_courses_memo_fresh?
+    @paused_courses_memo[:list]
   end
 
   # Sets the period's dates, budget and each course's final in one save. A course
@@ -231,6 +235,7 @@ class ExamPeriod < ApplicationRecord
       @exams = nil
       @wrap_up_exams = nil
       @final_exams_memo = nil
+      @paused_courses_memo = nil
     end
 
     def final_exams_memo_fresh?
@@ -248,6 +253,15 @@ class ExamPeriod < ApplicationRecord
       by_course = {}
       stored.each { |exam| by_course[exam.course_id] ||= exam }
       @final_exams_memo = { ids: Array(final_exam_ids).dup, list: stored, by_course: by_course }
+    end
+
+    def paused_courses_memo_fresh?
+      !@paused_courses_memo.nil? && @paused_courses_memo[:ids] == Array(paused_course_ids)
+    end
+
+    def load_paused_courses_memo
+      list = user.courses.where(id: paused_course_ids).select(:id, :name, :emoji).to_a
+      @paused_courses_memo = { ids: Array(paused_course_ids).dup, list: list }
     end
 
     def stored_final_for(course_id)
