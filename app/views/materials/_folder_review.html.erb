@@ -1,4 +1,4 @@
-<%# locals: (prefix:, submit: true) %>
+<%# locals: (prefix:, submit: true, plan: nil) %>
 <dialog class="folder-notice folder-review" data-course-file-picker-target="review" aria-labelledby="<%= prefix %>-review-title" aria-describedby="<%= prefix %>-review-description">
   <div class="folder-notice-heading">
     <span class="folder-notice-icon"><%= ui_icon("folder", size: 24) %></span>
@@ -6,7 +6,7 @@
   </div>
   <h2 class="folder-notice-title" id="<%= prefix %>-review-title">Add files from this folder?</h2>
   <p id="<%= prefix %>-review-description" data-course-file-picker-target="reviewDescription"></p>
-  <%= render "materials/folder_capacity", target: "reviewCapacity" %>
+  <%= render "materials/folder_capacity", target: "reviewCapacity", plan: plan %>
   <details class="folder-review-skipped" data-course-file-picker-target="skipped" hidden>
     <summary data-course-file-picker-target="skippedSummary"></summary>
     <p>Files beyond your course’s available space, unsupported or hidden files, and files larger than 20 MB are left out.</p>
@@ -17,4 +17,4 @@
     <button type="button" class="button small" data-course-file-picker-target="confirmButton" data-action="course-file-picker#confirmReview" data-label="<%= submit ? 'Upload' : 'Add' %>"></button>
   </div>
 </dialog>
-<%= render "materials/folder_notice", prefix: prefix %>
+<%= render "materials/folder_notice", prefix: prefix, plan: plan %>
