@@ -59,6 +59,13 @@ class StudyPath
     @unplaced ||= sessions.select { |session| !session.completed? && session.scheduled_on.nil? && !clock.course_paused?(session.course) }.sort_by(&:plan_position)
   end
 
+  # The already-loaded sessions belonging to one learning path, for callers
+  # that need that path's sessions (e.g. a lesson's neighbours) without
+  # loading them a second time.
+  def sessions_for_path(learning_path_id)
+    sessions.select { |session| session.learning_path_id == learning_path_id }
+  end
+
   # A finished lesson whose latest answer to some problem still missed the idea.
   def needs_another_look?(session) = shaky_session_ids.include?(session.id)
 
