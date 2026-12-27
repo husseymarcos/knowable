@@ -20,8 +20,12 @@ class ClassMeetings
   def dates(range) = range.select { |date| on?(date) }
 
   def starts_at(date)
-    hour, minute = course.class_time.split(":").map(&:to_i)
-    clock.zone.local(date.year, date.month, date.day, hour, minute)
+    self.class.local_start(date, course.class_time, clock.zone)
+  end
+
+  def self.local_start(date, class_time, zone)
+    hour, minute = class_time.split(":").map(&:to_i)
+    zone.local(date.year, date.month, date.day, hour, minute)
   end
 
   # The next meeting that has not started yet, within a week of +from+. While
