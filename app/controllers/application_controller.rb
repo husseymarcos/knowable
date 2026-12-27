@@ -20,7 +20,8 @@ class ApplicationController < ActionController::Base
     end
 
     def set_current_session
-      Current.session = Session.active.includes(:user).find_by(id: cookies.signed[:session_id])
+      session_id = cookies.signed[:session_id]
+      Current.session = session_id && Session.active.includes(:user).find_by(id: session_id)
     end
 
     def authenticated?
