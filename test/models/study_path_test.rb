@@ -130,6 +130,38 @@ class StudyPathTest < ActiveSupport::TestCase
     assert_empty path.sessions_for_path(0)
   end
 
+  test "sessions_for_day loads nothing until loaded, then returns the day in chronological order" do
+    first_created = @plan.study_sessions.create!(topic: "First created", position: 0, minutes: 15)
+    second_created = @plan.study_sessions.create!(topic: "Second created", position: 1, minutes: 15)
+    third_created = @plan.study_sessions.create!(topic: "Third created", position: 2, minutes: 15, completed_at: Time.utc(2026, 10, 6, 9))
+    tomorrow = @plan.study_sessions.create!(topic: "Tomorrow", position: 3, minutes: 15)
+    # Set dates last: each new session reschedules the unfinished ones.
+    # Positions decide the order within the day, not creation/id order.
+    first_created.update_columns(scheduled_on: Date.new(2026, 10, 6), position: 2)
+    second_created.update_columns(scheduled_on: Date.new(2026, 10, 6), position: 0)
+    third_created.update_columns(scheduled_on: Date.new(2026, 10, 6), position: 1)
+    tomorrow.update_column(:scheduled_on, Date.new(2026, 10, 7))
+
+    path = StudyPath.new(@user, refresh: false)
+    assert_not path.sessions_loaded?
+    assert_nil path.sessions_for_day(Date.new(2026, 10, 6))
+    assert_not path.sessions_loaded?, "must not force a load when the path was not rendered (e.g. :exam_day mode)"
+
+    path.current # rendering the path loads sessions
+    assert path.sessions_loaded?
+
+    expected = @user.study_sessions.where(scheduled_on: Date.new(2026, 10, 6)).chronological.map(&:id)
+    assert_equal [ second_created.id, third_created.id, first_created.id ], expected
+    assert_equal expected, path.sessions_for_day(Date.new(2026, 10, 6)).map(&:id)
+    assert_equal [], path.sessions_for_day(Date.new(2026, 10, 8))
+    assert_not_includes path.sessions_for_day(Date.new(2026, 10, 6)).map(&:id), tomorrow.id
+
+    # The returned array is a copy: mutating it leaves the loaded sessions intact.
+    path.sessions_for_day(Date.new(2026, 10, 6)).clear
+    assert_equal expected, path.sessions_for_day(Date.new(2026, 10, 6)).map(&:id)
+    assert_equal expected, @user.study_sessions.where(scheduled_on: Date.new(2026, 10, 6)).chronological.map(&:id)
+  end
+
   test "a standalone path refreshes a stale schedule, unless refresh is skipped" do
     @user.update!(study_minutes: 60, study_days: [ 0, 1, 2, 3, 4, 5, 6 ])
     missed = add_session("Missed", on: 5)

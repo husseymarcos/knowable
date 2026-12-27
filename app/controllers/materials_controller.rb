@@ -50,10 +50,12 @@ class MaterialsController < ApplicationController
 
     def refuse_upload(message)
       if onboarding_stream?
+        plan = @course.user.plan
+        remaining = plan.limit_for(:materials) - @course.materials.count
         render turbo_stream: turbo_stream.replace(
           helpers.dom_id(@course, :onboarding_upload),
           partial: "onboardings/upload",
-          locals: { course: @course, compact: @course.materials.exists?, error: message }
+          locals: { course: @course, compact: @course.materials.exists?, error: message, plan: plan, remaining: remaining }
         )
       else
         redirect_to return_path(@course), alert: message, status: :see_other
@@ -71,11 +73,13 @@ class MaterialsController < ApplicationController
 
     # The shelf, uploader and its helper copy all move together after an in-place change.
     def onboarding_streams(onboarding, reveal_ids: [])
+      plan = onboarding.course.user.plan
+      remaining = plan.limit_for(:materials) - onboarding.materials.size
       [
         turbo_stream.replace("onboarding_materials", partial: "onboardings/coursework", locals: { onboarding: onboarding, reveal_ids: reveal_ids }),
         turbo_stream.update("onboarding_upload_extras", partial: "onboardings/upload_extras", locals: { onboarding: onboarding }),
         turbo_stream.replace(helpers.dom_id(onboarding.course, :onboarding_upload), partial: "onboardings/upload",
-          locals: { course: onboarding.course, compact: onboarding.materials.any? }),
+          locals: { course: onboarding.course, compact: onboarding.materials.any?, plan: plan, remaining: remaining }),
         turbo_stream.replace("onboarding_material_count", partial: "onboardings/material_count", locals: { onboarding: onboarding })
       ]
     end

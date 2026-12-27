@@ -29,6 +29,18 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Choose up to #{material_limit} files per course.", flash[:alert]
   end
 
+  test "quiet start threads the overview's remaining room into the picker rule" do
+    user = users(:new_student)
+    sign_in_as user
+    course = user.courses.create!(name: "Quiet Physics")
+
+    get course_path(course)
+
+    assert_response :success
+    assert_select ".course-start"
+    assert_equal user.plan.limit_for(:materials), CGI.unescapeHTML(response.body)[/"remaining":(\d+)/, 1].to_i
+  end
+
   test "lists only the signed-in user's courses" do
     get courses_path
 

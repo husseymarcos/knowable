@@ -89,6 +89,41 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "exam period today tile reuses the rendered path sessions with no study_sessions query for today" do
+    travel_to Time.utc(2026, 10, 10, 12) do
+      @user.update!(study_timezone: "UTC")
+      course = @user.courses.create!(name: "Computer Science", emoji: "💻")
+      path = course.learning_path
+      path.update!(status: :ready)
+      today_sessions = 3.times.map do |position|
+        path.study_sessions.create!(position: position, topic: "Today #{position}", minutes: 30)
+      end
+      tomorrow = path.study_sessions.create!(position: 3, topic: "Tomorrow", minutes: 30)
+      course.exams.create!(title: "Computer Science final", date: Date.new(2026, 10, 13))
+      start_exam_period
+      # Set dates last: each new session (and the exam period) reschedules the unfinished ones.
+      today_sessions.each { |session| session.update_column(:scheduled_on, Date.new(2026, 10, 10)) }
+      tomorrow.update_column(:scheduled_on, Date.new(2026, 10, 11))
+      @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 10))
+
+      queries = []
+      callback = ->(_name, _start, _finish, _id, payload) { queries << [ payload[:sql].to_s, Array(payload[:binds]).map { |bind| bind.respond_to?(:value) ? bind.value : bind } ] }
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get home_path }
+
+      assert_response :success
+      assert_select ".exam-study", text: /3 lessons · of 2h a day/
+      assert_select ".exam-study strong", text: "1.5h"
+      # StudyDay's fallback is the single-day chronological select for today
+      # (scheduled_on bound to today, ordered chronologically); the rendered
+      # path already loaded those sessions, so it must not run.
+      today_queries = queries.select do |sql, binds|
+        sql.include?(%(FROM "study_sessions")) && sql.match?(/"study_sessions"\."scheduled_on" = \?/) &&
+          sql.include?(%(ORDER BY "study_sessions"."scheduled_on")) && binds.include?(Date.new(2026, 10, 10))
+      end
+      assert_empty today_queries, "expected no StudyDay sessions query for today, ran: #{today_queries.inspect}"
+    end
+  end
+
   test "the wrap-up survives deleting the last course during the break" do
     travel_to Time.utc(2026, 10, 20, 12)
     create_exam_course

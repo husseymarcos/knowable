@@ -48,7 +48,15 @@ class StudyDay
   end
 
   def sessions
-    @sessions ||= begin
+    # When the path has already been rendered (e.g. :exam_period home, where
+    # the path partial loads every session before _exam_period reads today's
+    # count/minutes), reuse its loaded sessions: their path/course preloads
+    # are the same narrow ones used below. sessions_for_day loads nothing
+    # when the path is unloaded (e.g. :exam_day, whose list renders before
+    # the path), so the query below stays the fallback. Checking the guard
+    # only builds the StudyPath (refresh: false, see #path); it never loads
+    # its sessions.
+    @sessions ||= path.sessions_for_day(today) || begin
       loaded = user.study_sessions.where(scheduled_on: today).chronological.to_a
       # Narrow preloads, one level at a time: today's views read milestones
       # (via session.sources) and the course identity (id/name/emoji/color)

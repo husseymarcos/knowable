@@ -125,7 +125,13 @@ class ExamPeriod < ApplicationRecord
   # The final the setup modal starts from: the stored one, else the course's
   # latest exam with the plan's canonical tie-breaker.
   def setup_exam_for(course)
-    stored_final_for(course.id) || course.exams.max_by { |exam| [ exam.date, exam.id ] }
+    stored = if course.exams.loaded?
+      ids = Array(final_exam_ids)
+      course.exams.select { |exam| ids.include?(exam.id) }.min_by { |exam| [ exam.date, exam.id ] }
+    else
+      stored_final_for(course.id)
+    end
+    stored || course.exams.max_by { |exam| [ exam.date, exam.id ] }
   end
 
   # Every final setup stored, including paused courses, so a course can be
@@ -143,9 +149,14 @@ class ExamPeriod < ApplicationRecord
   # left out here. An answered final leaves the plan; a retake replaces it.
   def exams
     @exams ||= begin
-      stored = final_exams.to_a
       courses = user.courses.includes(:exams)
       courses = courses.where.not(id: paused_course_ids) if paused_course_ids.any?
+      courses = courses.to_a
+      # Derive stored finals from this preload locally; the paused exclusion
+      # above must not narrow the +final_exams+ memo, which keeps paused finals.
+      ids = Array(final_exam_ids)
+      stored = courses.flat_map { |course| course.exams.select { |exam| ids.include?(exam.id) } }
+        .sort_by { |exam| [ exam.date, exam.id ] }
       courses.filter_map do |course|
         candidates = course.exams.select { |exam| exam.outcome.nil? }
         stored.find { |exam| exam.course_id == course.id && exam.outcome.nil? } || candidates.max_by { |exam| [ exam.date, exam.id ] }
@@ -186,6 +197,7 @@ class ExamPeriod < ApplicationRecord
         during_exam_period?(exam.date) &&
           (final_exam_ids.include?(exam.id) || !answered_course_ids.include?(exam.course_id))
       end
+      ActiveRecord::Associations::Preloader.new(records: unchecked, associations: :retakes).call if unchecked.any?
       (answered.to_a + unchecked).uniq(&:id).sort_by { |exam| [ exam.date, exam.id ] }
     end
   end
@@ -260,7 +272,11 @@ class ExamPeriod < ApplicationRecord
     end
 
     def load_paused_courses_memo
-      list = user.courses.where(id: paused_course_ids).select(:id, :name, :emoji).to_a
+      list = if Array(paused_course_ids).empty?
+        []
+      else
+        user.courses.where(id: paused_course_ids).select(:id, :name, :emoji).to_a
+      end
       @paused_courses_memo = { ids: Array(paused_course_ids).dup, list: list }
     end
 

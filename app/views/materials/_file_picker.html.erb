@@ -1,4 +1,4 @@
-<%# locals: (form:, prefix:, submit: true, compact: false) %>
+<%# locals: (form:, prefix:, submit: true, compact: false, plan: nil) %>
 <div class="coursework-picker<%= " coursework-picker--compact" if compact %>">
   <% if compact %><p class="coursework-picker-compact-label"><%= ui_icon("add", size: 12) %>Add more files</p><% end %>
   <div class="coursework-picker-intro">
@@ -29,4 +29,4 @@
   <p class="coursework-picker-formats" id="<%= prefix %>-file-help">PDF, DOCX, PPTX, Markdown or text. Up to 20 MB per file.</p>
   <p class="coursework-picker-folder-help" id="<%= prefix %>-folder-help">Folders include supported files from all subfolders. You’ll review the file count before uploading.</p>
 </div>
-<%= render "materials/folder_review", prefix: prefix, submit: submit %>
+<%= render "materials/folder_review", prefix: prefix, submit: submit, plan: plan %>
