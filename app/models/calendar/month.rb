@@ -14,7 +14,7 @@ class Calendar::Month
     @month = requested_month(params[:month]) || @today.beginning_of_month
     @days = (@month.beginning_of_week..@month.end_of_month.end_of_week).to_a
     @courses = user.courses.includes(:exams).reverse_chronologically
-    @filter_course = @courses.find_by(id: params[:course_id]) if params[:course_id].is_a?(String)
+    @filter_course = @courses.find { |course| course.id == cast_course_id(params[:course_id]) } if params[:course_id].is_a?(String)
     @event_type = params[:event_type] if FILTERS.include?(params[:event_type])
     @selected_date = requested_date(params[:date]) || default_selected_date
     @exam_period = clock.exam_period
@@ -60,24 +60,45 @@ class Calendar::Month
     def class_courses = filter_course ? [ filter_course ] : courses
 
     def load_events
-      exams = Exam.includes(:course).where(course: calendar_courses, date: days.first..days.last).order(:date, :title)
-      sessions = user.study_sessions.includes(learning_path: :course)
+      month_range = month..month.end_of_month
+      exams = Exam.where(course: calendar_courses)
+      sessions = user.study_sessions
       sessions = sessions.where(learning_path: LearningPath.where(course: filter_course)) if filter_course
-      sessions = sessions.where(scheduled_on: days.first..days.last).chronological
 
       # The header describes the month in scope, even while a type filter hides some events.
-      month_sessions = sessions.select { |session| session.scheduled_on.between?(month, month.end_of_month) }
-      @summary_lessons = month_sessions.size
-      @summary_minutes = month_sessions.sum(&:minutes)
-      @summary_exams = exams.count { |exam| exam.date.between?(month, month.end_of_month) }
-      @summary_classes = class_courses.sum { |course| ClassMeetings.new(course, clock: clock).dates(month..month.end_of_month).size }
+      # Types the grid shows are counted from their loaded rows; hidden types are
+      # counted in SQL instead of loading rows only to discard them.
+      loaded_sessions = event_type == "exams" || event_type == "classes" ? nil : begin
+        loaded = sessions.where(scheduled_on: days.first..days.last).chronological.to_a
+        # Narrow preloads, one level at a time: the grid/agenda read only the
+        # course identity (id/name/emoji/color) through the path.
+        ActiveRecord::Associations::Preloader.new(records: loaded, associations: :learning_path, scope: LearningPath.select(:id, :course_id)).call
+        paths = loaded.map(&:learning_path).compact.uniq(&:id)
+        ActiveRecord::Associations::Preloader.new(records: paths, associations: :course, scope: Course.select(:id, :name, :emoji, :color)).call
+        loaded
+      end
+      loaded_exams = event_type == "topics" || event_type == "classes" ? nil :
+        exams.includes(:course).where(date: days.first..days.last).order(:date, :title).to_a
 
-      exams = [] if event_type == "topics" || event_type == "classes"
-      sessions = [] if event_type == "exams" || event_type == "classes"
+      if loaded_sessions
+        month_sessions = loaded_sessions.select { |session| session.scheduled_on.between?(month, month.end_of_month) }
+        @summary_lessons = month_sessions.size
+        @summary_minutes = month_sessions.sum(&:minutes)
+      else
+        month_sessions = sessions.where(scheduled_on: month_range)
+        @summary_lessons = month_sessions.count
+        @summary_minutes = month_sessions.sum(:minutes) || 0
+      end
+      @summary_exams = loaded_exams ? loaded_exams.count { |exam| exam.date.between?(month, month.end_of_month) } : exams.where(date: month_range).count
+      @summary_classes = class_courses.sum { |course| ClassMeetings.new(course, clock: clock).dates(month_range).size }
 
-      @exams_by_date = exams.group_by(&:date)
-      @topics_by_date = sessions.group_by(&:scheduled_on)
+      @exams_by_date = loaded_exams ? loaded_exams.group_by(&:date) : {}
+      @topics_by_date = loaded_sessions ? loaded_sessions.group_by(&:scheduled_on) : {}
     end
+
+    # The same cast find_by(id:) applied, so "12abc" still finds course 12
+    # and garbage like "abc" matches nothing.
+    def cast_course_id(value) = Course.type_for_attribute(:id).cast(value)
 
     def calendar_courses = filter_course || user.courses
 

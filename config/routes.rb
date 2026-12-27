@@ -25,13 +25,14 @@ Rails.application.routes.draw do
   get "study-guide-maker", to: redirect("/exam-study-plan-maker", status: 301), as: :study_guide_maker
   get "login", to: "sessions#new", as: :login
   get "signup", to: "sessions#new", as: :signup
-  post "webhooks/lemon_squeezy", to: "pay/webhooks/lemon_squeezy#create"
+  post "webhooks/lemon_squeezy", to: "billing/webhooks#create"
 
   resource :session, only: %i[ create destroy ]
   resource :registration, only: :create
   resource :password_reset, only: %i[ new create edit update ]
   resources :magic_links, only: :show
   get "home", to: "home#show", as: :home
+  get "home/signature", to: "home/signatures#show", as: :home_signature
   resource :dismissal, only: %i[ create destroy ]
   get "calendar", to: "calendar#show", as: :calendar
   post "calendar/class_days", to: "calendar/class_days#create", as: :calendar_class_days
@@ -45,9 +46,12 @@ Rails.application.routes.draw do
   resource :push_subscription, only: %i[show create destroy]
   resource :onboarding, only: %i[ show create update ] do
     resource :completion, only: :create, module: :onboardings
+    resource :signature, only: :show, module: :onboardings
   end
   resource :study_preferences, only: :update
   resources :courses, only: %i[index show new create update destroy] do
+    resource :study_plan_signature, only: :show, module: :courses
+    resource :materials_signature, only: :show, module: :courses
     resources :exams, only: %i[create update destroy]
     resource :learning_path, only: %i[create show] do
       post :retry
@@ -66,6 +70,7 @@ Rails.application.routes.draw do
   get "lesson/s/:token", to: "public_lessons#show", as: :public_lesson
   resources :lessons, only: :show do
     resource :share, only: %i[create destroy], controller: "lesson_shares"
+    resource :signature, only: :show, module: :lessons
     member do
       post :retry
       post :undo

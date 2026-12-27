@@ -1,6 +1,7 @@
 <%# locals: (course:, overview:) %>
-<% intake = Material::Intake.new(course) %>
-<% remaining = intake.remaining_slots %>
+<% materials = overview.materials %>
+<% plan = course.user.plan %>
+<% remaining = plan.limit_for(:materials) - materials.size %>
 <div class="materials-panel" data-controller="drop-zone" data-action="dragenter->drop-zone#enter dragover->drop-zone#enter dragleave->drop-zone#leave drop->drop-zone#drop">
   <% if remaining.positive? %>
     <div class="materials-drop-overlay" data-drop-zone-target="overlay" hidden aria-hidden="true">
@@ -8,7 +9,7 @@
     </div>
     <header class="materials-panel-head">
       <div class="materials-panel-actions">
-        <%= form_with url: course_materials_path(course), multipart: true, class: "materials-add-form", data: { controller: "course-file-picker", **material_intake_picker_data(course) } do |form| %>
+        <%= form_with url: course_materials_path(course), multipart: true, class: "materials-add-form", data: { controller: "course-file-picker", **material_intake_picker_data(course, remaining: remaining) } do |form| %>
           <%= hidden_field_tag :return_to, "course", id: nil %>
           <details class="materials-add">
             <summary class="btn primary"><%= ui_icon "add", size: 14 %> Add</summary>
@@ -17,7 +18,7 @@
               <label class="materials-add-option" data-course-file-picker-target="folderTrigger"><%= ui_icon "folder", size: 16 %>A folder<%= form.file_field :files, id: nil, multiple: true, name: "files[]", webkitdirectory: true, class: "material-input", data: { course_file_picker_target: "folderInput", action: "change->course-file-picker#submitFolder" } %></label>
             </div>
           </details>
-          <%= render "materials/folder_review", prefix: "materials" %>
+          <%= render "materials/folder_review", prefix: "materials", plan: plan %>
         <% end %>
       </div>
     </header>

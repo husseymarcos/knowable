@@ -1,37 +1,28 @@
 require "test_helper"
 
 class Ai::ClientTest < ActiveSupport::TestCase
-  class Chat
-    attr_reader :max_output_tokens
-    attr_accessor :response
-
-    def with_instructions(*) = self
-
-    def with_max_output_tokens(tokens)
-      @max_output_tokens = tokens
-      self
-    end
-    def ask(*) = response
-  end
-
   test "truncation and provider refusals cannot publish partial notes" do
     [:max_tokens, :content_filter, nil].each do |reason|
       with_chat(finish_reason: reason, content: "<article>Partial") do
-        error = assert_raises(RuntimeError) { Ai::Client::RubyLLMAdapter.new.chat(model: "model", instructions: "instructions", prompt: "prompt") }
+        error = assert_raises(RuntimeError) { Ai::Client::OpenAiAdapter.new.chat(model: "model", instructions: "instructions", prompt: "prompt") }
         assert_includes error.message, "Try a narrower focus"
       end
     end
   end
 
+  test "a finished response returns its content" do
+    with_chat(finish_reason: :stop, content: "<article>Done</article>") do
+      assert_equal "<article>Done</article>", Ai::Client::OpenAiAdapter.new.chat(model: "model", instructions: "instructions", prompt: "prompt")
+    end
+  end
+
   private
     def with_chat(**response)
-      chat = Chat.new
-      chat.response = Struct.new(*response.keys).new(*response.values)
-      original = RubyLLM.method(:chat)
-      options = {}
-      RubyLLM.define_singleton_method(:chat) { |**args| options.replace(args); chat }
-      yield chat, options
+      struct = Struct.new(*response.keys, keyword_init: true).new(**response)
+      original = Ai::OpenAi.method(:chat)
+      Ai::OpenAi.define_singleton_method(:chat) { |**_| struct }
+      yield
     ensure
-      RubyLLM.define_singleton_method(:chat, original)
+      Ai::OpenAi.define_singleton_method(:chat, original)
     end
 end

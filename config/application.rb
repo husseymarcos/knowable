@@ -29,7 +29,5 @@ module Knowable
     config.active_job.enqueue_after_transaction_commit = true
     config.active_storage.variant_processor = :vips
     config.generators.system_tests = nil
-
-    Pay.enabled_processors = [ :lemon_squeezy ]
   end
 end

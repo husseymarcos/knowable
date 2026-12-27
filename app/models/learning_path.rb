@@ -9,20 +9,40 @@ class LearningPath < ApplicationRecord
   validates :topic, length: { maximum: 500 }
   schedule_inputs %w[priority_position], owner: -> { course.user }, on: :update
   before_update -> { presentation.invalidate }, if: :will_save_change_to_milestones?
-  after_update_commit -> { presentation.enqueue_if_changed }
+  # No automatic map generation: nothing renders presentation_html (the study-map
+  # reader retired with the learning-path show redirect), so enqueueing an LLM
+  # generation on every publish/update was pure waste. Manual retry still works.
 
   Sources = Data.define(:notes, :resources)
+
+  # Unfinished sessions with no lesson yet that are due on or before the date.
+  def lessons_to_prepare_through(date)
+    study_sessions.unfinished.where.missing(:lesson).where(scheduled_on: ..date)
+  end
 
   def ordered_sessions(sessions = study_sessions)
     sessions.sort_by(&:plan_position)
   end
 
   def sessions_around(session, sessions = study_sessions)
-    ordered = ordered_sessions(sessions)
-    index = ordered.index(session)
+    unless sessions.is_a?(ActiveRecord::Relation)
+      ordered = ordered_sessions(sessions)
+      index = ordered.index(session)
+      return [ nil, nil ] unless index
+
+      return [ (ordered[index - 1] if index.positive?), ordered[index + 1] ]
+    end
+
+    ordered_ids = sessions.pluck(:scheduled_on, :position, :id)
+      .sort_by { |scheduled_on, position, id| [ scheduled_on || Date.new(9999), position, id ] }
+      .map(&:last)
+    index = ordered_ids.index(session.id)
     return [ nil, nil ] unless index
 
-    [ (ordered[index - 1] if index.positive?), ordered[index + 1] ]
+    previous_id = ordered_ids[index - 1] if index.positive?
+    next_id = ordered_ids[index + 1]
+    neighbours = StudySession.includes(:lesson_card).where(id: [ previous_id, next_id ].compact).index_by(&:id)
+    [ neighbours[previous_id], neighbours[next_id] ]
   end
 
   def generate!
@@ -40,6 +60,41 @@ class LearningPath < ApplicationRecord
       end
     end
     Synchronization.new(course).generated!(self)
+  end
+
+  # Digest of everything Today re-renders while a plan is preparing: each
+  # path's raw status, the state Today actually shows for it (an error, or a
+  # path stuck in flight past STALE_AFTER, needs attention with no write), its
+  # updated_at, and whether it carries an error message. Rows are
+  # [course_id, id, status, updated_at, error_message] quintuples, so the
+  # signature endpoint and Today's baseline can both feed it from one pluck.
+  # Sessions need no count of their own: they are published in the same
+  # transaction that flips a path to ready (or updates its milestones), so
+  # every visible lesson change moves one of these columns too.
+  def self.signature_for(rows, now: Time.current)
+    stale_before = now - Generatable::STALE_AFTER
+    needs_attention = ->(status, updated_at) { status == "error" || (%w[pending generating].include?(status) && updated_at.present? && updated_at < stale_before) }
+
+    entries = rows.sort_by { |course_id, id, _status, _updated_at, _error_message| [ course_id.to_i, id.to_i ] }.map do |course_id, id, status, updated_at, error_message|
+      effective = if status == "ready"
+                    "ready"
+      elsif needs_attention.call(status, updated_at)
+                    "needs_attention"
+      else
+                    "preparing"
+      end
+      "#{course_id}:#{id}:#{status}:#{effective}:#{updated_at&.iso8601(6)}:#{error_message}"
+    end
+
+    Digest::SHA256.hexdigest(entries.join("|"))
+  end
+
+  def self.preparing_signature_for(user, now: Time.current)
+    rows = joins("JOIN courses ON courses.id = learning_paths.course_id")
+      .where(courses: { user_id: user.id })
+      .order("courses.id", "learning_paths.id")
+      .pluck("courses.id", "learning_paths.id", "learning_paths.status", "learning_paths.updated_at", "learning_paths.error_message")
+    signature_for(rows, now: now)
   end
 
   def presentation = Presentation.new(self)

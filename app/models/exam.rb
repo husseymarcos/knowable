@@ -53,12 +53,29 @@ class Exam < ApplicationRecord
     end
   end
 
-  # The plan's sessions this exam assesses, in plan order.
-  def sessions
-    path = course.learning_path
-    return [] unless path
+  # Injects already-loaded sessions (e.g. the course page's, or the home
+  # path's) instead of querying per exam. Replicates the covers? filter and
+  # plan order of the query below, and keys the memo on positions so a later
+  # positions change still re-reads from the database.
+  def sessions=(loaded)
+    @sessions_positions = positions.dup
+    @sessions = loaded.select { |session| covers?(session) }.sort_by(&:plan_position)
+  end
 
-    path.ordered_sessions(path.study_sessions.to_a.select { |session| covers?(session) })
+  # The plan's sessions this exam assesses, in plan order. Memoized per
+  # instance (keyed on positions, like the finals memo) because readiness
+  # and the home tile ask for the same exam's topics several times a render;
+  # only position/schedule/completion are read, so only those are selected.
+  def sessions
+    return @sessions if defined?(@sessions) && @sessions_positions == positions
+
+    @sessions_positions = positions.dup
+    found = StudySession.joins(:learning_path)
+      .where(learning_paths: { course_id: course.id })
+      .select(:id, :position, :scheduled_on, :completed_at, "learning_paths.id AS learning_path_id")
+      .to_a
+      .select { |session| covers?(session) }
+    @sessions = found.sort_by(&:plan_position)
   end
 
   def topics_total = sessions.size

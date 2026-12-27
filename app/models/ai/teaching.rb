@@ -1,3 +1,5 @@
+require "strscan"
+
 class Ai::Teaching
   RULES = <<~TEXT.freeze
     You are Nova, Knowable's teacher for university students studying to pass their course.
@@ -121,39 +123,37 @@ class Ai::Teaching
     JSON.parse(escape_control_chars_in_strings(raw))
   end
 
+  CONTROL_ESCAPES = Array.new(32) { |code| format("\\u%04x", code) }.tap do |escapes|
+    escapes[9] = "\\t"
+    escapes[10] = "\\n"
+    escapes[13] = "\\r"
+  end.freeze
+
   def self.escape_control_chars_in_strings(text)
     return text unless text.is_a?(String)
 
+    scanner = StringScanner.new(text)
     out = String.new(capacity: text.bytesize, encoding: text.encoding)
-    in_string = false
-    escaped = false
+    start = 0
 
-    text.each_char do |char|
-      if !in_string
-        in_string = true if char == '"'
-        out << char
-      elsif escaped
-        out << char
-        escaped = false
-      elsif char == "\\"
-        out << char
-        escaped = true
-      elsif char == '"'
-        out << char
-        in_string = false
-      elsif char.ord < 0x20
-        out << case char
-        when "\n" then "\\n"
-        when "\r" then "\\r"
-        when "\t" then "\\t"
-        else format("\\u%04x", char.ord)
+    # Skip runs of ordinary text and copy only at controls that need escaping.
+    while scanner.skip_until(/"/)
+      while scanner.skip_until(/["\\\x00-\x1f]/)
+        char = scanner.matched
+        case char
+        when '"'
+          break
+        when "\\"
+          scanner.getch
+        else
+          out << text.byteslice(start...scanner.pos - 1)
+          out << CONTROL_ESCAPES.fetch(char.ord)
+          start = scanner.pos
         end
-      else
-        out << char
       end
     end
 
-    out
+    out << text.byteslice(start..)
   end
 
   def self.instructions_for(task, language)

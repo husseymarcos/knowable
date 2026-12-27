@@ -2,8 +2,20 @@
 module VectorStore
   module_function
 
+  BATCH_SIZE = 250
+
   def store!(chunk_id:, course_id:, embedding:)
     execute("INSERT OR REPLACE INTO chunk_embeddings(chunk_id, embedding, course_id) VALUES (?, ?, ?)", [ chunk_id, pack(embedding), course_id ])
+  end
+
+  def store_all!(rows)
+    rows.each_slice(BATCH_SIZE) do |batch|
+      placeholders = batch.map { "(?, ?, ?)" }.join(", ")
+      binds = batch.flat_map do |row|
+        [ row.fetch(:chunk_id), pack(row.fetch(:embedding)), row.fetch(:course_id) ]
+      end
+      execute("INSERT OR REPLACE INTO chunk_embeddings(chunk_id, embedding, course_id) VALUES #{placeholders}", binds)
+    end
   end
 
   def remove(chunk_id)

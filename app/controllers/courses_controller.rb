@@ -10,6 +10,7 @@ class CoursesController < ApplicationController
 
   def show
     return render_materials_frame if materials_frame?
+    return render_study_plan_frame if study_plan_frame?
 
     @overview = Course::Overview.new(@course, user: Current.user, clock: Current.study_clock)
     @tab = TABS.include?(params[:tab]) ? params[:tab] : TABS.first
@@ -61,6 +62,14 @@ class CoursesController < ApplicationController
 
     def render_materials_frame
       render partial: "courses/materials_list", locals: { course: @course, overview: Course::Overview.new(@course, user: Current.user, clock: Current.study_clock) }
+    end
+
+    def study_plan_frame?
+      turbo_frame_request? && request.headers["Turbo-Frame"] == ActionView::RecordIdentifier.dom_id(@course, :study_plan)
+    end
+
+    def render_study_plan_frame
+      render partial: "courses/path", locals: { course: @course, overview: Course::Overview.new(@course, user: Current.user, clock: Current.study_clock) }
     end
 
     def settings_row_stream?

@@ -12,6 +12,9 @@ class NovaMessage < ApplicationRecord
 
   def generate!
     run!(:generating) do
+      preloaded = self.class.eager_load(:base_revision, lesson: { study_session: { learning_path: { course: :user } } }).find(id)
+      association(:base_revision).target = preloaded.base_revision
+      association(:lesson).target = preloaded.lesson
       original = Lesson::HtmlDocument.new(base_revision.html)
       index = section_index || 0
       result = Ai::Teaching.nova(message: self, section: original.section_html(index))

@@ -5,7 +5,7 @@ class User < ApplicationRecord
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :unconfirmed_email, with: ->(email) { email.strip.downcase }
   has_secure_password
-  pay_customer default_payment_processor: :lemon_squeezy
+  has_one :billing_customer, class_name: "Billing::Customer", as: :owner, dependent: :destroy, inverse_of: :owner
 
   has_one_attached :avatar
   has_many :sessions, dependent: :destroy
@@ -55,7 +55,8 @@ class User < ApplicationRecord
   end
 
   def paid_subscriptions
-    pay_subscriptions.active.or(pay_subscriptions.on_grace_period.where(status: "canceled"))
+    subscriptions = Billing::Subscription.where(customer_id: Billing::Customer.where(owner: self).select(:id))
+    subscriptions.active.or(subscriptions.on_grace_period.where(status: "canceled"))
   end
 
   def pro?
@@ -64,8 +65,8 @@ class User < ApplicationRecord
 
   def plan = Plan.new(tier: pro? ? :pro : :free)
 
-  def can_create_course?
-    plan.allows?(:courses, current: courses.count)
+  def can_create_course?(current: nil)
+    plan.allows?(:courses, current: current || courses.count)
   end
 
   def can_create_summary?(course)

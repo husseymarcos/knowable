@@ -11,6 +11,20 @@ class SummaryTest < ActiveSupport::TestCase
     assert_equal "Motion", summary.sections.first.heading
   end
 
+  test "regenerating clears memoized citation references" do
+    course = courses(:physics)
+    summary = course.summaries.create!(source_material_ids: [ materials(:physics_notes).id ])
+
+    assert_equal [ "notes.txt" ], summary.citation_references.keys
+
+    stub_ai_summary { summary.generate! }
+
+    later = create_material(course, filename: "later.pdf", status: :ready)
+    summary.update!(source_material_ids: [])
+
+    assert_equal later, summary.citation_references["later.pdf"]
+  end
+
   test "does not include unselected material" do
     course = courses(:physics)
     unselected = course.materials.new(status: :ready)
@@ -93,14 +107,14 @@ class SummaryTest < ActiveSupport::TestCase
 
   test "unexpected generation failures store a friendly message and report the raw error" do
     summary = courses(:physics).summaries.create!(extra_request: "Motion")
-    failure = Faraday::ConnectionFailed.new("SQLite3::SQLException: no such table: private_internal")
+    failure = Ai::OpenAi::ConnectionError.new("SQLite3::SQLException: no such table: private_internal")
     adapter = Object.new
     adapter.define_singleton_method(:chat) { |**| raise failure }
     reported = []
 
     Rails.error.stub(:report, ->(error, **) { reported << error }) do
       Ai::Client.with_adapter(adapter) do
-        assert_raises(Faraday::ConnectionFailed) { summary.generate! }
+        assert_raises(Ai::OpenAi::ConnectionError) { summary.generate! }
       end
     end
 
@@ -118,6 +132,40 @@ class SummaryTest < ActiveSupport::TestCase
     notes = summary.document.html
     assert_includes notes, "Special relativity"
     assert_not_includes notes, "Newton's laws"
+  end
+
+  test "preload_card_metadata warms partial records so card_metadata needs no content" do
+    store = ActiveSupport::Cache::MemoryStore.new
+    partial = Summary.select(:id, :course_id, :title, :status, :updated_at).find(summaries(:physics_summary).id)
+
+    Rails.stub(:cache, store) do
+      Summary.preload_card_metadata([ partial ])
+
+      assert_not partial.has_attribute?(:content)
+      assert_equal "A summary.", partial.card_metadata[:preview]
+      assert_equal 1, partial.card_metadata[:section_count]
+      assert_equal 1, partial.card_metadata[:reading_minutes]
+    end
+  end
+
+  test "preload_card_metadata hits the warmed cache without loading content again" do
+    store = ActiveSupport::Cache::MemoryStore.new
+    warm = Summary.select(:id, :course_id, :title, :status, :updated_at).find(summaries(:physics_summary).id)
+
+    Rails.stub(:cache, store) do
+      Summary.preload_card_metadata([ warm ])
+      fresh = Summary.select(:id, :course_id, :title, :status, :updated_at).find(summaries(:physics_summary).id)
+      queries = capture_summaries_sql { Summary.preload_card_metadata([ fresh ]) }
+
+      assert_equal "A summary.", fresh.card_metadata[:preview]
+      assert_empty queries.select { |sql| sql.match?(/SELECT.*"summaries"\."content"/) }
+    end
+  end
+
+  test "card_metadata on a partial record without preload loads content instead of crashing" do
+    partial = Summary.select(:id, :course_id, :title, :status, :updated_at).find(summaries(:physics_summary).id)
+
+    assert_equal "A summary.", partial.card_metadata[:preview]
   end
 
   test "ready status can be saved after source material is removed" do
@@ -184,6 +232,17 @@ class SummaryTest < ActiveSupport::TestCase
   end
 
   private
+    def capture_summaries_sql
+      queries = []
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        queries << payload[:sql] if payload[:sql].match?(/summaries/) && payload[:name] != "SCHEMA"
+      end
+      yield
+      queries
+    ensure
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+    end
+
     def stub_ai_summary
       adapter = Class.new(Ai::Client::FakeAdapter) do
         def chat(model:, instructions:, prompt:, max_output_tokens: nil, schema: nil)

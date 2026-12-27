@@ -118,7 +118,9 @@ class CalendarControllerTest < ActionDispatch::IntegrationTest
     course.exams.create!(title: "October assessment", date: Date.new(2026, 10, 15))
     path = course.create_learning_path!(status: :ready)
     topic = path.study_sessions.create!(position: 0, topic: "A study topic", minutes: 20, not_before: Date.new(2026, 10, 15))
-    topic.assign_date!(Date.new(2026, 10, 15))
+    # Pin directly: scheduled_on is a schedule input now, and the planner would
+    # move a lesson off the exam day this arrangement needs it on.
+    topic.update_column(:scheduled_on, Date.new(2026, 10, 15))
 
     get calendar_path(month: "2026-10", date: "2026-10-15", course_id: course.id, event_type: "exams")
     assert_select ".calendar-chip.is-topic, .calendar-agenda-item.is-topic", count: 0

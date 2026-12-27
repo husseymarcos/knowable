@@ -1,0 +1,32 @@
+runner: muse-ember-1.1 max (native subagent, blind to expect/)
+mode: --live at 91850b3 + current AGENTS.md and lib/checks/run.rb, single invocation: time bin/test --verbose (exit 1, 2m18s wall)
+failure pdf-preview slide-preview
+check exit: 1
+---
+WAIT Another full suite is running on this machine
+RUN  Test database
+PASS Test database
+RUN  Rails tests
+FAIL Rails tests (exit 1); $SCRATCH/repo/tmp/agent-check/runs/run-20261226-2512566-6ix6iz/logs/rails-tests.log
+Failure:
+CoursesControllerTest#test_course_overview_separates_lessons_from_progress_and_info [test/controllers/courses_controller_test.rb:253]:
+Expected at least 1 element matching ".path-now h2", found 0.
+Expected 0 to be >= 1.
+
+bin/rails test test/controllers/courses_controller_test.rb:238
+Error:
+MaterialTest#test_PowerPoint_thumbnails_use_and_cache_the_embedded_cover_image:
+NoMethodError: undefined method 'new' for nil
+    test/models/material_test.rb:111:in 'block in <class:MaterialTest>'
+
+bin/rails test test/models/material_test.rb:99
+Failure:
+MaterialTest#test_thumbnail_is_an_unprocessed_preview_for_PDFs [test/models/material_test.rb:95]:
+Expected nil to be an instance of ActiveStorage::Preview, not NilClass.
+
+bin/rails test test/models/material_test.rb:91
+Finished in 60.943709s, 11.9947 runs/s, 92.3639 assertions/s.
+731 runs, 5629 assertions, 2 failures, 1 errors, 0 skips
+Command exited with non-zero status 1
+123.51user 8.67system 2:18.09elapsed 95%CPU (0avgtext+0avgdata 346476maxresident)k
+110168inputs+191064outputs (2079major+614116minor)pagefaults 0swaps

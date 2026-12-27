@@ -22,6 +22,56 @@ class StudyScheduleTest < ActiveSupport::TestCase
     assert_equal [Date.new(2026, 10, 5), Date.new(2026, 10, 8), Date.new(2026, 10, 9), Date.new(2026, 10, 6)], path.study_sessions.order(:id).pluck(:scheduled_on)
   end
 
+  test "rebuild preloads only the planner columns from paths, courses and exams" do
+    course = courses(:physics)
+    course.update!(class_days: [ 1 ], class_time: "10:00")
+    path = course.create_learning_path!(status: :ready, priority_position: 0, source_notes: "wide notes", presentation_html: "<p>wide</p>")
+    path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
+    course.exams.create!(title: "Midterm", date: Date.new(2026, 10, 20), topics: "wide topics")
+
+    sql = []
+    counter = ->(event) { sql << event.payload[:sql].to_s if event.payload[:name] != "SCHEMA" }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      StudySchedule.new(@user).rebuild!
+    end
+
+    path_sql = sql.select { |query| query.include?(%(FROM "learning_paths")) }
+    assert path_sql.any?, "expected a learning_paths query, ran: #{sql.inspect}"
+    path_sql.each do |query|
+      assert_no_match(/"learning_paths"\."(source_notes|presentation_html|milestones)"/, query)
+      assert_includes query, %("learning_paths"."priority_position")
+    end
+    course_sql = sql.select { |query| query.match?(/FROM "courses" WHERE "courses"\."id" (?:IN|=)/) && query.include?(%("courses"."class_days")) }
+    assert course_sql.any?, "expected a narrow courses preload, ran: #{sql.inspect}"
+    course_sql.each { |query| assert_no_match(/"courses"\."(teaching_notes|description)"/, query) }
+    exam_sql = sql.select { |query| query.include?(%(FROM "exams")) }
+    assert exam_sql.any?, "expected an exams preload, ran: #{sql.inspect}"
+    exam_sql.each do |query|
+      assert_includes query, %("exams"."positions")
+      assert_no_match(/"exams"\."(topics|title|outcome)"/, query)
+    end
+  end
+
+  test "rebuild loads completions from local midnight onward to reserve study time" do
+    @user.update!(study_timezone: "Asia/Tokyo")
+    path = courses(:physics).create_learning_path!(status: :ready)
+    midnight = Time.utc(2026, 10, 4, 15)
+    path.study_sessions.insert_all!([ midnight - 1.second, midnight, midnight + 1.day, nil ].each_with_index.map do |time, position|
+      { position: position, topic: "Lesson #{position}", minutes: 15, completed_at: time }
+    end)
+
+    loaded = 0
+    count_sessions = lambda do |event|
+      loaded += event.payload[:record_count] if event.payload[:class_name] == "StudySession"
+    end
+    ActiveSupport::Notifications.subscribed(count_sessions, "instantiation.active_record") do
+      StudySchedule.new(@user).rebuild!
+    end
+
+    assert_equal 3, loaded
+    assert_equal Date.new(2026, 10, 7), path.study_sessions.unfinished.sole.scheduled_on
+  end
+
   test "a reused scheduler recalculates rankings after course inputs change" do
     path = courses(:physics).create_learning_path!(status: :ready)
     first = path.study_sessions.create!(position: 0, topic: "Physics", minutes: 15)
@@ -54,6 +104,32 @@ class StudyScheduleTest < ActiveSupport::TestCase
     assert_nil session.reload.scheduled_on
     @user.update!(study_minutes: 30)
     assert_equal schedule.clock.today, session.reload.scheduled_on
+  end
+
+  test "refresh enqueues lesson preparation when a lesson is missing in the prefetch window" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+    session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
+    StudySchedule.new(@user).rebuild!
+    assert_equal Date.new(2026, 10, 5), session.reload.scheduled_on
+
+    travel 1.day do
+      assert_enqueued_jobs 1, only: PrepareLessonsJob do
+        StudySchedule.new(@user.reload).refresh!
+      end
+    end
+  end
+
+  test "refresh skips lesson preparation when every lesson in the prefetch window is prepared" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+    session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
+    StudySchedule.new(@user).rebuild!
+    session.prepare_lesson!
+
+    travel 1.day do
+      assert_no_enqueued_jobs only: PrepareLessonsJob do
+        StudySchedule.new(@user.reload).refresh!
+      end
+    end
   end
 
   test "an exam prioritizes prerequisites ahead of an unrelated course" do
@@ -182,14 +258,14 @@ class StudyScheduleTest < ActiveSupport::TestCase
     end
   end
 
-  test "coursework additions publish final dates and prepare each new lesson" do
+  test "coursework additions publish final dates and prepare the new lessons once" do
     assert_final_batch_dates do |course|
       path = course.create_learning_path!(status: :ready)
       update = path.coursework_updates.create!(status: :ready, milestones: [
         { "title" => "Forces", "minutes" => 15 },
         { "title" => "Motion", "minutes" => 15 }
       ])
-      assert_enqueued_jobs 2, only: PrepareLessonsJob do
+      assert_enqueued_jobs 1, only: PrepareLessonsJob do
         update.apply!
       end
       assert update.reload.applied_at.present?
@@ -218,6 +294,43 @@ class StudyScheduleTest < ActiveSupport::TestCase
     assert_equal history, session.schedule_history
     session.update!(minutes: 30)
     assert_nil session.reload.scheduled_on
+  end
+
+  test "publishing many sessions enqueues lesson preparation once" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+    milestones = 30.times.map { |index| { "title" => "Topic #{index}", "minutes" => 15 } }
+
+    assert_enqueued_jobs 1, only: PrepareLessonsJob do
+      StudySession.publish!(path, milestones: milestones)
+    end
+    assert_equal 30, path.study_sessions.count
+  end
+
+  test "a rolled back publish enqueues no lesson preparation" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+
+    assert_no_enqueued_jobs only: PrepareLessonsJob do
+      assert_raises(RuntimeError) do
+        ApplicationRecord.transaction(requires_new: true) do
+          StudySession.publish!(path, milestones: [ { "title" => "Forces", "minutes" => 15 } ])
+          raise "stop"
+        end
+      end
+    end
+    assert_empty path.study_sessions
+  end
+
+  test "scheduling a review or a practice session enqueues lesson preparation once each" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+    session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 30)
+    schedule = StudySchedule.new(@user)
+
+    assert_enqueued_jobs 1, only: PrepareLessonsJob do
+      schedule.record_outcome!(session, outcome: "correct")
+    end
+    assert_enqueued_jobs 1, only: PrepareLessonsJob do
+      schedule.record_outcome!(session, outcome: "needs_practice")
+    end
   end
 
   test "a correct answer earns spaced reviews and stops after the last interval" do

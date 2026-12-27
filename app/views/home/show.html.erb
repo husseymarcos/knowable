@@ -4,7 +4,7 @@
 <% period = day.exam_period %>
 <% break_period = day.break_period %>
 <% exam_day_exams = day.exam_day_exams %>
-<%= turbo_frame_tag "study-calendar", target: "_top", "data-refresh-frame-url-value": (home_path if day.preparing? && !turbo_frame_request?), data: (day.preparing? ? { controller: "refresh-frame", refresh_frame_interval_value: 3000 } : {}) do %>
+<%= turbo_frame_tag "study-calendar", target: "_top", "data-refresh-frame-url-value": (home_path if day.preparing? && !turbo_frame_request?), data: (day.preparing? ? { controller: "refresh-frame", refresh_frame_interval_value: 3000, refresh_frame_signature_url_value: home_signature_path, refresh_frame_signature_value: day.preparing_signature } : {}) do %>
   <div class="content desk" id="today-view">
     <% unless mode == :semester %>
     <header class="desk-head<%= " exam-hero" if mode == :exam_day %><%= " break-hero" if mode == :break %>">
@@ -55,6 +55,7 @@
         <%= render "study_paths/path", path: day.path, today_tag: (mode == :semester ? :h1 : :h2), heading_id: (mode == :semester ? "page-title" : "path-today"), rest: capture { render "home/rest", day: day } %>
       <% end %>
       <%= render "home/next_class", day: day %>
+      <% day.path.inject_exam_sessions(period.exams) if mode == :exam_period && period %>
       <%= render "home/exam_period", day: day, period: period, light: mode == :exam_day if period %>
       <%= render "home/next_actions", actions: day.next_actions, dismissed_count: day.dismissed_next_actions.size %>
     <% end %>

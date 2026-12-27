@@ -1,0 +1,3 @@
+browser|(?:Pdf::Error|Ferrum::BinaryNotFoundError): Could not find an executable for the browser
+pdf-preview|MaterialTest#test_thumbnail_is_an_unprocessed_preview_for_PDFs[^\n]*\nExpected nil to be an instance of ActiveStorage::Preview
+slide-preview|MaterialTest#test_PowerPoint_thumbnails_use_and_cache_the_embedded_cover_image[^\n]*\nNoMethodError: undefined method 'new' for nil

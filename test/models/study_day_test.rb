@@ -12,6 +12,9 @@ class StudyDayTest < ActiveSupport::TestCase
     completed = path.study_sessions.create!(position: 0, topic: "Already studied", minutes: 15, completed_at: Time.current, scheduled_on: Date.new(2026, 10, 6))
     missed = path.study_sessions.create!(position: 1, topic: "Pick up here", minutes: 15)
     missed.assign_date!(Date.new(2026, 10, 5))
+    # scheduled_on is a planner input, so moving it into the past rebuilds now;
+    # the refresh on StudyDay no longer needs an exists? safety net to catch it.
+    assert_equal Date.new(2026, 10, 6), missed.reload.scheduled_on
 
     day = StudyDay.new(@user)
 
@@ -20,6 +23,52 @@ class StudyDayTest < ActiveSupport::TestCase
     assert_equal day.today, day.path.next_session.scheduled_on
     assert_equal Date.new(2026, 10, 5), day.path.next_session.original_scheduled_on
     assert_equal 30, day.minutes
+  end
+
+  test "sessions preload only the path and course columns today's views read" do
+    path = courses(:physics).create_learning_path!(status: :ready, milestones: [ { "title" => "Forces", "minutes" => 15, "sources" => [ "notes.txt" ] } ], source_notes: "wide notes", presentation_html: "<p>wide</p>")
+    session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
+    session.update_columns(scheduled_on: Date.new(2026, 10, 6))
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+    day = StudyDay.new(@user.reload)
+
+    sql = []
+    counter = ->(event) { sql << event.payload[:sql].to_s if event.payload[:name] != "SCHEMA" }
+    loaded = nil
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { loaded = day.sessions }
+
+    path_sql = sql.select { |query| query.include?(%(FROM "learning_paths")) }
+    assert path_sql.any?, "expected a learning_paths query, ran: #{sql.inspect}"
+    path_sql.each do |query|
+      assert_no_match(/"learning_paths"\."(source_notes|presentation_html)"/, query)
+      assert_includes query, %("learning_paths"."milestones")
+    end
+    assert_equal [ "notes.txt" ], loaded.first.sources
+    assert_equal courses(:physics).name, loaded.first.course.name
+    assert_equal courses(:physics).emoji, loaded.first.course.emoji
+    assert_raises(ActiveModel::MissingAttributeError) { loaded.first.learning_path.presentation_html }
+  end
+
+  test "building its path refreshes the schedule only once" do
+    path = courses(:physics).create_learning_path!(status: :ready)
+    session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
+    session.update_columns(scheduled_on: Date.new(2026, 10, 6))
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+
+    # In steady state refresh! runs no study_sessions check at all: past-due work
+    # can only arise from the clock moving (the refreshed_on date check) or from a
+    # scheduled_on write, which now invalidates the plan where it happens.
+    session_queries = 0
+    counter = lambda do |event|
+      if event.payload[:sql].to_s.match?(/FROM "study_sessions"/) && event.payload[:name] != "SCHEMA"
+        session_queries += 1
+      end
+    end
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      StudyDay.new(@user.reload).path
+    end
+
+    assert_equal 0, session_queries
   end
 
   test "fortnight marks two calendar weeks with planned, done and exam days" do

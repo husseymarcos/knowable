@@ -1,7 +1,7 @@
 <%# locals: (course:, overview:) %>
 <% materials = overview.materials %>
 <% preparing = materials.any?(&:in_flight?) %>
-<%= turbo_frame_tag dom_id(course, :materials), class: "materials-weeks", "data-refresh-frame-url-value": (course_path(course) if preparing && !turbo_frame_request?), data: (preparing ? { controller: "refresh-frame", refresh_frame_interval_value: 2000 } : {}) do %>
+<%= turbo_frame_tag dom_id(course, :materials), class: "materials-weeks", "data-refresh-frame-url-value": (course_path(course) if preparing && !turbo_frame_request?), data: (preparing ? { controller: "refresh-frame", refresh_frame_interval_value: 2000, refresh_frame_signature_url_value: course_materials_signature_path(course), refresh_frame_signature_value: overview.materials_signature } : {}) do %>
   <% groups = materials.group_by { |material| (overview.today - material.created_at.in_time_zone(Current.user.study_timezone).to_date).to_i.then { |age| age < 7 ? "This week" : age < 14 ? "Last week" : "Earlier" } } %>
   <% [ "This week", "Last week", "Earlier" ].each do |label| %>
     <% next unless groups[label] %>

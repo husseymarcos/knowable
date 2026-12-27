@@ -66,6 +66,24 @@ class Material::IntakeTest < ActiveSupport::TestCase
     assert result.accepted?
   end
 
+  test "a PowerPoint upload enqueues no preview job by default" do
+    course = courses(:compilers)
+
+    assert_no_enqueued_jobs only: PrepareMaterialPreviewJob do
+      result = Material::Intake.new(course).submit([ upload("lecture.pptx", Material::Intake::PPTX_TYPE) ])
+      assert result.accepted?
+    end
+  end
+
+  test "a PowerPoint upload with preview enqueues the preview job" do
+    course = courses(:compilers)
+
+    assert_enqueued_jobs 1, only: PrepareMaterialPreviewJob do
+      result = Material::Intake.new(course).submit([ upload("lecture.pptx", Material::Intake::PPTX_TYPE) ], preview: true)
+      assert result.accepted?
+    end
+  end
+
   test "a zip that is not named .pptx is refused" do
     course = courses(:compilers)
 
@@ -86,6 +104,19 @@ class Material::IntakeTest < ActiveSupport::TestCase
     # The room is measured as the batch arrives, so the student is told the room that was there,
     # not the room this batch just used up.
     assert_equal "Choose up to 3 files per course.", result.message
+  end
+
+  test "picker payload reports the intake remaining by default" do
+    course = courses(:compilers) # one fixture material
+
+    assert_equal Material::Intake.new(course).remaining_slots, Material::Intake.picker_payload(course).fetch(:remaining)
+  end
+
+  test "picker payload uses a given remaining, including zero, instead of recounting" do
+    course = courses(:compilers)
+
+    assert_equal 0, Material::Intake.picker_payload(course, remaining: 0).fetch(:remaining)
+    assert_equal 7, Material::Intake.picker_payload(course, remaining: 7).fetch(:remaining)
   end
 
   private

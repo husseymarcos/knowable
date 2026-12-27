@@ -7,7 +7,7 @@ class ClassRemindersJob < ApplicationJob
     now = Time.current
     cutoff = now + REMINDER_WINDOW
 
-    due_subscriptions.find_in_batches do |batch|
+    due_subscriptions(now, cutoff).find_in_batches do |batch|
       user_ids = batch.map { |subscription| subscription.session.user_id }.uniq
       periods_by_user = ExamPeriod.where(user_id: user_ids)
         .active_or_upcoming_on(now.to_date - 1.day)
@@ -36,18 +36,33 @@ class ClassRemindersJob < ApplicationJob
       exam_period = Array(periods).select { |period| period.break_ends_on > local_today }.last
       clock = StudyClock.new(user, now: now, today: local_today, exam_period: exam_period)
 
-      user.courses.filter_map do |course|
+      # Courses without a class time have no next meeting; skip building one.
+      user.courses.select { |course| course.class_time.present? }.filter_map do |course|
         starts_at = ClassMeetings.new(course, clock: clock).next_at
         [ course.id, starts_at.iso8601 ] if starts_at && starts_at <= cutoff
       end
     end
 
-    def due_subscriptions
-      PushSubscription
+    def due_subscriptions(now, cutoff)
+      subscriptions = PushSubscription
         .joins(session: { user: :courses })
         .merge(Session.active)
         .where.not(courses: { class_time: [ nil, "" ] })
-        .includes(session: { user: :courses })
         .distinct
+
+      # Resolve each wall time once, including times Rails advances across a
+      # DST gap. ClassMeetings#next_at still checks weekdays and exam breaks.
+      pairs = subscriptions.pluck("users.study_timezone", "courses.class_time")
+      candidates = pairs.group_by(&:first).filter_map do |timezone, times|
+        zone = Time.find_zone!(timezone)
+        today = now.in_time_zone(zone).to_date
+        dates = today..cutoff.in_time_zone(zone).to_date
+        due_times = times.filter_map do |_, time|
+          time if dates.any? { |date| ClassMeetings.local_start(date, time, zone).between?(now, cutoff) }
+        end
+        subscriptions.where(users: { study_timezone: timezone }, courses: { class_time: due_times }) if due_times.any?
+      end
+
+      (candidates.reduce(:or) || subscriptions.none).includes(session: { user: :courses })
     end
 end

@@ -47,7 +47,7 @@ class OnboardingsController < ApplicationController
     end
 
     def build_onboarding(requested_step: params[:step])
-      materials = @course&.persisted? ? @course.materials.with_attached_file.reverse_chronologically.load : []
+      materials = @course&.persisted? ? Material.preload_preview_images(@course.materials.with_attached_file.reverse_chronologically.load) : []
       Course::Onboarding.new(@course, materials: materials, requested_step: requested_step)
     end
 end

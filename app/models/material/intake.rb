@@ -30,7 +30,9 @@ class Material::Intake
   # from waiting behind an upload already in flight. The lock is left for the one case that
   # mutates: admitting a batch, where room is measured and records are created together. An
   # empty result needs no room at all, so its slot count is deferred until someone reads it.
-  def submit(files)
+  # preview: only the onboarding door passes true, because only its shelf renders a PPTX
+  # thumbnail. Every other door (and the default) skips the preview download/unzip entirely.
+  def submit(files, preview: false)
     files = Array(files).compact_blank
     return Result.new(outcome: :empty, remaining_slots: deferred_slots) if files.empty?
 
@@ -43,7 +45,7 @@ class Material::Intake
 
       # Material's after_create_commit enqueues the processing job, and config sets
       # enqueue_after_transaction_commit, so no job runs before this batch commits.
-      materials = files.map { |file| @course.materials.create!(file: file) }
+      materials = files.map { |file| create_material(file, preview:) }
       Result.new(outcome: :ok, remaining_slots: slots, materials: materials)
     end
   end
@@ -83,12 +85,14 @@ class Material::Intake
   # cannot know what is inside a file, so a renamed file passes here and is refused on arrival. It
   # also cannot see a folder's relative path, which is why skip_hidden exists with no server
   # counterpart — a webkitdirectory upload sends the bare filename and nothing else.
-  def self.picker_payload(course)
+  def self.picker_payload(course, remaining: nil)
     {
       mime_types: ACCEPTED_TYPES,
       extensions: ACCEPTED_EXTENSIONS,
       max_bytes: MAX_SIZE,
-      remaining: new(course).remaining_slots,
+      # A display caller that already computed the room passes it in; absent one,
+      # intake reads it fresh here.
+      remaining: remaining.nil? ? new(course).remaining_slots : remaining,
       # Client policy. The server never sees the path, and its human size helper counts in 1024
       # while the browser counts in 1000.
       skip_hidden: true,
@@ -101,6 +105,14 @@ class Material::Intake
   end
 
   private
+    def create_material(file, preview: false)
+      material = @course.materials.new(file: file)
+      material.preview_requested = true if preview
+      material.save!
+      material.persist_preview_request! if preview
+      material
+    end
+
     # A full course keeps its refusal ahead of the file's, as it did while this check lived under
     # the lock. The plan is only consulted when the course and batch could cross the smallest
     # allowance; below that bound no tier can be full, so the lookup is skipped.

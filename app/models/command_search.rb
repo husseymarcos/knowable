@@ -39,8 +39,9 @@ class CommandSearch
   end
 
   def courses
-    available = @user.courses.reverse_chronologically.to_a
-    return available.first(4) if query.blank?
+    return @user.courses.select(:id, :name, :emoji).reverse_chronologically.limit(4).to_a if query.blank?
+
+    available = @user.courses.select(:id, :name, :emoji).reverse_chronologically.to_a
 
     available.filter_map do |course|
       score = score_fields([ [ course.name, FIELD_WEIGHTS.fetch(:topic) ] ])
@@ -60,12 +61,15 @@ class CommandSearch
 
   private
     def recent_matches
-      searchable_lessons.limit(5).map { |lesson| Match.new(lesson:, excerpt: nil, anchor: nil, score: 0) }
+      searchable_lessons(revision: false).limit(5).map { |lesson| Match.new(lesson:, excerpt: nil, anchor: nil, score: 0) }
     end
 
     def ranked_lessons
-      candidate_lessons.filter_map do |lesson|
-        document = search_document(lesson.current_revision)
+      candidates = candidate_lessons.to_a
+      documents = search_documents_for(candidates)
+
+      candidates.filter_map do |lesson|
+        document = documents.fetch(lesson)
         score = score_words([
           [ words(lesson.title), FIELD_WEIGHTS.fetch(:title) ],
           [ words(lesson.study_session.topic), FIELD_WEIGHTS.fetch(:topic) ],
@@ -103,27 +107,63 @@ class CommandSearch
       searchable_lessons.where(id: ids).in_order_of(:id, ids)
     end
 
-    def searchable_lessons
+    # Recent (blank-query) results render only title, minutes, and course, so
+    # their revision HTML stays unloaded; ranked matches need it preloaded.
+    def searchable_lessons(revision: true)
+      preloads = [ study_session: { learning_path: :course } ]
+      preloads.unshift(:current_revision) if revision
       @user.lessons.select(:id, :title, :status, :study_session_id, :current_revision_id, :updated_at)
         .ready.where.not(current_revision_id: nil)
-        .includes(:current_revision, study_session: { learning_path: :course })
+        .includes(preloads)
         .order(updated_at: :desc)
     end
 
     def search_document(revision)
       Rails.cache.fetch([ "lesson-search-v3", revision.cache_key_with_version ], expires_in: 7.days) do
-        structure = StudyDocument.read_persisted(revision.html)
-        sections = structure.sections.map(&:text)
-        {
-          sections: sections,
-          text: structure.text,
-          section_words: sections.map { |text| words(text) },
-          section_terms: sections.map { |text| excerpt_terms(text) },
-          text_terms: excerpt_terms(structure.text),
-          heading_words: words(structure.headings),
-          words: words(structure.text)
-        }
+        compute_search_document(revision)
       end
+    end
+
+    # One read_multi for all candidates (vs a fetch per candidate, each a
+    # SolidCache trip in production); misses are computed from the already
+    # included current_revision and batched into one write_multi. Values are
+    # always 7-key Hashes, so key? harmlessly distinguishes hit from miss.
+    def search_documents_for(lessons)
+      return {} if lessons.empty?
+
+      keys = lessons.to_h do |lesson|
+        [ lesson, ActiveSupport::Cache.expand_cache_key([ "lesson-search-v3", lesson.current_revision.cache_key_with_version ]) ]
+      end
+      cached = Rails.cache.read_multi(*keys.values)
+      documents = {}
+      writes = {}
+
+      keys.each do |lesson, key|
+        if cached.key?(key)
+          documents[lesson] = cached[key]
+        else
+          document = compute_search_document(lesson.current_revision)
+          documents[lesson] = document
+          writes[key] = document
+        end
+      end
+      Rails.cache.write_multi(writes, expires_in: 7.days) if writes.any?
+
+      documents
+    end
+
+    def compute_search_document(revision)
+      structure = StudyDocument.read_persisted(revision.html)
+      sections = structure.sections.map(&:text)
+      {
+        sections: sections,
+        text: structure.text,
+        section_words: sections.map { |text| words(text) },
+        section_terms: sections.map { |text| excerpt_terms(text) },
+        text_terms: excerpt_terms(structure.text),
+        heading_words: words(structure.headings),
+        words: words(structure.text)
+      }
     end
 
     def excerpt_terms(text)

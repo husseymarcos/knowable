@@ -4,7 +4,7 @@
 <% materials_preparing = onboarding.preparing? %>
 <% controllers = [] %>
 <% controllers << "refresh-frame" if materials_preparing %>
-<%= turbo_frame_tag "onboarding_materials", "data-refresh-frame-url-value": (onboarding_path if materials_preparing && !turbo_frame_request?), data: ({ controller: controllers.join(" "), refresh_frame_interval_value: 2000 } if controllers.any?) do %>
+<%= turbo_frame_tag "onboarding_materials", "data-refresh-frame-url-value": (onboarding_path if materials_preparing && !turbo_frame_request?), data: ({ controller: controllers.join(" "), refresh_frame_interval_value: 2000, refresh_frame_signature_url_value: onboarding_signature_path, refresh_frame_signature_value: onboarding.materials_signature } if controllers.any?) do %>
   <% if materials.any? %>
     <div class="onboarding-materials-tools" data-controller="dialog">
       <div><strong>Your study shelf</strong><p><%= pluralize(materials.size, "file") %>, organized by format.</p></div>

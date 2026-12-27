@@ -18,17 +18,6 @@ gem "sqlite-vec", "~> 0.1.9", require: "sqlite_vec"
 gem "pdf-reader", "~> 2.16"
 gem "image_processing", "~> 2.3"
 gem "ruby-vips", "~> 2.0", require: false
-gem "rexml", "~> 3.5"
-gem "rouge", "~> 5.1"
-gem "rubyzip", "~> 3.7"
-gem "resend", "~> 1.24"
-gem "ruby_llm", "~> 2.2"
-gem "pay", "~> 13.9"
-# Pay loads its Lemon Squeezy processor only when this client gem is installed.
-gem "lemonsqueezy", "~> 1.1"
-
-# PostHog analytics
-gem "posthog-rails"
 
 # S3-compatible storage adapter for Cloudflare R2
 # (R2 provides an S3-compatible API, so Active Storage uses the AWS SDK)
@@ -60,10 +49,6 @@ group :development do
   gem "web-console"
 end
 
-group :test do
-  gem "minitest-mock", require: false
-end
-
 group :development, :test do
   # Parse CSS in the frontend structure and syntax check.
   gem "crass", "~> 1.0"
@@ -82,7 +67,5 @@ group :development, :test do
 end
 
 gem "ferrum", "~> 1.0"
-
-gem "web-push", "~> 3.1"
 
 gem "solid_cable", "~> 4.1"

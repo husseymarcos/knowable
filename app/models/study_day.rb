@@ -48,8 +48,16 @@ class StudyDay
   end
 
   def sessions
-    @sessions ||= user.study_sessions.includes(learning_path: :course)
-      .where(scheduled_on: today).chronological.to_a
+    @sessions ||= begin
+      loaded = user.study_sessions.where(scheduled_on: today).chronological.to_a
+      # Narrow preloads, one level at a time: today's views read milestones
+      # (via session.sources) and the course identity (id/name/emoji/color)
+      # through the path, never its wide text columns.
+      ActiveRecord::Associations::Preloader.new(records: loaded, associations: :learning_path, scope: LearningPath.select(:id, :course_id, :milestones)).call
+      paths = loaded.map(&:learning_path).compact.uniq(&:id)
+      ActiveRecord::Associations::Preloader.new(records: paths, associations: :course, scope: Course.select(:id, :name, :emoji, :color)).call
+      loaded
+    end
   end
 
   def minutes = @minutes ||= sessions.sum(&:minutes)
@@ -82,7 +90,7 @@ class StudyDay
   end
 
   # Everything learned, planned and examined, as one scroll through time.
-  def path = @path ||= StudyPath.new(user, clock: clock)
+  def path = @path ||= StudyPath.new(user, clock: clock, refresh: false)
 
   # The course an empty path points to: its plan cannot start without files.
   def course_needing_coursework
@@ -134,6 +142,12 @@ class StudyDay
   end
 
   def preparing? = preparing_courses.any?
+
+  # The signature the poller compares against what is already on screen: one
+  # tiny pluck of the student's paths, never the StudyPath/session loads.
+  def preparing_signature(now: Time.current)
+    LearningPath.preparing_signature_for(user, now: now)
+  end
 
   private
     attr_reader :user, :schedule

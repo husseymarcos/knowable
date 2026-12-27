@@ -23,11 +23,50 @@ class Summary < ApplicationRecord
 
   # Cached card metadata so listing summaries avoids re-parsing every summary's HTML.
   def card_metadata
-    return { preview: preview, section_count: section_count, reading_minutes: reading_minutes } unless persisted?
+    if @preloaded_card_metadata && @preloaded_card_metadata.first == cache_key_with_version
+      return @preloaded_card_metadata.last
+    end
+    return compute_card_metadata unless persisted?
 
     Rails.cache.fetch([ "summary-card-meta-v1", cache_key_with_version ], expires_in: 7.days) do
-      { preview: preview, section_count: section_count, reading_minutes: reading_minutes }
+      compute_card_metadata
     end
+  end
+
+  # Warms card metadata for already-loaded (possibly partial, content-less)
+  # records in bulk: one read_multi for hits, and at most one extra query
+  # loading content for just the misses, parsed on those full records.
+  def self.preload_card_metadata(records)
+    ready = records.select { |record| record.persisted? && record.has_attribute?(:status) && record.ready? }
+    return records if ready.empty?
+
+    keys = ready.to_h { |record| [ record, record.send(:card_metadata_cache_key) ] }
+    cached = Rails.cache.read_multi(*keys.values)
+    misses = []
+
+    keys.each do |record, key|
+      if cached.key?(key)
+        record.send(:store_preloaded_card_metadata, cached[key])
+      else
+        misses << record
+      end
+    end
+    return records if misses.empty?
+
+    full_by_id = where(id: misses.map(&:id)).select(:id, :content, :updated_at).index_by(&:id)
+    entries = {}
+
+    misses.each do |record|
+      full = full_by_id[record.id]
+      next unless full
+
+      metadata = full.card_metadata
+      entries[keys[record]] = metadata
+      record.send(:store_preloaded_card_metadata, metadata)
+    end
+    Rails.cache.write_multi(entries, expires_in: 7.days) if entries.any?
+
+    records
   end
 
   def shared? = shared_at.present?
@@ -42,14 +81,24 @@ class Summary < ApplicationRecord
       publish! { update!(title: document.title, content: document.content, language: course.language) }
     end
     @document = nil
+    @citation_references = nil
+    @preloaded_card_metadata = nil
   end
 
   def citation_references
-    ids = source_material_ids.presence || (course.materials.ready.ids unless extra_request.present?) || []
-    references = course.materials.where(id: ids).joins(:file_attachment).with_attached_file.map do |material|
-      { "material_id" => material.id, "filename" => material.filename }
+    @citation_references ||= begin
+      materials =
+        if source_material_ids.blank? && extra_request.blank?
+          course.materials.where(id: course.materials.ready.select(:id)).joins(:file_attachment).with_attached_file.to_a
+        else
+          ids = source_material_ids.presence || (course.materials.ready.ids unless extra_request.present?) || []
+          course.materials.where(id: ids).joins(:file_attachment).with_attached_file.to_a
+        end
+      references = materials.map do |material|
+        { "material_id" => material.id, "filename" => material.filename }
+      end
+      SourceCitations.lookup(course, references, materials: materials)
     end
-    SourceCitations.lookup(course, references)
   end
 
   # Renders once per document revision, then serves the stored bytes so a repeat
@@ -67,6 +116,26 @@ class Summary < ApplicationRecord
   end
 
   private
+    def card_metadata_cache_key
+      ActiveSupport::Cache.expand_cache_key([ "summary-card-meta-v1", cache_key_with_version ])
+    end
+
+    def store_preloaded_card_metadata(metadata)
+      @preloaded_card_metadata = [ cache_key_with_version, metadata ]
+    end
+
+    # Computes metadata from content. A partial record selected without
+    # content loads just that column so card_metadata never crashes on
+    # a MissingAttributeError when preload was skipped.
+    def compute_card_metadata
+      unless has_attribute?(:content)
+        persisted_content = self.class.select(:content).find(id).content
+        @document = nil
+        write_attribute(:content, persisted_content)
+      end
+      { preview: preview, section_count: section_count, reading_minutes: reading_minutes }
+    end
+
     def pdf_cache_key
       ActiveSupport::Digest.hexdigest([ title, language, content ].to_json)
     end

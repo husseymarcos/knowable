@@ -353,11 +353,148 @@ class ExamPeriodTest < ActiveSupport::TestCase
     )
     assert_empty period.exams_on(Date.new(2026, 10, 10))
     assert_equal [ exam ], period.exams_on(Date.new(2026, 10, 14))
+    assert_equal [ exam.id ], period.final_exams.map(&:id)
 
     retake = course.exams.create!(title: "Retake", date: Date.new(2026, 10, 18), retake_of: exam)
     exam.update!(outcome: "rough")
     period.replace_final!(exam, with: retake)
     assert_equal [ retake ], period.exams_on(Date.new(2026, 10, 18))
+    assert_equal [ retake.id ], period.final_exams.map(&:id)
+  end
+
+  test "final_exams loads once for every course and returns an array" do
+    courses_with_finals = 3.times.map do |index|
+      course = @user.courses.create!(name: "Memo course #{index}")
+      [ course, course.exams.create!(title: "Final #{index}", date: Date.new(2026, 10, 10 + index)) ]
+    end
+    period = build_period(final_exam_ids: courses_with_finals.map { |_, exam| exam.id })
+    period.save!
+
+    assert_queries_match(/FROM "exams"/, count: 1) do
+      assert_equal courses_with_finals.map(&:last), courses_with_finals.map { |course, _| period.setup_exam_for(course) }
+    end
+    assert_no_queries do
+      courses_with_finals.each { |course, _| period.setup_exam_for(course) }
+      assert_equal courses_with_finals.map(&:last), period.final_exams
+    end
+    assert_kind_of Array, period.final_exams
+  end
+
+  test "final_exams is an empty array when no finals are stored" do
+    period = build_period
+    period.save!
+
+    assert_equal [], period.final_exams
+  end
+
+  test "assigning final_exam_ids directly invalidates the memoized finals" do
+    course = @user.courses.create!(name: "Direct")
+    first = course.exams.create!(title: "First", date: Date.new(2026, 10, 10))
+    second = course.exams.create!(title: "Second", date: Date.new(2026, 10, 12))
+    period = build_period(final_exam_ids: [ first.id ])
+    period.save!
+    assert_equal [ first ], period.final_exams
+
+    period.final_exam_ids = [ second.id ]
+    period.save!
+
+    assert_equal [ second ], period.final_exams
+    assert_equal second, period.setup_exam_for(course)
+  end
+
+  test "paused_courses loads once narrowly for any? and each and returns an array" do
+    first = @user.courses.create!(name: "Paused one", emoji: "📚")
+    second = @user.courses.create!(name: "Paused two", emoji: "🧠")
+    period = build_period(paused_course_ids: [ first.id, second.id ])
+    period.save!
+
+    sql = []
+    counter = ->(event) { sql << event.payload[:sql].to_s if event.payload[:name] != "SCHEMA" }
+    paused = nil
+    names = nil
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      paused = period.paused_courses
+      names = paused.each_with_index.map { |course, _index| [ course.name, course.emoji ] } if paused.any?
+    end
+
+    course_sql = sql.select { |query| query.include?(%(FROM "courses")) }
+    assert_equal 1, course_sql.size, "expected one courses query, ran: #{sql.inspect}"
+    assert_equal 1, sql.size, "expected only the courses query, ran: #{sql.inspect}"
+    assert_includes course_sql.first, %("courses"."id")
+    assert_includes course_sql.first, %("courses"."name")
+    assert_includes course_sql.first, %("courses"."emoji")
+    assert_no_match(/SELECT \*|EXISTS|"courses"\."(description|teaching_notes|class_days|class_time|meeting_url|language|color)"/, course_sql.first)
+    assert_equal [ [ "Paused one", "📚" ], [ "Paused two", "🧠" ] ].sort, names.sort
+    assert_kind_of Array, paused
+
+    assert_no_queries do
+      assert period.paused_courses.any?
+      period.paused_courses.each { |course| course.name }
+    end
+  end
+
+  test "assigning paused_course_ids directly invalidates the memoized paused courses" do
+    first = @user.courses.create!(name: "First paused")
+    second = @user.courses.create!(name: "Second paused")
+    period = build_period(paused_course_ids: [ first.id ])
+    period.save!
+    assert_equal [ first.id ], period.paused_courses.map(&:id)
+
+    period.paused_course_ids = [ second.id ]
+    assert_equal [ second.id ], period.paused_courses.map(&:id)
+
+    period.update!(paused_course_ids: [ first.id, second.id ])
+    assert_equal [ first.id, second.id ].sort, period.paused_courses.map(&:id).sort
+  end
+
+  test "configure! with a warm paused_courses memo returns the reconfigured paused courses" do
+    was_paused = @user.courses.create!(name: "Was paused")
+    now_paused = @user.courses.create!(name: "Now paused")
+    period = build_period(paused_course_ids: [ was_paused.id ])
+    period.save!
+    assert_equal [ was_paused.id ], period.paused_courses.map(&:id)
+
+    period.configure!(
+      starts_on: "2026-10-05",
+      ends_on: Date.new(2026, 10, 20),
+      break_weeks: "1",
+      daily_minutes: "120",
+      finals: {
+        was_paused.id => { date: "2026-10-15", has_final: true },
+        now_paused.id => { has_final: false }
+      }
+    )
+
+    assert_includes period.paused_courses.map(&:id), now_paused.id
+    assert_not_includes period.paused_courses.map(&:id), was_paused.id
+  end
+
+  test "configure! with a warm memo creates and updates finals across courses" do
+    stored_course = @user.courses.create!(name: "Stored")
+    stored = stored_course.exams.create!(title: "Stored final", date: Date.new(2026, 10, 12))
+    created_course = @user.courses.create!(name: "Created")
+    period = build_period(final_exam_ids: [ stored.id ])
+    period.save!
+    assert_equal [ stored ], period.final_exams
+
+    period.configure!(
+      starts_on: "2026-10-05",
+      ends_on: Date.new(2026, 10, 20),
+      break_weeks: "1",
+      daily_minutes: "120",
+      finals: {
+        created_course.id => { date: "2026-10-15", has_final: true },
+        stored_course.id => { date: "2026-10-14", has_final: true }
+      }
+    )
+
+    created = created_course.exams.sole
+    assert_equal Date.new(2026, 10, 15), created.date
+    assert_equal Date.new(2026, 10, 14), stored.reload.date
+    assert_equal [ stored.id, created.id ].sort, period.final_exam_ids.sort
+    assert_equal [ stored, created ], period.final_exams
+    assert_equal created, period.setup_exam_for(created_course)
+    assert_equal Date.new(2026, 10, 14), period.setup_exam_for(stored_course).date
   end
 
   private

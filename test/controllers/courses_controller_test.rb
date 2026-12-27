@@ -49,6 +49,25 @@ class CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "a study-plan frame request renders only the path partial" do
+    get course_path(@course), headers: { "Turbo-Frame" => "study_plan_course_#{@course.id}" }
+
+    assert_response :success
+    assert_select "turbo-frame#study_plan_course_#{@course.id}"
+    assert_select ".path-empty h2", text: "Preparing your lessons."
+    assert_select ".course-tabs", count: 0
+    assert_select ".content.course-home", count: 0
+  end
+
+  test "a full course request still renders the whole page including the study-plan frame" do
+    get course_path(@course)
+
+    assert_response :success
+    assert_select ".course-tabs"
+    assert_select "turbo-frame#study_plan_course_#{@course.id}"
+    assert_select ".path-empty h2", text: "Preparing your lessons."
+  end
+
   test "adding a second course explains Pro and refuses creation" do
     get new_course_path
 

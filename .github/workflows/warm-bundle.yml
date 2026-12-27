@@ -1,0 +1,21 @@
+name: Warm Bundler cache
+
+# PR caches are scoped to their merge ref. Seed main so other PRs can reuse it.
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - Gemfile.lock
+      - .ruby-version
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true

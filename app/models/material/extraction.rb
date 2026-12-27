@@ -1,8 +1,6 @@
 require "open3"
 require "pdf/reader"
-require "zip"
 require "nokogiri"
-require "rexml/document"
 
 class Material::Extraction
   MAX_PPTX_SLIDES = 250
@@ -63,21 +61,17 @@ class Material::Extraction
     end
 
     def docx_text(source)
-      xml = Nokogiri::XML(source) { |config| config.strict.nonet }
-      # Keep entity declarations and parser errors on the existing parser's path.
-      return legacy_docx_text(source) if xml.internal_subset
+      t_texts(Nokogiri::XML(source) { |config| config.strict.nonet })
+    rescue Nokogiri::XML::SyntaxError
+      # Malformed documents still yield their text runs; the source is
+      # already size-capped by read_entry and nonet blocks external entities.
+      t_texts(Nokogiri::XML(source) { |config| config.nonet.recover })
+    end
 
+    def t_texts(xml)
       xml.xpath("//*[local-name()='t']").map do |element|
         element.children.find { |child| child.text? || child.cdata? }&.text
       end.join(" ")
-    rescue Nokogiri::XML::SyntaxError
-      legacy_docx_text(source)
-    end
-
-    def legacy_docx_text(source)
-      runs = []
-      REXML::Document.new(source).each_recursive { |element| runs << element.text if element.name == "t" }
-      runs.join(" ")
     end
 
     def extract_pptx(data)

@@ -18,7 +18,7 @@ class GenerateJobTest < ActiveJob::TestCase
   end
 
   test "transient database and upstream failures retry generation" do
-    [ ActiveRecord::StatementTimeout, RubyLLM::RateLimitError, Faraday::ConnectionFailed ].each do |error_class|
+    [ ActiveRecord::StatementTimeout, Ai::OpenAi::RateLimitError, Ai::OpenAi::ConnectionError ].each do |error_class|
       summary = courses(:physics).summaries.create!(extra_request: "Motion")
       summary.update_columns(status: "error", error_message: "raw internals")
 

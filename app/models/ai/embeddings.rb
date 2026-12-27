@@ -1,17 +1,17 @@
 class Ai::Embeddings
   extend AdapterSwappable
 
-  class RubyLLMAdapter
+  class OpenAiAdapter
     BATCH_SIZE = 256
     MAX_CONCURRENCY = 4
 
     def embed(inputs)
       batches = inputs.each_slice(BATCH_SIZE).to_a
       return [] if batches.empty?
-      return RubyLLM.embed(batches.first).vectors if batches.size == 1
+      return Ai::OpenAi.embed(batches.first) if batches.size == 1
 
       batches.each_slice(MAX_CONCURRENCY).flat_map do |wave|
-        wave.map { |batch| Thread.new { RubyLLM.embed(batch).vectors } }.flat_map(&:value)
+        wave.map { |batch| Thread.new { Ai::OpenAi.embed(batch) } }.flat_map(&:value)
       end
     end
   end
@@ -25,7 +25,7 @@ class Ai::Embeddings
     end
   end
 
-  mattr_accessor :adapter, default: RubyLLMAdapter.new
+  mattr_accessor :adapter, default: OpenAiAdapter.new
 
   def self.embed(inputs)
     adapter.embed(inputs)
