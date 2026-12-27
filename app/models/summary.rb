@@ -86,10 +86,11 @@ class Summary < ApplicationRecord
 
   def citation_references
     ids = source_material_ids.presence || (course.materials.ready.ids unless extra_request.present?) || []
-    references = course.materials.where(id: ids).joins(:file_attachment).with_attached_file.map do |material|
+    materials = course.materials.where(id: ids).joins(:file_attachment).with_attached_file.to_a
+    references = materials.map do |material|
       { "material_id" => material.id, "filename" => material.filename }
     end
-    SourceCitations.lookup(course, references)
+    SourceCitations.lookup(course, references, materials: materials)
   end
 
   # Renders once per document revision, then serves the stored bytes so a repeat

@@ -3,8 +3,9 @@
 # document was generated. A filename shared by two materials stays unlinked, because
 # the prose cannot say which one it meant.
 module SourceCitations
-  def self.lookup(course, references)
-    materials = course.materials.where(id: references.map { |reference| reference["material_id"] }).index_by(&:id)
+  def self.lookup(course, references, materials: nil)
+    materials ||= course.materials.where(id: references.map { |reference| reference["material_id"] }).includes(file_attachment: :blob)
+    materials = materials.index_by(&:id)
     references.filter_map do |reference|
       filename = reference["filename"].to_s
       material = materials[reference["material_id"]]
