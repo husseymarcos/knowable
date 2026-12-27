@@ -134,11 +134,20 @@ class Course::Overview
         return {} unless path
 
         milestones = path.milestones
-        path.study_sessions.pluck(:id, :position, :scheduled_on)
-          .sort_by { |id, position, scheduled_on| [ scheduled_on || Date.new(9999), position, id ] }
-          .each_with_object({}) do |(id, position, scheduled_on), index|
-            session = StudySession.new(id: id, learning_path: path, position: position, scheduled_on: scheduled_on)
-            Array(milestones[position]&.[]("sources")).map { |source| source_key(source) }.uniq.each do |name|
+        # Full course shows already loaded @sessions (identity/progress render
+        # first) with exactly these columns; only the materials frame, which
+        # builds a fresh Overview, needs the pluck.
+        session_rows = if instance_variable_defined?(:@sessions)
+          @sessions
+        else
+          path.study_sessions.pluck(:id, :position, :scheduled_on).map do |id, position, scheduled_on|
+            StudySession.new(id: id, learning_path: path, position: position, scheduled_on: scheduled_on)
+          end
+        end
+        session_rows
+          .sort_by { |session| [ session.scheduled_on || Date.new(9999), session.position, session.id ] }
+          .each_with_object({}) do |session, index|
+            Array(milestones[session.position]&.[]("sources")).map { |source| source_key(source) }.uniq.each do |name|
               (index[name] ||= []) << session
             end
           end
