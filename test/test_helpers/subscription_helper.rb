@@ -4,10 +4,10 @@ module SubscriptionHelper
   end
 
   def subscription_for(user, status:, ends_at: nil, pause_starts_at: nil, trial_ends_at: nil)
-    customer = Pay::Customer.find_or_create_by!(owner: user, processor: :lemon_squeezy) do |record|
+    customer = Billing::Customer.find_or_create_by!(owner: user, processor: :lemon_squeezy) do |record|
       record.default = true
     end
-    Pay::Subscription.create!(
+    Billing::Subscription.create!(
       customer: customer,
       processor_id: "sub_#{SecureRandom.hex(8)}",
       processor_plan: "plan_pro",

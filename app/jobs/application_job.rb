@@ -1,14 +1,9 @@
 class ApplicationJob < ActiveJob::Base
   TRANSIENT_ERRORS = [
     ActiveRecord::StatementTimeout,
-    RubyLLM::RateLimitError,
-    RubyLLM::ServerError,
-    RubyLLM::ServiceUnavailableError,
-    RubyLLM::OverloadedError,
-    Faraday::TimeoutError,
-    Faraday::ConnectionFailed,
-    Faraday::ServerError,
-    Faraday::TooManyRequestsError
+    Ai::OpenAi::RateLimitError,
+    Ai::OpenAi::ServerError,
+    Ai::OpenAi::ConnectionError
   ].freeze
 
   retry_on ActiveRecord::Deadlocked, wait: :polynomially_longer, attempts: 3

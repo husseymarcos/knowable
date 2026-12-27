@@ -3,11 +3,10 @@ class Ai::Client
 
   DEFAULT_MODEL = "gpt-6-luna".freeze
   DEFAULT_MAX_OUTPUT_TOKENS = 8_000
-  class RubyLLMAdapter
+  class OpenAiAdapter
     def chat(model:, instructions:, prompt:, max_output_tokens: DEFAULT_MAX_OUTPUT_TOKENS)
-      options = model == DEFAULT_MODEL ? { provider: :openai, assume_model_exists: true } : {}
       ActiveSupport::Notifications.instrument("chat.ai_client", model: model, max_output_tokens: max_output_tokens) do |payload|
-        response = RubyLLM.chat(model: model, **options).with_instructions(instructions).with_max_output_tokens(max_output_tokens).ask(prompt)
+        response = Ai::OpenAi.chat(model: model, instructions: instructions, prompt: prompt, max_output_tokens: max_output_tokens)
         payload[:finish_reason] = response.finish_reason
         payload[:input_tokens] = response.input_tokens if response.respond_to?(:input_tokens)
         payload[:output_tokens] = response.output_tokens if response.respond_to?(:output_tokens)
@@ -44,7 +43,7 @@ class Ai::Client
     end
   end
 
-  mattr_accessor :adapter, default: RubyLLMAdapter.new
+  mattr_accessor :adapter, default: OpenAiAdapter.new
 
   def self.chat(model: DEFAULT_MODEL, **arguments)
     adapter.chat(model: model, **arguments)

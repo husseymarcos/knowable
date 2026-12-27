@@ -1,5 +1,3 @@
-require "zip"
-
 class Material < ApplicationRecord
   enum :status, { pending: "pending", processing: "processing", ready: "ready", error: "error" }, validate: true
 

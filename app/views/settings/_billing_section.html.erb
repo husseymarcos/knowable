@@ -12,7 +12,7 @@
         <span><%= plan.free? ? "One course, with up to #{plan.limit_for(:materials)} files." : "Unlimited courses, with up to #{plan.limit_for(:materials)} files in each." %></span>
       </div>
       <div class="settings-row-val">
-        <% if user.pay_subscriptions.active.exists? %>
+        <% if user.paid_subscriptions.exists? %>
           <%= button_to "Manage billing", billing_portal_path, class: "btn secondary", form: { data: { turbo: false } } %>
         <% else %>
           <%= link_to "Explore Pro", pricing_path, class: "btn settings-upgrade" %>

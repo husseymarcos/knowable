@@ -6,17 +6,15 @@ module Billing
       # not configured, say so instead of taking the student's money on the wrong plan.
       return unavailable("Annual billing is not available right now. Monthly billing is.") unless variant
 
-      checkout = Current.user.payment_processor.checkout(
+      checkout_url = LemonSqueezy.create_checkout(
         variant_id: variant,
-        checkout_data: {
-          email: Current.user.email,
-          name: Current.user.name,
-          custom: { passthrough: Pay::LemonSqueezy.passthrough(owner: Current.user) }
-        }
+        email: Current.user.email,
+        name: Current.user.name,
+        passthrough: Current.user.to_sgid.to_s
       )
       track_event("checkout_initiated", billing_interval: interval)
-      redirect_to Billing::TrustedRedirect.verify!(checkout.url), allow_other_host: true
-    rescue Billing::TrustedRedirect::Untrusted, Pay::Error, ::LemonSqueezy::Error, Faraday::Error => error
+      redirect_to Billing::TrustedRedirect.verify!(checkout_url), allow_other_host: true
+    rescue Billing::TrustedRedirect::Untrusted, LemonSqueezy::Error => error
       # A provider failure is not the student's fault and must not read as a crash. The detail
       # stays in the log; the page never sees the provider's words or our credentials.
       Rails.logger.error("[checkout] #{interval} checkout failed: #{error.class}: #{error.message}")

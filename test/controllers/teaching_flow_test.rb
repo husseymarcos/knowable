@@ -74,7 +74,7 @@ class TeachingFlowTest < ActionDispatch::IntegrationTest
   test "an internal lesson failure shows a friendly message instead of the raw exception" do
     lesson_url = open_first_lesson
     lesson = @course.reload.learning_path.study_sessions.find_by!(position: 0, purpose: "learn").lesson
-    lesson.fail!(Faraday::ConnectionFailed.new("SQLite3::SQLException: no such table: private_internal"))
+    lesson.fail!(Ai::OpenAi::ConnectionError.new("SQLite3::SQLException: no such table: private_internal"))
 
     get lesson_url
 

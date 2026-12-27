@@ -6,30 +6,27 @@ require "test_helper"
 class Billing::CheckoutsControllerTest < ActionDispatch::IntegrationTest
   setup { sign_in_as users(:ada) }
 
-  # Stand in for the processor: records the variant it was asked for and returns a checkout URL,
-  # or raises whatever the test needs.
-  class FakeProcessor
-    attr_accessor :variant_id, :raise_with, :url
+  # Stand in for the Lemon Squeezy client: records the variant it was asked for and returns a
+  # checkout URL, or raises whatever the test needs.
+  class FakeClient
+    attr_accessor :variant_id, :raise_with, :url, :passthrough
 
     def initialize
       @url = "https://shop.knowablestudy.com/checkout/test"
     end
 
-    def checkout(variant_id:, checkout_data:)
+    def call(variant_id:, email:, name:, passthrough:)
       self.variant_id = variant_id
+      self.passthrough = passthrough
       raise raise_with if raise_with
 
-      Struct.new(:url).new(url)
+      url
     end
   end
 
   def stub_processor
-    @processor = FakeProcessor.new
-    user = users(:ada)
-    # Current is reset after each request, including the sign-in request in setup.
-    Current.stub(:user, user) do
-      user.stub(:payment_processor, @processor) { yield }
-    end
+    @processor = FakeClient.new
+    Billing::LemonSqueezy.stub(:create_checkout, @processor) { yield }
   end
 
   def credentials(overrides)
@@ -68,7 +65,7 @@ class Billing::CheckoutsControllerTest < ActionDispatch::IntegrationTest
   test "a provider failure does not raise and does not name the provider" do
     credentials(configured) do
       stub_processor do
-        @processor.raise_with = Faraday::ConnectionFailed.new("https://api.lemonsqueezy.com: token sk_live_SECRET")
+        @processor.raise_with = Billing::LemonSqueezy::Error.new("https://api.lemonsqueezy.com: token sk_live_SECRET")
         post billing_checkout_path(interval: "year")
 
         assert_redirected_to pricing_path
@@ -100,29 +97,20 @@ class Billing::CheckoutsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # The fake processor above hides the real Pay customer. Production once returned a 500 because
-  # the Lemon Squeezy client gem was missing, so this path runs the real customer and stubs only
-  # the API call.
-  test "the real Lemon Squeezy customer builds the checkout" do
-    users(:ada).set_payment_processor(:lemon_squeezy, processor_id: "ls_customer_1")
-    requested = nil
-    create = ->(**options) { requested = options; Struct.new(:url).new("https://shop.knowablestudy.com/checkout/real") }
-
+  test "the checkout carries a passthrough that resolves back to the buyer" do
     credentials(configured) do
-      ::LemonSqueezy::Checkout.stub(:create, create) do
+      stub_processor do
         post billing_checkout_path(interval: "month")
+
+        assert_equal users(:ada), GlobalID::Locator.locate_signed(@processor.passthrough)
       end
     end
-
-    assert_equal "1909128", requested[:variant_id]
-    assert_redirected_to "https://shop.knowablestudy.com/checkout/real"
   end
 
-  # Pay does not wrap API errors from checkout, so the client's own error reaches the controller.
   test "a Lemon Squeezy API error is handled rather than raised" do
     credentials(configured) do
       stub_processor do
-        @processor.raise_with = ::LemonSqueezy::Error.new("Error 422: Unprocessable Entity. 'store_id'")
+        @processor.raise_with = Billing::LemonSqueezy::Error.new("Lemon Squeezy API error 422: 'store_id'")
         post billing_checkout_path(interval: "month")
 
         assert_redirected_to pricing_path
