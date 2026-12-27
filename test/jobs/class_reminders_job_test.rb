@@ -81,6 +81,41 @@ class ClassRemindersJobTest < ActiveJob::TestCase
     end
   end
 
+  test "reminds for a nonexistent spring hour at the time Rails moves it to" do
+    travel_to Time.utc(2026, 3, 8, 7)
+    @user.update!(study_timezone: "America/New_York")
+    @course.update!(class_days: [ 0 ], class_time: "02:10")
+
+    assert_enqueued_with(job: ClassReminderDeliveryJob, args: [ @subscription.id, @course.id, "2026-03-08T03:10:00-04:00" ]) do
+      ClassRemindersJob.perform_now
+    end
+  end
+
+  test "reminds only at the first occurrence of a repeated hour" do
+    travel_to Time.utc(2026, 11, 1, 5)
+    @user.update!(study_timezone: "America/New_York")
+    @course.update!(class_days: [ 0 ], class_time: "01:10")
+
+    assert_enqueued_with(job: ClassReminderDeliveryJob, args: [ @subscription.id, @course.id, "2026-11-01T01:10:00-04:00" ]) do
+      ClassRemindersJob.perform_now
+    end
+
+    travel_to Time.utc(2026, 11, 1, 6)
+    assert_no_enqueued_jobs only: ClassReminderDeliveryJob do
+      ClassRemindersJob.perform_now
+    end
+  end
+
+  test "skips a class after midnight when exams begin tomorrow" do
+    travel_to Time.utc(2026, 10, 5, 2, 55)
+    @course.update!(class_days: [ 1 ], class_time: "00:05")
+    create_exam_period
+
+    assert_no_enqueued_jobs only: ClassReminderDeliveryJob do
+      ClassRemindersJob.perform_now
+    end
+  end
+
   test "skips courses without a class time" do
     @course.update!(class_days: [], class_time: nil)
 
