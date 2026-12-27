@@ -59,7 +59,7 @@ Rails.application.configure do
 
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "knowablestudy.com", protocol: "https" }
-  config.action_mailer.delivery_method = :resend
+  config.action_mailer.delivery_method = :resend_api
   config.action_mailer.raise_delivery_errors = true
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to

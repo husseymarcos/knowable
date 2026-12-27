@@ -93,14 +93,14 @@ class SummaryTest < ActiveSupport::TestCase
 
   test "unexpected generation failures store a friendly message and report the raw error" do
     summary = courses(:physics).summaries.create!(extra_request: "Motion")
-    failure = Faraday::ConnectionFailed.new("SQLite3::SQLException: no such table: private_internal")
+    failure = Ai::OpenAi::ConnectionError.new("SQLite3::SQLException: no such table: private_internal")
     adapter = Object.new
     adapter.define_singleton_method(:chat) { |**| raise failure }
     reported = []
 
     Rails.error.stub(:report, ->(error, **) { reported << error }) do
       Ai::Client.with_adapter(adapter) do
-        assert_raises(Faraday::ConnectionFailed) { summary.generate! }
+        assert_raises(Ai::OpenAi::ConnectionError) { summary.generate! }
       end
     end
 

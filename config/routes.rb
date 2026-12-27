@@ -25,7 +25,7 @@ Rails.application.routes.draw do
   get "study-guide-maker", to: redirect("/exam-study-plan-maker", status: 301), as: :study_guide_maker
   get "login", to: "sessions#new", as: :login
   get "signup", to: "sessions#new", as: :signup
-  post "webhooks/lemon_squeezy", to: "pay/webhooks/lemon_squeezy#create"
+  post "webhooks/lemon_squeezy", to: "billing/webhooks#create"
 
   resource :session, only: %i[ create destroy ]
   resource :registration, only: :create

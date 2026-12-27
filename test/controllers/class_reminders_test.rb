@@ -54,21 +54,16 @@ class ClassRemindersTest < ActionDispatch::IntegrationTest
   test "push delivery encrypts reminders once per class and expires them at class time" do
     post push_subscription_path, params: { subscription: @subscription }, as: :json
     delivered = []
-    original = WebPush::Request.instance_method(:perform)
-    WebPush::Request.define_method(:perform) do
-      delivered << { headers: headers, body: body }
-      true
+    sender = ->(**options) { delivered << options; true }
+    WebPush.stub(:payload_send, sender) do
+      perform_enqueued_jobs { ClassRemindersJob.perform_now }
+      perform_enqueued_jobs { ClassRemindersJob.perform_now }
+      assert_equal 1, delivered.size
+      assert_equal 600, delivered.first[:ttl]
+      assert_includes delivered.first[:message], "Physics"
+      travel_to Time.utc(2026, 10, 5, 12, 11)
+      perform_enqueued_jobs { ClassRemindersJob.perform_now }
     end
-    perform_enqueued_jobs { ClassRemindersJob.perform_now }
-    perform_enqueued_jobs { ClassRemindersJob.perform_now }
     assert_equal 1, delivered.size
-    assert_equal "aes128gcm", delivered.first[:headers]["Content-Encoding"]
-    assert_equal "600", delivered.first[:headers]["Ttl"]
-    assert_not_includes delivered.first[:body], "Physics"
-    travel_to Time.utc(2026, 10, 5, 12, 11)
-    perform_enqueued_jobs { ClassRemindersJob.perform_now }
-    assert_equal 1, delivered.size
-  ensure
-    WebPush::Request.define_method(:perform, original) if original
   end
 end

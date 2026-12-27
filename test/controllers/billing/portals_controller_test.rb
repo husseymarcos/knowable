@@ -3,15 +3,15 @@ require "test_helper"
 # The portal has to reach the same subscriptions the entitlement policy counts, otherwise a
 # student whose cancellation is still inside the paid period loses the only route to resume it.
 #
-# Pay resolves portal_url through the processor over the network. The fixture subscriptions
-# stand in for processor records, so the lookup is short-circuited rather than faked in the
-# controller.
+# Billing::Subscription resolves portal_url through the processor over the network. The
+# fixture subscriptions stand in for processor records, so the lookup is short-circuited
+# rather than faked in the controller.
 module StubbedPortalUrl
   def portal_url
     "https://billing.lemonsqueezy.com/#{processor_id}" if processor_id.to_s.start_with?("sub_")
   end
 end
-Pay::Subscription.prepend(StubbedPortalUrl)
+Billing::Subscription.prepend(StubbedPortalUrl)
 
 class Billing::PortalsControllerTest < ActionDispatch::IntegrationTest
   setup { sign_in_as users(:ada) }

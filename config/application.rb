@@ -32,8 +32,6 @@ module Knowable
     config.active_storage.variant_processor = :vips
     config.generators.system_tests = nil
 
-    Pay.enabled_processors = [ :lemon_squeezy ]
-
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files
