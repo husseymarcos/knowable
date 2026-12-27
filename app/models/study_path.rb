@@ -69,6 +69,19 @@ class StudyPath
     sessions.select { |session| session.learning_path_id == learning_path_id }
   end
 
+  # The already-loaded sessions scheduled for one day, in the same
+  # chronological (scheduled_on, position, id) order as StudySession.chronological,
+  # for callers that need one day's sessions (e.g. StudyDay) without loading
+  # them a second time. Returns nil — and loads nothing — until the path's
+  # sessions have been loaded, so callers can fall back to their own query.
+  # select/sort_by build a new array, leaving @sessions unmutated for the
+  # other readers (e.g. inject_exam_sessions).
+  def sessions_for_day(day)
+    return unless sessions_loaded?
+
+    @sessions.select { |session| session.scheduled_on == day }.sort_by(&:plan_position)
+  end
+
   def sessions_loaded? = instance_variable_defined?(:@sessions)
 
   # Hands each exam its course's already-loaded sessions so the home exam
