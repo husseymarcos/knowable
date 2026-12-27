@@ -66,6 +66,24 @@ class Material::IntakeTest < ActiveSupport::TestCase
     assert result.accepted?
   end
 
+  test "a PowerPoint upload enqueues no preview job by default" do
+    course = courses(:compilers)
+
+    assert_no_enqueued_jobs only: PrepareMaterialPreviewJob do
+      result = Material::Intake.for(course).submit([ upload("lecture.pptx", Material::Intake::PPTX_TYPE) ])
+      assert result.accepted?
+    end
+  end
+
+  test "a PowerPoint upload with preview enqueues the preview job" do
+    course = courses(:compilers)
+
+    assert_enqueued_jobs 1, only: PrepareMaterialPreviewJob do
+      result = Material::Intake.for(course).submit([ upload("lecture.pptx", Material::Intake::PPTX_TYPE) ], preview: true)
+      assert result.accepted?
+    end
+  end
+
   test "a zip that is not named .pptx is refused" do
     course = courses(:compilers)
 

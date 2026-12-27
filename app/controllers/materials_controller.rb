@@ -6,7 +6,9 @@ class MaterialsController < ApplicationController
 
   def create
     files = Array(params[:files]).compact_blank
-    result = Material::Intake.for(@course).submit(files)
+    # Keyed on return_to only, never onboarding_stream?: a non-turbo onboarding upload still
+    # redirects to the onboarding shelf that renders the thumbnail.
+    result = Material::Intake.for(@course).submit(files, preview: params[:return_to] == "onboarding")
 
     return refuse_upload("Choose at least one file.") if result.empty?
     return refuse_upload(result.message) unless result.accepted?
