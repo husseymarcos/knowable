@@ -250,7 +250,49 @@ class MaterialTest < ActiveSupport::TestCase
     assert_equal previous_vector, Material.connection.select_value("SELECT hex(embedding) FROM chunk_embeddings WHERE chunk_id = #{previous.id}")
   end
 
+  test "destroying a material removes its chunks and stored embeddings" do
+    material = create_material(courses(:physics), content: "Forces and motion")
+    chunks = 3.times.map do |position|
+      material.material_chunks.create!(course: material.course, content: "Chunk #{position}", position: position)
+    end
+    chunks.each { |chunk| chunk.store_embedding!([ 0.5, 0.5 ] + Array.new(1_534, 0.0)) }
+    chunks.each { |chunk| assert_equal 1, embedding_count_for(chunk) }
+
+    material.destroy!
+
+    assert_equal 0, MaterialChunk.where(material_id: material.id).count
+    chunks.each { |chunk| assert_equal 0, embedding_count_for(chunk) }
+  end
+
+  test "destroying a material removes embeddings in one batch instead of per chunk" do
+    material = create_material(courses(:physics), content: "Forces and motion")
+    chunks = 3.times.map do |position|
+      material.material_chunks.create!(course: material.course, content: "Chunk #{position}", position: position)
+    end
+    chunks.each { |chunk| chunk.store_embedding!([ 0.5, 0.5 ] + Array.new(1_534, 0.0)) }
+    original_remove_chunks = VectorStore.method(:remove_chunks)
+    captured_ids = nil
+
+    VectorStore.stub(:remove, ->(*) { flunk "removed a chunk embedding per chunk on material destroy" }) do
+      VectorStore.stub(:remove_chunks, ->(ids) { captured_ids = ids; original_remove_chunks.call(ids) }) do
+        material.destroy!
+      end
+    end
+
+    assert_equal chunks.map(&:id).sort, Array(captured_ids).sort
+    assert_equal 0, MaterialChunk.where(material_id: material.id).count
+    chunks.each { |chunk| assert_equal 0, embedding_count_for(chunk) }
+  end
+
   private
+    def embedding_count_for(chunk)
+      MaterialChunk.connection.select_value(
+        "SELECT COUNT(*) FROM chunk_embeddings WHERE chunk_id = ?",
+        "COUNT(*)",
+        [ chunk.id ]
+      )
+    end
+
     def fail_chunk_insert(on_batch:)
       connection = Material.connection
       original_insert = connection.method(:exec_insert_all)
