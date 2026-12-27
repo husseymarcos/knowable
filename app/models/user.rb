@@ -55,7 +55,7 @@ class User < ApplicationRecord
   end
 
   def paid_subscriptions
-    subscriptions = billing_customer ? billing_customer.subscriptions : Billing::Subscription.none
+    subscriptions = Billing::Subscription.where(customer_id: Billing::Customer.where(owner: self).select(:id))
     subscriptions.active.or(subscriptions.on_grace_period.where(status: "canceled"))
   end
 
