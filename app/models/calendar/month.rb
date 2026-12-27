@@ -86,8 +86,7 @@ class Calendar::Month
         @summary_minutes = month_sessions.sum(&:minutes)
       else
         month_sessions = sessions.where(scheduled_on: month_range)
-        @summary_lessons = month_sessions.count
-        @summary_minutes = month_sessions.sum(:minutes) || 0
+        @summary_lessons, @summary_minutes = month_sessions.pluck(Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(minutes), 0)")).first
       end
       @summary_exams = loaded_exams ? loaded_exams.count { |exam| exam.date.between?(month, month.end_of_month) } : exams.where(date: month_range).count
       @summary_classes = class_courses.sum { |course| ClassMeetings.new(course, clock: clock).dates(month_range).size }

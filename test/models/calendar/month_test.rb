@@ -49,7 +49,10 @@ class Calendar::MonthTest < ActiveSupport::TestCase
   end
 
   test "header counts include topics hidden by the exams filter" do
-    calendar = Calendar::Month.new(@user, { month: "2026-10", event_type: "exams" })
+    calendar = nil
+    assert_queries_match(/FROM "study_sessions" INNER JOIN/, count: 1) do
+      calendar = Calendar::Month.new(@user, { month: "2026-10", event_type: "exams" })
+    end
 
     assert_equal 1, calendar.summary_lessons
     assert_equal 20, calendar.summary_minutes
