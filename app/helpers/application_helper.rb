@@ -58,8 +58,12 @@ module ApplicationHelper
     content_tag :span, drawing, class: classes, style: style, data: { icon: name }, aria: { hidden: true }
   end
 
+  # Partial records: only id/name/emoji/color/hue_index are loaded, so any
+  # other attribute (e.g. teaching_notes) raises on these courses.
   def design_navigation_courses
-    @design_navigation_courses ||= Current.user.courses.reverse_chronologically.limit(8).load
+    @design_navigation_courses ||= Current.user.courses
+      .select(:id, :name, :emoji, :color, "(SELECT COUNT(*) FROM courses AS hue_courses WHERE hue_courses.user_id = courses.user_id AND hue_courses.id < courses.id) AS hue_index")
+      .reverse_chronologically.limit(8).load
   end
 
   def design_icon(name)
@@ -69,6 +73,7 @@ module ApplicationHelper
   # Each course keeps its chosen colour, or one of four defaults by when it was added.
   def course_color(course)
     return course.color if Course::COLORS.key?(course.color)
+    return Course::DEFAULT_COLORS[course.hue_index % Course::DEFAULT_COLORS.length] if course.has_attribute?(:hue_index)
 
     @course_hues ||= Current.user.courses.order(:id).pluck(:id).each_with_index.to_h
     Course::DEFAULT_COLORS[@course_hues.fetch(course.id, 0) % Course::DEFAULT_COLORS.length]
