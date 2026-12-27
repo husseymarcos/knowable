@@ -144,6 +144,22 @@ class Course::OverviewTest < ActiveSupport::TestCase
     end
   end
 
+  test "lessons_from reuses already-loaded sessions without another pluck" do
+    path = @course.create_learning_path!(status: :ready, milestones: [
+      { "title" => "Cells", "minutes" => 15, "sources" => [ "notes" ] }
+    ])
+    session = path.study_sessions.create!(topic: "Cells", position: 0, minutes: 15, purpose: "learn")
+    session.update_column(:scheduled_on, Date.new(2026, 9, 1))
+    notes = create_material(@course, filename: "notes.txt", status: :ready)
+
+    overview = Course::Overview.new(@course, user: @user)
+    assert overview.sessions.any?
+
+    assert_queries_match(/FROM "study_sessions"/, count: 0) do
+      assert_equal [ session.id ], overview.lessons_from(notes).map(&:id)
+    end
+  end
+
   test "lessons_from plucks only id, position and scheduled_on, with no lesson_cards load" do
     path = @course.create_learning_path!(status: :ready, milestones: [
       { "title" => "Cells", "minutes" => 15, "sources" => [ "notes" ] }
