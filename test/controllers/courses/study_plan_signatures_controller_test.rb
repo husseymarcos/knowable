@@ -60,8 +60,28 @@ class Courses::StudyPlanSignaturesControllerTest < ActionDispatch::IntegrationTe
     assert_equal Course::Overview.new(@course.reload, user: @user).study_plan_signature, signature
   end
 
-  test "signature reads the path and counts in three queries" do
-    assert_queries_match(/FROM "(learning_paths|study_sessions|materials)"/, count: 3) { signature }
+  test "signature reads the path and counts in one query" do
+    assert_queries_match(/FROM (?:learning_paths|study_sessions|materials)/, count: 1) { signature }
+  end
+
+  test "signature for a course with no learning path matches the nil-path digest and is stable" do
+    course = @user.courses.create!(name: "NoPath")
+    course.learning_path&.destroy!
+    create_material(course)
+    first = signature(course)
+
+    assert_equal first, signature(course)
+    assert_equal Course::Overview.study_plan_signature_for(status: nil, updated_at: nil, error_message: nil, sessions_count: 0, materials_count: course.materials.count), first
+  end
+
+  test "signature changes when a material appears for a course with no learning path" do
+    course = @user.courses.create!(name: "NoPath")
+    course.learning_path&.destroy!
+    first = signature(course)
+
+    create_material(course)
+
+    assert_not_equal first, signature(course)
   end
 
   test "the preparing study-plan frame is wired with the signature poll and its rendered signature" do
