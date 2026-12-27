@@ -42,6 +42,19 @@ class UserTest < ActiveSupport::TestCase
     assert user.reload.pro?
   end
 
+  test "pro? checks paid subscriptions once per loaded user instance" do
+    user = User.create!(name: "Memo", email: "memo@example.com", password: "password", email_confirmed_at: Time.current)
+
+    assert_queries_match(/pay_subscriptions/, count: 1) do
+      refute user.pro?
+      refute user.pro?
+      assert_equal :free, user.plan.tier
+    end
+
+    subscription_for(user, status: :active)
+    assert user.reload.pro?
+  end
+
   test "course admission follows the account tier and existing course count" do
     user = users(:new_student)
     assert user.can_create_course?
