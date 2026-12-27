@@ -5,12 +5,15 @@ class StudyPath
 
   attr_reader :today
 
-  def initialize(user, clock: StudyClock.new(user), course: nil, refresh: true, sessions: nil)
+  def initialize(user, clock: StudyClock.new(user), course: nil, refresh: true, sessions: nil, exams: nil)
     @user = user
     @clock = clock
     @course = course
     @today = clock.today
     @injected_sessions = sessions
+    # Only a course path may reuse already-loaded exams; the home and lesson
+    # paths (no course) keep querying for every course's exams.
+    @injected_exams = course ? exams : nil
     @schedule_refreshed = false
     # A lesson missed yesterday moves forward before anything is shown.
     if refresh
@@ -104,7 +107,15 @@ class StudyPath
     end
 
     def exams
-      @exams ||= Exam.includes(:course).where(course: course || user.courses, date: today..).order(:date, :id).to_a
+      @exams ||= if @injected_exams
+        # Install the full course (never a narrow select: Exam#valid_positions
+        # reads course.learning_path on save) so reading exam.course needs no
+        # query. select builds a new array, leaving the caller's unmutated.
+        @injected_exams.each { |exam| exam.association(:course).target = course }
+        @injected_exams.select { |exam| exam.date >= today }
+      else
+        Exam.includes(:course).where(course: course || user.courses, date: today..).order(:date, :id).to_a
+      end
     end
 
     def finished_on(session) = clock.date_of(session.completed_at)

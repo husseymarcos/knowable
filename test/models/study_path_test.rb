@@ -73,6 +73,37 @@ class StudyPathTest < ActiveSupport::TestCase
     assert_equal [ "notes.txt" ], path.current.first.sources
   end
 
+  test "injected exams run no exams query, exclude past exams, and install the course" do
+    past = @course.exams.create!(title: "Past", date: Date.new(2026, 10, 5))
+    today_exam = @course.exams.create!(title: "Today", date: Date.new(2026, 10, 6))
+    future = @course.exams.create!(title: "Final", date: Date.new(2026, 10, 20))
+    injected = @course.exams.order(:date, :id).to_a
+    path = nil
+
+    assert_queries_match(/FROM "exams"/, count: 0) do
+      path = StudyPath.new(@user, course: @course, exams: injected, refresh: false)
+      path.days
+      path.exams_today
+    end
+
+    assert_equal [ today_exam ], path.exams_today
+    assert_equal [ Date.new(2026, 10, 20) ], path.days.map(&:date)
+    assert_equal [ [ future ] ], path.days.map(&:exams)
+    assert_equal [ past.id, today_exam.id, future.id ], injected.map(&:id)
+    injected_future = injected.find { |exam| exam.id == future.id }
+    assert_same @course, injected_future.course
+    assert_equal @course.name, injected_future.course.name
+  end
+
+  test "injected exams are ignored without a course, so the home path still queries" do
+    @course.exams.create!(title: "Final", date: Date.new(2026, 10, 20))
+    path = StudyPath.new(@user, exams: [], refresh: false)
+
+    assert_queries_match(/FROM "exams"/, count: 1) do
+      assert_equal [ Date.new(2026, 10, 20) ], path.days.flat_map(&:exams).map(&:date)
+    end
+  end
+
   test "injected sessions loaded before a first-of-day refresh display the refreshed dates" do
     @user.update!(study_minutes: 60, study_days: [ 0, 1, 2, 3, 4, 5, 6 ])
     missed = add_session("Missed", on: 5)

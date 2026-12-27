@@ -54,6 +54,28 @@ class Course::OverviewTest < ActiveSupport::TestCase
     end
   end
 
+  test "study_path reuses the loaded exams with no second exams query and leaves overview.exams unmutated" do
+    travel_to Time.utc(2026, 10, 6, 12) do
+      @course.create_learning_path!(status: :ready)
+      @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+      past = @course.exams.create!(title: "Past", date: Date.new(2026, 10, 5))
+      today_exam = @course.exams.create!(title: "Today", date: Date.new(2026, 10, 6))
+      future = @course.exams.create!(title: "Final", date: Date.new(2026, 10, 20))
+      overview = Course::Overview.new(@course, user: @user)
+      assert_equal [ past.id, today_exam.id, future.id ], overview.exams.map(&:id)
+
+      assert_queries_match(/FROM "exams"/, count: 0) do
+        overview.study_path.days
+        overview.study_path.exams_today
+      end
+
+      assert_equal [ today_exam.id ], overview.study_path.exams_today.map(&:id)
+      assert_equal [ [ future.id ] ], overview.study_path.days.map { |day| day.exams.map(&:id) }
+      assert_equal [ past.id, today_exam.id, future.id ], overview.exams.map(&:id)
+      assert_same @course, overview.exams.find { |exam| exam.id == future.id }.course
+    end
+  end
+
   test "next_exam respects the student's study timezone" do
     @user.update!(study_timezone: "America/Argentina/Buenos_Aires")
     travel_to Time.utc(2027, 1, 1, 1) do # Dec 31, 2026 in Buenos Aires
