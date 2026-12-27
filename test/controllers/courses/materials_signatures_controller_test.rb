@@ -78,10 +78,25 @@ class Courses::MaterialsSignaturesControllerTest < ActionDispatch::IntegrationTe
     assert_equal Course::Overview.new(@course.reload, user: @user).materials_signature, signature
   end
 
-  test "signature reads the materials, path and session positions in three queries" do
+  test "signature reads the materials and the path with folded session positions in two queries" do
     create_material(@course, status: :processing)
 
-    assert_queries_match(/FROM "(materials|learning_paths|study_sessions)"/, count: 3) { signature }
+    assert_queries_match(/FROM "(materials|learning_paths|study_sessions)"/, count: 2) { signature }
+  end
+
+  test "signature matches the overview baseline with several sessions citing one file" do
+    ready = create_material(@course, filename: "notes.txt", status: :ready)
+    create_material(@course, filename: "other.txt", status: :processing)
+    @path.update!(milestones: [
+      { "title" => "Cells", "minutes" => 15, "sources" => [ "notes" ] },
+      { "title" => "Plants", "minutes" => 15, "sources" => [ "notes" ] }
+    ])
+    @path.study_sessions.create!(topic: "Cells", position: 0, minutes: 15)
+    @path.study_sessions.create!(topic: "Plants", position: 1, minutes: 15)
+
+    assert_equal 2, Course::Overview.new(@course.reload, user: @user).lessons_from(ready).size
+    assert_equal Course::Overview.new(@course.reload, user: @user).materials_signature, signature
+    assert_equal signature, signature
   end
 
   test "the preparing materials frame is wired with the signature poll and its rendered signature" do
