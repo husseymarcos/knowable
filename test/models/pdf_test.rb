@@ -20,6 +20,23 @@ class PdfTest < ActiveSupport::TestCase
     assert_equal [ 1, 1 ], browsers.map(&:quits)
   end
 
+  test "a timed out render discards the browser before retrying" do
+    adapter = Pdf::FerrumAdapter.new(idle_timeout: 0.1)
+    failed = FakeBrowser.new
+    replacement = FakeBrowser.new
+    browsers = [ failed, replacement ]
+
+    Ferrum::Browser.stub(:new, ->(**) { browsers.shift }) do
+      failed.stub(:create_page, -> { raise Ferrum::TimeoutError, "page timed out" }) do
+        assert_raises(Pdf::Error) { adapter.render("<p>Force</p>") }
+      end
+
+      assert_equal 1, failed.quits
+      assert_equal "%PDF-1.4", adapter.render("<p>Force</p>")
+      wait_until { replacement.quits == 1 }
+    end
+  end
+
   private
     def wait_until
       Timeout.timeout(5) { sleep 0.02 until yield }
