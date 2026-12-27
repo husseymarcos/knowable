@@ -27,7 +27,10 @@ module Knowable
     config.autoload_lib(ignore: %w[assets tasks])
 
     config.active_job.enqueue_after_transaction_commit = true
-    config.active_storage.variant_processor = :vips
+    config.active_storage.variant_processor = :material_thumbnail
+    initializer "knowable.thumbnails", after: "active_storage.configs" do
+      config.after_initialize { ActiveStorage.variant_transformer = MaterialThumbnailTransformer }
+    end
     config.generators.system_tests = nil
   end
 end

@@ -131,6 +131,14 @@ class MaterialTest < ActiveSupport::TestCase
     end
   end
 
+  test "PDF thumbnails fill the requested dimensions as PNG" do
+    material = create_material_from_fixture(courses(:physics), "short_lecture.pdf")
+    data = material.thumbnail.processed.download
+
+    assert_equal "image/png", Marcel::MimeType.for(StringIO.new(data))
+    assert_equal [ 480, 640 ], Vips::Image.new_from_buffer(data, "").size
+  end
+
   test "PowerPoint thumbnails use and cache the embedded cover image" do
     image = file_fixture("slide_cover.jpeg").binread
     material = create_material_from_fixture(courses(:physics), "lecture_deck.pptx")
@@ -143,7 +151,12 @@ class MaterialTest < ActiveSupport::TestCase
     assert_equal image, material.file.blob.preview_image.download
     assert_equal "image/jpeg", material.file.blob.preview_image.content_type
     assert_equal [ 480, 640 ], thumbnail.variation.transformations[:resize_to_limit]
-    assert thumbnail.processed
+    cover = material.file.blob.preview_image.blob
+    cover.analyze
+    assert_equal [ 256, 144 ], cover.metadata.values_at("width", "height")
+    data = thumbnail.processed.download
+    assert_equal "image/jpeg", Marcel::MimeType.for(StringIO.new(data))
+    assert_equal [ 256, 144 ], Vips::Image.new_from_buffer(data, "").size
     assert_no_difference -> { ActiveStorage::Blob.count } do
       material.reload.thumbnail
     end
