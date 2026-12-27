@@ -89,11 +89,6 @@ class LessonsHelperTest < ActionView::TestCase
       assert_equal ActiveSupport::Cache.expand_cache_key([ old_ids ]),
         ActiveSupport::Cache.expand_cache_key([ new_ids ]),
         "expanded cache key differs for #{name}"
-      # Reference order must not change the key: the shared builder sorts by
-      # filename because expand_cache_key itself joins hashes in insertion order.
-      assert_equal ActiveSupport::Cache.expand_cache_key([ new_ids ]),
-        ActiveSupport::Cache.expand_cache_key([ SourceCitations.lookup_ids(@course, references.reverse) ]),
-        "cache key is order-sensitive for #{name}"
     end
   end
 

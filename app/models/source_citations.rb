@@ -33,9 +33,5 @@ module SourceCitations
       value = yield(reference["material_id"])
       [ filename, value ] if filename.present? && value
     end.group_by(&:first).select { |_, matches| matches.one? }.transform_values { |matches| matches.first.last }
-    # Sort by filename so the reader cache key is order-independent:
-    # expand_cache_key joins hash entries in insertion order and does not
-    # sort them the way Hash#to_param does.
-    entries.sort_by { |filename, _| filename }.to_h
   end
 end
