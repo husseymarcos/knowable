@@ -1,6 +1,6 @@
 <% content_for(:title, "#{@course.name} — Knowable") %>
 <% if @overview.awaiting_coursework? && @tab == "path" %>
-<%= render "courses/quiet_start", course: @course %>
+<%= render "courses/quiet_start", course: @course, remaining: @course.user.plan.limit_for(:materials) - @overview.materials.size %>
 <% else %>
 <% tabs = { "path" => "Lessons", "materials" => "Materials", "exams" => "Exams", "details" => "Settings" } %>
 <div class="content course-home" style="--hue: <%= course_hue(@course) %>" data-controller="course-tabs">

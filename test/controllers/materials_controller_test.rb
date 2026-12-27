@@ -117,6 +117,51 @@ class MaterialsControllerTest < ActionDispatch::IntegrationTest
     assert Course.exists?(@course.id)
   end
 
+  # Display threading only: the turbo-stream uploader reuses the plan and room computed from
+  # the loaded materials, so it adds one plan lookup (shared by both folder-capacity
+  # partials) and no materials recount. The other plan reads are enforcement and tracking
+  # outside display: Intake#submit under its lock, the AI budget check on enqueue, and the
+  # material_uploaded event. Intake itself still reads fresh.
+  test "onboarding turbo upload threads plan and remaining into the uploader for display" do
+    sql = []
+    counter = ->(event) { sql << event.payload[:sql].to_s if event.payload[:name] != "SCHEMA" }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      post course_materials_path(@course), params: {
+        return_to: "onboarding",
+        files: [ fixture_file_upload("notes.txt", "text/plain") ]
+      }, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+    end
+
+    assert_response :success
+    plan_lookups = sql.select { |query| query.include?(%(FROM "pay_subscriptions")) }
+    assert_equal 4, plan_lookups.size, "expected submit, budget, tracking and one display plan read, ran: #{plan_lookups.inspect}"
+    material_counts = sql.select { |query| query.match?(/COUNT\(.*FROM "materials"/) }
+    assert_equal 1, material_counts.size, "expected only the submit recount, ran: #{material_counts.inspect}"
+    assert_equal @user.plan.limit_for(:materials) - @course.materials.count, CGI.unescapeHTML(response.body)[/"remaining":(\d+)/, 1].to_i
+  end
+
+  # The refuse door holds no loaded materials, so it computes the plan and room once (one
+  # COUNT) and threads both in; the picker and capacity partials then add neither. The second
+  # COUNT is Intake#refused_result's enforcement read. Intake itself still reads fresh.
+  test "onboarding turbo refusal threads an explicit plan and remaining into the uploader" do
+    sql = []
+    counter = ->(event) { sql << event.payload[:sql].to_s if event.payload[:name] != "SCHEMA" }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      post course_materials_path(@course), params: {
+        return_to: "onboarding",
+        files: [ fixture_file_upload("notes.txt", "image/png") ]
+      }, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+    end
+
+    assert_response :success
+    assert_includes response.body, "onboarding-upload-error"
+    plan_lookups = sql.select { |query| query.include?(%(FROM "pay_subscriptions")) }
+    assert_equal 1, plan_lookups.size, "expected one plan lookup for the refusal compute, ran: #{plan_lookups.inspect}"
+    material_counts = sql.select { |query| query.match?(/COUNT\(.*FROM "materials"/) }
+    assert_equal 2, material_counts.size, "expected intake and refusal counts only, ran: #{material_counts.inspect}"
+    assert_equal @user.plan.limit_for(:materials) - @course.materials.count, CGI.unescapeHTML(response.body)[/"remaining":(\d+)/, 1].to_i
+  end
+
   test "a user cannot remove all coursework from another user's course" do
     assert_no_difference -> { Material.count } do
       delete destroy_all_course_materials_path(courses(:compilers))
