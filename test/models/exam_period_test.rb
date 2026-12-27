@@ -177,6 +177,34 @@ class ExamPeriodTest < ActiveSupport::TestCase
     assert_equal [ taken_final, fallback_final ], period.wrap_up_exams
   end
 
+  test "unchecked wrap-up finals preload retakes once for retake_date" do
+    period = build_period(ends_on: Date.new(2026, 10, 16), break_ends_on: Date.new(2026, 10, 23))
+    period.save!
+    first_course = @user.courses.create!(name: "Unchecked one")
+    first = first_course.exams.create!(title: "Unchecked final one", date: Date.new(2026, 10, 10))
+    second_course = @user.courses.create!(name: "Unchecked two")
+    second = second_course.exams.create!(title: "Unchecked final two", date: Date.new(2026, 10, 11))
+    period = ExamPeriod.find(period.id)
+
+    dates = nil
+    assert_queries_match(/"retake_of_id" IN/, count: 1) do
+      dates = period.wrap_up_exams.map(&:retake_date)
+    end
+
+    assert_equal [ first, second ], period.wrap_up_exams
+    assert_equal [ nil, nil ], dates
+  end
+
+  test "wrap-up with no unchecked finals skips the retakes preload" do
+    period = build_period(ends_on: Date.new(2026, 10, 16), break_ends_on: Date.new(2026, 10, 23))
+    period.save!
+    period = ExamPeriod.find(period.id)
+
+    assert_queries_match(/"retake_of_id" IN/, count: 0) do
+      assert_equal [], period.wrap_up_exams.map(&:retake_date)
+    end
+  end
+
   test "configure! saves the dates, budget, finals and paused courses in one save" do
     course = @user.courses.create!(name: "Biology")
     paused = @user.courses.create!(name: "History")
