@@ -11,6 +11,31 @@ class MaterialTest < ActiveSupport::TestCase
     assert material.reload.ready?
   end
 
+  test "a PowerPoint created without the preview flag enqueues no preview job" do
+    assert_no_enqueued_jobs only: PrepareMaterialPreviewJob do
+      create_material_from_fixture(courses(:physics), "lecture_deck.pptx")
+    end
+  end
+
+  test "retrying a flagged PowerPoint re-enqueues its preview from the persisted flag" do
+    upload = Rack::Test::UploadedFile.new(StringIO.new("x" * 64), Material::Intake::PPTX_TYPE, true, original_filename: "lecture.pptx")
+    result = Material::Intake.for(courses(:physics)).submit([ upload ], preview: true)
+    material = result.materials.first
+    material.update!(status: :error)
+
+    assert_enqueued_jobs 1, only: PrepareMaterialPreviewJob do
+      assert Material.find(material.id).retry_later
+    end
+  end
+
+  test "retrying an unflagged PowerPoint enqueues no preview job" do
+    material = create_material_from_fixture(courses(:physics), "lecture_deck.pptx", status: :error)
+
+    assert_no_enqueued_jobs only: PrepareMaterialPreviewJob do
+      assert Material.find(material.id).retry_later
+    end
+  end
+
   test "processes text into overlapping chunks" do
     content = file_fixture("long_notes.txt").read
     material = create_material_from_fixture(courses(:physics), "long_notes.txt")
