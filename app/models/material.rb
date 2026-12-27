@@ -7,6 +7,10 @@ class Material < ApplicationRecord
 
   include Generatable
 
+  # Set before save by the onboarding upload door (see Material::Intake). Defaults off, so a
+  # console or course-creation create! never pays for a PPTX thumbnail nobody renders.
+  attr_accessor :preview_requested
+
   before_destroy { course.index.remove(self) }
 
   validate :acceptable_file
@@ -19,6 +23,14 @@ class Material < ApplicationRecord
     file.attached? && (file.content_type == Material::Intake::PPTX_TYPE || Material::Intake.pptx_name?(filename))
   end
 
+  # Onboarding tiles ask every PPTX blob whether a preview exists; preload those
+  # attachments once for a loaded shelf instead of probing per deck.
+  def self.preload_preview_images(materials)
+    blobs = materials.select(&:pptx?).filter_map { |material| material.file.blob }
+    ActiveRecord::Associations::Preloader.new(records: blobs, associations: :preview_image_attachment).call if blobs.any?
+    materials
+  end
+
   def thumbnail
     return file.preview(resize_to_fill: [ 480, 640 ]) if pdf? && file.previewable?
     return unless pptx?
@@ -28,6 +40,17 @@ class Material < ApplicationRecord
 
   def prepare_thumbnail!
     extract_slide_preview if pptx? && !file.blob.preview_image.attached? && !file.blob.metadata["pptx_thumbnail_checked"]
+  end
+
+  def preview_requested?
+    preview_requested.present? || (file.attached? && file.blob.metadata["preview_requested"] == true)
+  end
+
+  # Mirrors the transient flag into blob metadata (no column needed), so a material reloaded
+  # for retry_later still knows its upload door asked for a thumbnail.
+  def persist_preview_request!
+    self.preview_requested = true
+    file.blob.update!(metadata: file.blob.metadata.merge("preview_requested" => true)) if file.attached?
   end
 
   def file_type
@@ -54,7 +77,7 @@ class Material < ApplicationRecord
 
   def generate_later
     super
-    PrepareMaterialPreviewJob.perform_later(self) if pptx?
+    PrepareMaterialPreviewJob.perform_later(self) if pptx? && preview_requested?
   end
 
   private

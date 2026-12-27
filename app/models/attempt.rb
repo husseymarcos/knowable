@@ -20,6 +20,10 @@ class Attempt < ApplicationRecord
     return if ready?
 
     run!(:generating) do
+      preloaded = self.class.eager_load(:lesson_revision, :previous_attempt, lesson: { study_session: { learning_path: { course: :user } } }).find(id)
+      association(:lesson_revision).target = preloaded.lesson_revision
+      association(:previous_attempt).target = preloaded.previous_attempt
+      association(:lesson).target = preloaded.lesson
       result = Ai::Teaching.feedback(attempt: self)
       publish! { publish_feedback(result) }
     end

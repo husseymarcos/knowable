@@ -57,11 +57,13 @@ class Lessons::SignaturesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "signature matches the practice baseline fed from the loaded attempts" do
+    @lesson.exercise_reveals.create!(exercise_digest: ExerciseReveal.digest(@revision.exercises[0]))
+
     assert_equal Lesson::Practice.new(Lesson.find(@lesson.id)).signature, signature
   end
 
-  test "signature reads the lesson, attempts and reveals in three queries" do
-    assert_queries_match(/FROM "(lessons|attempts|exercise_reveals)"/, count: 3) { signature }
+  test "signature reads the lesson and attempts and reveals in two queries" do
+    assert_queries_match(/FROM "(lessons|attempts|exercise_reveals)"/, count: 2) { signature }
   end
 
   test "the pending lesson frame is wired with the signature poll and its rendered signature" do

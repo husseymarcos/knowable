@@ -65,7 +65,48 @@ class Lesson::PracticeTest < ActiveSupport::TestCase
     end
   end
 
+  test "feedback generation resolves the prompt graph without extra selects" do
+    attempt = @practice.submit(response)
+    assert_prompt_graph_preloaded(attempt) { attempt.generate! }
+  end
+
+  test "follow-up feedback generation resolves the prompt graph without extra selects" do
+    first = @practice.submit(response)
+    first.update!(status: :ready, outcome: "needs_practice", follow_up: { "question" => "Which interaction?", "answer" => "Contact." })
+    attempt = @practice.submit(response(previous_attempt_id: first.id))
+    assert_prompt_graph_preloaded(attempt) { attempt.generate! }
+  end
+
   private
+    def assert_prompt_graph_preloaded(attempt)
+      result = { "outcome" => "correct", "feedback" => "Good reasoning.", "insight" => "" }
+      prompt_selects = nil
+      prompt = lambda do |attempt:|
+        prompt_selects = capture_selects do
+          attempt.lesson.reading_language
+          attempt.previous_attempt&.response_text
+          attempt.previous_attempt&.feedback
+          attempt.exercise
+          attempt.lesson.source_notes
+          attempt.lesson.course.user
+          attempt.lesson.study_session
+        end
+        result
+      end
+      Ai::Teaching.stub(:feedback, prompt) { yield }
+      assert_empty prompt_selects, prompt_selects.inspect
+      assert attempt.reload.ready?
+    end
+
+    def capture_selects
+      selects = []
+      callback = lambda do |_name, _started, _finished, _id, payload|
+        selects << payload[:sql] if payload[:sql].to_s.match?(/\ASELECT/i) && payload[:name] != "SCHEMA"
+      end
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+      selects
+    end
+
     def response(**attributes)
       { exercise_index: 0, response_text: "Contact", submission_token: SecureRandom.uuid }.merge(attributes)
     end

@@ -27,7 +27,7 @@
       </div>
     </div>
   <% else %>
-    <% @course.exams.order(:date).each do |exam| %>
+    <% overview.exams.each do |exam| %>
       <details><summary><%= exam.title %> · <%= exam.date.strftime("%b %-d, %Y") %></summary>
         <%= form_with model: [@course, exam], namespace: dom_id(exam), class: "exam-form" do |form| %><%= render "learning_paths/exam_fields", form: form %><%= form.submit "Update exam", class: "button secondary" %><% end %>
         <%= button_to "Remove exam", course_exam_path(@course, exam), method: :delete, class: "link-button" %>
