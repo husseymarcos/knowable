@@ -26,6 +26,39 @@ class MaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_equal file_fixture(pdf).binread, material.file.download
   end
 
+  test "a PowerPoint uploaded outside onboarding enqueues no preview job" do
+    assert_no_enqueued_jobs only: PrepareMaterialPreviewJob do
+      post course_materials_path(@course), params: {
+        return_to: "path",
+        files: [ file_fixture_upload("lecture_deck.pptx", Material::Intake::PPTX_TYPE) ]
+      }
+    end
+
+    assert_redirected_to course_path(@course)
+  end
+
+  test "a PowerPoint uploaded from onboarding over turbo stream enqueues a preview job" do
+    assert_enqueued_jobs 1, only: PrepareMaterialPreviewJob do
+      post course_materials_path(@course), params: {
+        return_to: "onboarding",
+        files: [ file_fixture_upload("lecture_deck.pptx", Material::Intake::PPTX_TYPE) ]
+      }, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+    end
+
+    assert_response :success
+  end
+
+  test "a PowerPoint uploaded from onboarding without turbo enqueues a preview job" do
+    assert_enqueued_jobs 1, only: PrepareMaterialPreviewJob do
+      post course_materials_path(@course), params: {
+        return_to: "onboarding",
+        files: [ file_fixture_upload("lecture_deck.pptx", Material::Intake::PPTX_TYPE) ]
+      }
+    end
+
+    assert_redirected_to onboarding_path
+  end
+
   # The rule behind these lives in Material::Intake and is tested there. What only a controller can
   # prove is that the upload button's door refuses a whole batch and tells the student why.
 

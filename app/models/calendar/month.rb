@@ -68,8 +68,15 @@ class Calendar::Month
       # The header describes the month in scope, even while a type filter hides some events.
       # Types the grid shows are counted from their loaded rows; hidden types are
       # counted in SQL instead of loading rows only to discard them.
-      loaded_sessions = event_type == "exams" || event_type == "classes" ? nil :
-        sessions.includes(learning_path: :course).where(scheduled_on: days.first..days.last).chronological.to_a
+      loaded_sessions = event_type == "exams" || event_type == "classes" ? nil : begin
+        loaded = sessions.where(scheduled_on: days.first..days.last).chronological.to_a
+        # Narrow preloads, one level at a time: the grid/agenda read only the
+        # course identity (id/name/emoji/color) through the path.
+        ActiveRecord::Associations::Preloader.new(records: loaded, associations: :learning_path, scope: LearningPath.select(:id, :course_id)).call
+        paths = loaded.map(&:learning_path).compact.uniq(&:id)
+        ActiveRecord::Associations::Preloader.new(records: paths, associations: :course, scope: Course.select(:id, :name, :emoji, :color)).call
+        loaded
+      end
       loaded_exams = event_type == "topics" || event_type == "classes" ? nil :
         exams.includes(:course).where(date: days.first..days.last).order(:date, :title).to_a
 

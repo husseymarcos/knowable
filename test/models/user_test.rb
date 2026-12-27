@@ -51,6 +51,17 @@ class UserTest < ActiveSupport::TestCase
     assert user.reload.can_create_course?
   end
 
+  test "creating a course with a PowerPoint enqueues no preview job" do
+    user = users(:new_student)
+    upload = Rack::Test::UploadedFile.new(StringIO.new("x" * 64), Material::Intake::PPTX_TYPE, true, original_filename: "lecture.pptx")
+
+    result = nil
+    assert_no_enqueued_jobs only: PrepareMaterialPreviewJob do
+      _course, result = user.create_course!({ name: "Mechanics" }, files: [ upload ])
+    end
+    assert result.accepted?
+  end
+
   test "saved document allowance follows the account tier and current document count" do
     course = courses(:physics)
     assert course.user.can_create_summary?(course)

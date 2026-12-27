@@ -5,13 +5,24 @@ class StudyPath
 
   attr_reader :today
 
-  def initialize(user, clock: StudyClock.new(user), course: nil, refresh: true)
+  def initialize(user, clock: StudyClock.new(user), course: nil, refresh: true, sessions: nil, exams: nil)
     @user = user
     @clock = clock
     @course = course
     @today = clock.today
+    @injected_sessions = sessions
+    # Only a course path may reuse already-loaded exams; the home and lesson
+    # paths (no course) keep querying for every course's exams.
+    @injected_exams = course ? exams : nil
+    @schedule_refreshed = false
     # A lesson missed yesterday moves forward before anything is shown.
-    StudySchedule.new(user, clock: clock).refresh! if refresh
+    if refresh
+      refreshed_on = user.schedule_refreshed_on
+      StudySchedule.new(user, clock: clock).refresh!
+      # Injected sessions were loaded before this refresh; a rebuild in it
+      # rescheduled them, so they must be reloaded before display (see #sessions).
+      @schedule_refreshed = user.schedule_refreshed_on != refreshed_on
+    end
   end
 
   # Finished before today, oldest first, so the latest one sits right above today.
@@ -51,6 +62,13 @@ class StudyPath
     @unplaced ||= sessions.select { |session| !session.completed? && session.scheduled_on.nil? && !clock.course_paused?(session.course) }.sort_by(&:plan_position)
   end
 
+  # The already-loaded sessions belonging to one learning path, for callers
+  # that need that path's sessions (e.g. a lesson's neighbours) without
+  # loading them a second time.
+  def sessions_for_path(learning_path_id)
+    sessions.select { |session| session.learning_path_id == learning_path_id }
+  end
+
   # A finished lesson whose latest answer to some problem still missed the idea.
   def needs_another_look?(session) = shaky_session_ids.include?(session.id)
 
@@ -59,14 +77,45 @@ class StudyPath
 
     def sessions
       @sessions ||= begin
-        scope = user.study_sessions.includes(:lesson_card, learning_path: :course)
-        scope = scope.where(learning_paths: { course_id: course.id }) if course
+        loaded = loaded_sessions
+        # Narrow preloads, one level at a time: a single Preloader scope would
+        # merge into every branch. Only milestones (via session.sources) and
+        # the course identity are read from the path, and id/name/emoji/color
+        # from its course. Records whose path is already loaded are skipped,
+        # so injected sessions carrying their path cost no extra query.
+        ActiveRecord::Associations::Preloader.new(records: loaded, associations: :learning_path, scope: LearningPath.select(:id, :course_id, :milestones)).call
+        paths = loaded.map(&:learning_path).compact.uniq(&:id)
+        ActiveRecord::Associations::Preloader.new(records: paths, associations: :course, scope: Course.select(:id, :name, :emoji, :color)).call
+        loaded
+      end
+    end
+
+    def loaded_sessions
+      if @injected_sessions
+        # The refresh above rebuilt the schedule after these were loaded, so
+        # reload them by id in one query to show the new dates. Steady-state
+        # requests keep the injected records and pay no session query.
+        return @injected_sessions unless @schedule_refreshed
+
+        ids = @injected_sessions.map(&:id)
+        ids.empty? ? [] : StudySession.where(id: ids).includes(:lesson_card).to_a
+      else
+        scope = user.study_sessions.includes(:lesson_card)
+        scope = scope.joins(:learning_path).where(learning_paths: { course_id: course.id }) if course
         scope.to_a
       end
     end
 
     def exams
-      @exams ||= Exam.includes(:course).where(course: course || user.courses, date: today..).order(:date, :id).to_a
+      @exams ||= if @injected_exams
+        # Install the full course (never a narrow select: Exam#valid_positions
+        # reads course.learning_path on save) so reading exam.course needs no
+        # query. select builds a new array, leaving the caller's unmutated.
+        @injected_exams.each { |exam| exam.association(:course).target = course }
+        @injected_exams.select { |exam| exam.date >= today }
+      else
+        Exam.includes(:course).where(course: course || user.courses, date: today..).order(:date, :id).to_a
+      end
     end
 
     def finished_on(session) = clock.date_of(session.completed_at)

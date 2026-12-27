@@ -33,8 +33,12 @@ class ExamPeriod < ApplicationRecord
     super(Array(value).compact_blank.map { |id| Integer(id, exception: false) }.compact.uniq)
   end
 
+  # Every paused course, narrowly loaded for the Home tile's name and emoji.
+  # Memoized on this request-scoped instance; the memo keys on
+  # +paused_course_ids+, so a direct reassignment re-reads.
   def paused_courses
-    user.courses.where(id: paused_course_ids)
+    load_paused_courses_memo unless paused_courses_memo_fresh?
+    @paused_courses_memo[:list]
   end
 
   # Sets the period's dates, budget and each course's final in one save. A course
@@ -156,7 +160,7 @@ class ExamPeriod < ApplicationRecord
   end
 
   # Minutes completed inside the period, read in the student's time zone.
-  def studied_minutes = completed_sessions.sum(:minutes)
+  def studied_minutes = break_stats.first
 
   # The break's last day, the one Today names. +break_ends_on+ is the day the
   # semester resumes, so it is exclusive.
@@ -196,7 +200,17 @@ class ExamPeriod < ApplicationRecord
 
   # A topic is one learning path position, even when its lesson, practice and
   # reviews were all completed.
-  def topics_covered = completed_sessions.distinct.pluck(:learning_path_id, :position).size
+  def topics_covered = break_stats.second
+
+  # One pluck behind both break stats: completed_sessions is the exact shared
+  # scope, and minutes/position are NOT NULL, so the Ruby sum/uniq pairs match
+  # the SQL SUM/DISTINCT they replace.
+  def break_stats
+    @break_stats ||= begin
+      rows = completed_sessions.pluck(:minutes, :learning_path_id, :position)
+      [ rows.sum { |minutes, _path_id, _position| minutes || 0 }, rows.map { |_minutes, path_id, position| [ path_id, position ] }.uniq.size ]
+    end
+  end
 
   def day_number(on = today)
     (on - starts_on).to_i + 1
@@ -221,6 +235,7 @@ class ExamPeriod < ApplicationRecord
       @exams = nil
       @wrap_up_exams = nil
       @final_exams_memo = nil
+      @paused_courses_memo = nil
     end
 
     def final_exams_memo_fresh?
@@ -238,6 +253,15 @@ class ExamPeriod < ApplicationRecord
       by_course = {}
       stored.each { |exam| by_course[exam.course_id] ||= exam }
       @final_exams_memo = { ids: Array(final_exam_ids).dup, list: stored, by_course: by_course }
+    end
+
+    def paused_courses_memo_fresh?
+      !@paused_courses_memo.nil? && @paused_courses_memo[:ids] == Array(paused_course_ids)
+    end
+
+    def load_paused_courses_memo
+      list = user.courses.where(id: paused_course_ids).select(:id, :name, :emoji).to_a
+      @paused_courses_memo = { ids: Array(paused_course_ids).dup, list: list }
     end
 
     def stored_final_for(course_id)

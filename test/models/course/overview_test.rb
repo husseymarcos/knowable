@@ -35,6 +35,47 @@ class Course::OverviewTest < ActiveSupport::TestCase
     assert_equal session, overview.next_session
   end
 
+  test "study_path reuses the already-loaded sessions with no second study_sessions query" do
+    travel_to Time.utc(2026, 10, 6, 12) do
+      path = @course.create_learning_path!(status: :ready)
+      session = path.study_sessions.create!(topic: "Forces", position: 0, minutes: 15)
+      session.update_column(:scheduled_on, Date.new(2026, 10, 6))
+      @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+      overview = Course::Overview.new(@course, user: @user)
+      assert overview.sessions.any?
+
+      assert_queries_match(/FROM "study_sessions"/, count: 0) do
+        overview.study_path.current
+        overview.study_path.days
+        overview.study_path.unplaced
+      end
+
+      assert_equal [ session.id ], overview.study_path.current.map(&:id)
+    end
+  end
+
+  test "study_path reuses the loaded exams with no second exams query and leaves overview.exams unmutated" do
+    travel_to Time.utc(2026, 10, 6, 12) do
+      @course.create_learning_path!(status: :ready)
+      @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+      past = @course.exams.create!(title: "Past", date: Date.new(2026, 10, 5))
+      today_exam = @course.exams.create!(title: "Today", date: Date.new(2026, 10, 6))
+      future = @course.exams.create!(title: "Final", date: Date.new(2026, 10, 20))
+      overview = Course::Overview.new(@course, user: @user)
+      assert_equal [ past.id, today_exam.id, future.id ], overview.exams.map(&:id)
+
+      assert_queries_match(/FROM "exams"/, count: 0) do
+        overview.study_path.days
+        overview.study_path.exams_today
+      end
+
+      assert_equal [ today_exam.id ], overview.study_path.exams_today.map(&:id)
+      assert_equal [ [ future.id ] ], overview.study_path.days.map { |day| day.exams.map(&:id) }
+      assert_equal [ past.id, today_exam.id, future.id ], overview.exams.map(&:id)
+      assert_same @course, overview.exams.find { |exam| exam.id == future.id }.course
+    end
+  end
+
   test "next_exam respects the student's study timezone" do
     @user.update!(study_timezone: "America/Argentina/Buenos_Aires")
     travel_to Time.utc(2027, 1, 1, 1) do # Dec 31, 2026 in Buenos Aires
@@ -141,6 +182,22 @@ class Course::OverviewTest < ActiveSupport::TestCase
     { "notes" => notes, "worksheet" => worksheet, "other" => other }.each do |name, material|
       expected_ids = oracle.sessions.select { |session| session.sources.map { |source| source.to_s.downcase }.uniq.include?(name) }.map(&:id)
       assert_equal expected_ids, overview.lessons_from(material).map(&:id)
+    end
+  end
+
+  test "lessons_from reuses already-loaded sessions without another pluck" do
+    path = @course.create_learning_path!(status: :ready, milestones: [
+      { "title" => "Cells", "minutes" => 15, "sources" => [ "notes" ] }
+    ])
+    session = path.study_sessions.create!(topic: "Cells", position: 0, minutes: 15, purpose: "learn")
+    session.update_column(:scheduled_on, Date.new(2026, 9, 1))
+    notes = create_material(@course, filename: "notes.txt", status: :ready)
+
+    overview = Course::Overview.new(@course, user: @user)
+    assert overview.sessions.any?
+
+    assert_queries_match(/FROM "study_sessions"/, count: 0) do
+      assert_equal [ session.id ], overview.lessons_from(notes).map(&:id)
     end
   end
 

@@ -11,6 +11,20 @@ class SummaryTest < ActiveSupport::TestCase
     assert_equal "Motion", summary.sections.first.heading
   end
 
+  test "regenerating clears memoized citation references" do
+    course = courses(:physics)
+    summary = course.summaries.create!(source_material_ids: [ materials(:physics_notes).id ])
+
+    assert_equal [ "notes.txt" ], summary.citation_references.keys
+
+    stub_ai_summary { summary.generate! }
+
+    later = create_material(course, filename: "later.pdf", status: :ready)
+    summary.update!(source_material_ids: [])
+
+    assert_equal later, summary.citation_references["later.pdf"]
+  end
+
   test "does not include unselected material" do
     course = courses(:physics)
     unselected = course.materials.new(status: :ready)

@@ -65,4 +65,33 @@ class NovaMessageTest < ActiveSupport::TestCase
     assert @message.reload.error?
     assert_nil @message.answer
   end
+
+  test "nova generation resolves the prompt graph without extra selects" do
+    result = { "action" => "answer", "answer" => "Gravity pulls it down." }
+    prompt_selects = nil
+    prompt = lambda do |message:, section:|
+      prompt_selects = capture_selects do
+        message.lesson.reading_language
+        message.lesson.source_notes
+        message.base_revision.html
+        message.lesson.course.teaching_notes
+        message.lesson.course.user
+        message.lesson.study_session
+      end
+      result
+    end
+    Ai::Teaching.stub(:nova, prompt) { @message.generate! }
+    assert_empty prompt_selects, prompt_selects.inspect
+    assert @message.reload.ready?
+  end
+
+  private
+    def capture_selects
+      selects = []
+      callback = lambda do |_name, _started, _finished, _id, payload|
+        selects << payload[:sql] if payload[:sql].to_s.match?(/\ASELECT/i) && payload[:name] != "SCHEMA"
+      end
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+      selects
+    end
 end

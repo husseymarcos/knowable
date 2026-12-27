@@ -106,9 +106,8 @@ class Lesson < ApplicationRecord
   # lesson, and terms from the lessons of this course they already finished.
   def recall_ideas
     own = recall_entries(self)
-    path = study_session.learning_path
     earlier = Lesson.ready.joins(:study_session)
-      .where(study_sessions: { learning_path_id: path.id }).where.not(id: id).where.not(study_sessions: { completed_at: nil })
+      .where(study_sessions: { learning_path_id: study_session.learning_path_id }).where.not(id: id).where.not(study_sessions: { completed_at: nil })
       .order("study_sessions.completed_at DESC").limit(RECALL_LESSONS)
       .pluck(:id, :title, :current_revision_id)
     revision_stubs = LessonRevision.where(id: earlier.filter_map { |_, _, revision_id| revision_id })

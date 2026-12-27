@@ -30,6 +30,106 @@ class StudyPathTest < ActiveSupport::TestCase
     assert_not path.done_for_today?
   end
 
+  test "sessions preload only the path and course columns the path views read" do
+    @plan.update!(milestones: [ { "title" => "Forces", "minutes" => 15, "sources" => [ "notes.txt" ] } ], source_notes: "wide notes", presentation_html: "<p>wide</p>")
+    add_session("Forces", on: 6)
+
+    sql = []
+    counter = ->(event) { sql << event.payload[:sql].to_s if event.payload[:name] != "SCHEMA" }
+    path = nil
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      path = StudyPath.new(@user, refresh: false)
+      path.current
+    end
+
+    path_sql = sql.select { |query| query.include?(%(FROM "learning_paths")) }
+    assert path_sql.any?, "expected a learning_paths query, ran: #{sql.inspect}"
+    path_sql.each do |query|
+      assert_no_match(/"learning_paths"\."(source_notes|presentation_html)"/, query)
+      assert_includes query, %("learning_paths"."milestones")
+    end
+    session = path.current.first
+    assert_equal [ "notes.txt" ], session.sources
+    assert_equal @course.name, session.course.name
+    assert_equal @course.emoji, session.course.emoji
+    assert_raises(ActiveModel::MissingAttributeError) { session.learning_path.source_notes }
+  end
+
+  test "injected sessions run no study_sessions query in steady state" do
+    @plan.update!(milestones: [ { "title" => "Today", "minutes" => 15, "sources" => [ "notes.txt" ] } ])
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
+    session = add_session("Today", on: 6)
+    injected = @plan.study_sessions.includes(:lesson_card).load
+    path = nil
+
+    assert_queries_match(/FROM "study_sessions"/, count: 0) do
+      path = StudyPath.new(@user, course: @course, sessions: injected)
+      path.current
+      path.unplaced
+    end
+
+    assert_equal [ session.id ], path.current.map(&:id)
+    assert_equal @course.name, path.current.first.course.name
+    assert_equal [ "notes.txt" ], path.current.first.sources
+  end
+
+  test "injected exams run no exams query, exclude past exams, and install the course" do
+    past = @course.exams.create!(title: "Past", date: Date.new(2026, 10, 5))
+    today_exam = @course.exams.create!(title: "Today", date: Date.new(2026, 10, 6))
+    future = @course.exams.create!(title: "Final", date: Date.new(2026, 10, 20))
+    injected = @course.exams.order(:date, :id).to_a
+    path = nil
+
+    assert_queries_match(/FROM "exams"/, count: 0) do
+      path = StudyPath.new(@user, course: @course, exams: injected, refresh: false)
+      path.days
+      path.exams_today
+    end
+
+    assert_equal [ today_exam ], path.exams_today
+    assert_equal [ Date.new(2026, 10, 20) ], path.days.map(&:date)
+    assert_equal [ [ future ] ], path.days.map(&:exams)
+    assert_equal [ past.id, today_exam.id, future.id ], injected.map(&:id)
+    injected_future = injected.find { |exam| exam.id == future.id }
+    assert_same @course, injected_future.course
+    assert_equal @course.name, injected_future.course.name
+  end
+
+  test "injected exams are ignored without a course, so the home path still queries" do
+    @course.exams.create!(title: "Final", date: Date.new(2026, 10, 20))
+    path = StudyPath.new(@user, exams: [], refresh: false)
+
+    assert_queries_match(/FROM "exams"/, count: 1) do
+      assert_equal [ Date.new(2026, 10, 20) ], path.days.flat_map(&:exams).map(&:date)
+    end
+  end
+
+  test "injected sessions loaded before a first-of-day refresh display the refreshed dates" do
+    @user.update!(study_minutes: 60, study_days: [ 0, 1, 2, 3, 4, 5, 6 ])
+    missed = add_session("Missed", on: 5)
+    @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 5))
+    injected = @plan.study_sessions.includes(:lesson_card).load
+
+    path = StudyPath.new(@user.reload, course: @course, sessions: injected)
+
+    assert_equal Date.new(2026, 10, 5), injected.find { |s| s.id == missed.id }.scheduled_on
+    assert_equal [ missed.id ], path.current.map(&:id)
+    assert_equal Date.new(2026, 10, 6), missed.reload.scheduled_on
+  end
+
+  test "sessions_for_path returns only that path's loaded sessions" do
+    mine = add_session("Mine", on: 6)
+    other_course = @user.courses.create!(name: "History")
+    other_path = other_course.learning_path || other_course.create_learning_path!(status: :ready)
+    other = other_path.study_sessions.create!(topic: "Rome", position: 0, minutes: 15)
+
+    path = StudyPath.new(@user, refresh: false)
+
+    assert_equal [ mine ], path.sessions_for_path(@plan.id)
+    assert_equal [ other ], path.sessions_for_path(other_path.id)
+    assert_empty path.sessions_for_path(0)
+  end
+
   test "a standalone path refreshes a stale schedule, unless refresh is skipped" do
     @user.update!(study_minutes: 60, study_days: [ 0, 1, 2, 3, 4, 5, 6 ])
     missed = add_session("Missed", on: 5)

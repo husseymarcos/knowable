@@ -6,7 +6,9 @@ class MaterialsController < ApplicationController
 
   def create
     files = Array(params[:files]).compact_blank
-    result = Material::Intake.for(@course).submit(files)
+    # Keyed on return_to only, never onboarding_stream?: a non-turbo onboarding upload still
+    # redirects to the onboarding shelf that renders the thumbnail.
+    result = Material::Intake.for(@course).submit(files, preview: params[:return_to] == "onboarding")
 
     return refuse_upload("Choose at least one file.") if result.empty?
     return refuse_upload(result.message) unless result.accepted?
@@ -42,7 +44,7 @@ class MaterialsController < ApplicationController
     end
 
     def render_onboarding_upload(result)
-      onboarding = Course::Onboarding.new(@course, materials: @course.materials.with_attached_file.reverse_chronologically.load)
+      onboarding = Course::Onboarding.new(@course, materials: Material.preload_preview_images(@course.materials.with_attached_file.reverse_chronologically.load))
       render turbo_stream: onboarding_streams(onboarding, reveal_ids: result.materials.map(&:id))
     end
 
@@ -60,7 +62,7 @@ class MaterialsController < ApplicationController
 
     def respond_after_deletion(course, notice:)
       if onboarding_stream?
-        onboarding = Course::Onboarding.new(course, materials: course.materials.with_attached_file.reverse_chronologically.load)
+        onboarding = Course::Onboarding.new(course, materials: Material.preload_preview_images(course.materials.with_attached_file.reverse_chronologically.load))
         render turbo_stream: onboarding_streams(onboarding)
       else
         redirect_to return_path(course), notice: notice, status: :see_other
