@@ -27,14 +27,15 @@ class ExamTest < ActiveSupport::TestCase
     assert_equal 2, @exam.topics_total
   end
 
-  test "sessions picks the learning path id by course_id without loading the full path" do
+  test "sessions loads study sessions in a single join query without loading the full path" do
     sqls = []
-    callback = ->(_name, _start, _finish, _id, payload) { sqls << payload[:sql].to_s if payload[:sql].to_s.include?("learning_paths") }
+    callback = ->(_name, _start, _finish, _id, payload) { sql = payload[:sql].to_s; sqls << sql if sql.include?("study_sessions") || sql.include?("learning_paths") }
     exam = Exam.find(@exam.id)
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { assert_equal 10, exam.topics_total }
 
+    assert_equal 1, sqls.size, "expected a single study_sessions query: #{sqls.inspect}"
     assert sqls.none? { |sql| sql.include?("source_notes") }, "must not load the source_notes payload: #{sqls.inspect}"
-    assert sqls.any? { |sql| sql.include?(%(SELECT "learning_paths"."id")) }, "expected a pick of learning_paths.id: #{sqls.inspect}"
+    assert sqls.first.include?("learning_paths"), "expected a join to learning_paths: #{sqls.inspect}"
   end
 
   test "sessions are empty when the course has no learning path" do
