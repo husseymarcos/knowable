@@ -53,6 +53,15 @@ class Exam < ApplicationRecord
     end
   end
 
+  # Injects already-loaded sessions (e.g. the course page's, or the home
+  # path's) instead of querying per exam. Replicates the covers? filter and
+  # plan order of the query below, and keys the memo on positions so a later
+  # positions change still re-reads from the database.
+  def sessions=(loaded)
+    @sessions_positions = positions.dup
+    @sessions = loaded.select { |session| covers?(session) }.sort_by(&:plan_position)
+  end
+
   # The plan's sessions this exam assesses, in plan order. Memoized per
   # instance (keyed on positions, like the finals memo) because readiness
   # and the home tile ask for the same exam's topics several times a render;

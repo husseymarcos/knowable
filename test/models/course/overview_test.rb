@@ -103,6 +103,41 @@ class Course::OverviewTest < ActiveSupport::TestCase
     end
   end
 
+  test "exam_period_pace reuses already-loaded sessions with no study_sessions query" do
+    travel_to Time.utc(2026, 10, 10, 12) do
+      @user.update!(study_timezone: "UTC")
+      path = @course.create_learning_path!(status: :ready)
+      path.study_sessions.create!(topic: "Forces", position: 0, minutes: 15)
+      exam = @course.exams.create!(title: "Physics final", date: Date.new(2026, 10, 15))
+      create_period
+
+      overview = Course::Overview.new(@course, user: @user)
+      overview.progress # the course page loads sessions via progress before pace
+
+      assert_queries_match(/FROM "study_sessions"/, count: 0) do
+        assert_equal :behind, overview.exam_period_pace(exam)
+      end
+    end
+  end
+
+  test "exam_period_pace does not inject this course's sessions into another course's exam" do
+    travel_to Time.utc(2026, 10, 10, 12) do
+      @user.update!(study_timezone: "UTC")
+      path = @course.create_learning_path!(status: :ready)
+      path.study_sessions.create!(topic: "Forces", position: 0, minutes: 15)
+      other_course = @user.courses.create!(name: "Other")
+      other_exam = other_course.exams.create!(title: "Other final", date: Date.new(2026, 10, 15))
+      create_period
+
+      overview = Course::Overview.new(@course, user: @user)
+      overview.progress
+
+      assert_queries_match(/FROM "study_sessions"/, count: 1) do
+        assert_equal :behind, overview.exam_period_pace(other_exam)
+      end
+    end
+  end
+
   test "the period countdown is absent outside the exam period" do
     travel_to Time.utc(2026, 10, 20, 12) do
       @user.update!(study_timezone: "UTC")

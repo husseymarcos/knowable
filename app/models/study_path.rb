@@ -69,6 +69,20 @@ class StudyPath
     sessions.select { |session| session.learning_path_id == learning_path_id }
   end
 
+  def sessions_loaded? = instance_variable_defined?(:@sessions)
+
+  # Hands each exam its course's already-loaded sessions so the home exam
+  # tiles' pace/topics run no per-exam query. Does nothing (and loads
+  # nothing) until the path's sessions have been loaded, e.g. by rendering
+  # the path; returns whether the exams were injected.
+  def inject_exam_sessions(exams)
+    return false unless sessions_loaded?
+
+    by_course = @sessions.group_by { |session| session.course.id }
+    exams.each { |exam| exam.sessions = by_course.fetch(exam.course_id, []) }
+    true
+  end
+
   # A finished lesson whose latest answer to some problem still missed the idea.
   def needs_another_look?(session) = shaky_session_ids.include?(session.id)
 

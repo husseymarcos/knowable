@@ -71,6 +71,24 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".path-now, .path-node", count: 0
   end
 
+  test "exam period tiles reuse the rendered path sessions with no per-exam study_sessions query" do
+    travel_to Time.utc(2026, 10, 10, 12) do
+      @user.update!(study_timezone: "UTC")
+      create_exam_course
+      start_exam_period
+
+      sqls = []
+      callback = ->(_name, _start, _finish, _id, payload) { sqls << payload[:sql].to_s }
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get home_path }
+
+      assert_response :success
+      assert_select ".exam-tile", count: 1
+      assert_select ".exam-tile", text: /6 of 8 topics covered/
+      exam_session_queries = sqls.select { |sql| sql.include?(%(SELECT "study_sessions"."id", "study_sessions"."position", "study_sessions"."scheduled_on", "study_sessions"."completed_at")) }
+      assert_empty exam_session_queries, "expected no per-exam session queries, ran: #{exam_session_queries.inspect}"
+    end
+  end
+
   test "the wrap-up survives deleting the last course during the break" do
     travel_to Time.utc(2026, 10, 20, 12)
     create_exam_course
