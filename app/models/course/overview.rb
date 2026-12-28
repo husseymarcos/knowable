@@ -15,6 +15,14 @@ class Course::Overview
 
   def materials = @materials ||= course.materials.with_attached_file.reverse_chronologically.load
 
+  # Files left under the plan's material cap, from the materials already
+  # loaded: display capacity must not recount or re-ask billing.
+  def remaining_materials = course.user.plan.remaining_for(:materials, current: materials.size)
+
+  # The file picker's data attributes for the materials panel, threading
+  # the room above so showing capacity costs no extra query.
+  def material_picker_data = Material::Intake.picker_data(course, remaining: remaining_materials)
+
   def sessions
     @sessions_loaded = true
     @sessions ||= learning_path.ordered_sessions(learning_path.study_sessions.includes(:lesson_card).load)

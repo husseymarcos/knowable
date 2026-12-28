@@ -11,6 +11,22 @@ class Course::Onboarding
     @requested_step = requested_step
   end
 
+  # The onboarding shelf as its doors load it: the course's materials
+  # newest first with preview images preloaded, or none before the course
+  # exists. Every upload door builds the shelf through here so the
+  # preload cannot drift between them.
+  def self.load(course, requested_step: nil)
+    materials = course&.persisted? ? Material.preload_preview_images(course.materials.with_attached_file.reverse_chronologically.load) : []
+    new(course, materials: materials, requested_step: requested_step)
+  end
+
+  # Files left under the plan's material cap, from the shelf already loaded.
+  def remaining_materials = course.user.plan.remaining_for(:materials, current: materials.size)
+
+  # The file picker's data attributes for the uploaded shelf, threading
+  # the room already computed above so display recounts nothing.
+  def material_picker_data = Material::Intake.picker_data(course, remaining: remaining_materials)
+
   # The step this request shows. The controller builds one onboarding value and
   # passes it on, so material state is derived once instead of in every view.
   def step

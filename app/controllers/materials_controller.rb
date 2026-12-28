@@ -44,14 +44,14 @@ class MaterialsController < ApplicationController
     end
 
     def render_onboarding_upload(result)
-      onboarding = Course::Onboarding.new(@course, materials: Material.preload_preview_images(@course.materials.with_attached_file.reverse_chronologically.load))
+      onboarding = Course::Onboarding.load(@course)
       render turbo_stream: onboarding_streams(onboarding, reveal_ids: result.materials.map(&:id))
     end
 
     def refuse_upload(message)
       if onboarding_stream?
         plan = @course.user.plan
-        remaining = plan.limit_for(:materials) - @course.materials.count
+        remaining = plan.remaining_for(:materials, current: @course.materials.count)
         render turbo_stream: turbo_stream.replace(
           helpers.dom_id(@course, :onboarding_upload),
           partial: "onboardings/upload",
@@ -64,7 +64,7 @@ class MaterialsController < ApplicationController
 
     def respond_after_deletion(course, notice:)
       if onboarding_stream?
-        onboarding = Course::Onboarding.new(course, materials: Material.preload_preview_images(course.materials.with_attached_file.reverse_chronologically.load))
+        onboarding = Course::Onboarding.load(course)
         render turbo_stream: onboarding_streams(onboarding)
       else
         redirect_to return_path(course), notice: notice, status: :see_other
@@ -74,7 +74,7 @@ class MaterialsController < ApplicationController
     # The shelf, uploader and its helper copy all move together after an in-place change.
     def onboarding_streams(onboarding, reveal_ids: [])
       plan = onboarding.course.user.plan
-      remaining = plan.limit_for(:materials) - onboarding.materials.size
+      remaining = plan.remaining_for(:materials, current: onboarding.materials.size)
       [
         turbo_stream.replace("onboarding_materials", partial: "onboardings/coursework", locals: { onboarding: onboarding, reveal_ids: reveal_ids }),
         turbo_stream.update("onboarding_upload_extras", partial: "onboardings/upload_extras", locals: { onboarding: onboarding }),

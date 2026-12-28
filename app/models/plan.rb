@@ -48,6 +48,14 @@ class Plan
     LIMITS.fetch(tier).fetch(resource)
   end
 
+  # Room left under the cap for a resource, or nil when unlimited. Callers
+  # pass the count they already hold (a loaded collection's size, or one
+  # COUNT where enforcement needs it fresh) so display never recounts.
+  def remaining_for(resource, current:)
+    limit = limit_for(resource)
+    limit.nil? ? nil : limit - current
+  end
+
   # Whether a count is still under the cap. An unlimited resource always allows.
   def allows?(resource, current:)
     limit = limit_for(resource)

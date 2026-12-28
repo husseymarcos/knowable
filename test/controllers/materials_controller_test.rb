@@ -138,7 +138,7 @@ class MaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 3, plan_lookups.size, "expected submit, one memoized read for budget and tracking, and one display plan read, ran: #{plan_lookups.inspect}"
     material_counts = sql.select { |query| query.match?(/COUNT\(.*FROM "materials"/) }
     assert_equal 1, material_counts.size, "expected only the submit recount, ran: #{material_counts.inspect}"
-    assert_equal @user.plan.limit_for(:materials) - @course.materials.count, CGI.unescapeHTML(response.body)[/"remaining":(\d+)/, 1].to_i
+    assert_equal @user.plan.remaining_for(:materials, current: @course.materials.count), CGI.unescapeHTML(response.body)[/"remaining":(\d+)/, 1].to_i
   end
 
   # The refuse door holds no loaded materials, so it computes the plan and room once (one
@@ -160,7 +160,7 @@ class MaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, plan_lookups.size, "expected one plan lookup for the refusal compute, ran: #{plan_lookups.inspect}"
     material_counts = sql.select { |query| query.match?(/COUNT\(.*FROM "materials"/) }
     assert_equal 2, material_counts.size, "expected intake and refusal counts only, ran: #{material_counts.inspect}"
-    assert_equal @user.plan.limit_for(:materials) - @course.materials.count, CGI.unescapeHTML(response.body)[/"remaining":(\d+)/, 1].to_i
+    assert_equal @user.plan.remaining_for(:materials, current: @course.materials.count), CGI.unescapeHTML(response.body)[/"remaining":(\d+)/, 1].to_i
   end
 
   test "a user cannot remove all coursework from another user's course" do

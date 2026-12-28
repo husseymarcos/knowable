@@ -1,6 +1,6 @@
 require "test_helper"
 
-class MaterialIntakeHelperTest < ActionView::TestCase
+class MaterialPickerDataTest < ActionView::TestCase
   setup do
     @user = users(:ada)
     @course = courses(:physics)
@@ -31,11 +31,11 @@ class MaterialIntakeHelperTest < ActionView::TestCase
     assert_empty material_counts, "expected no materials recount, ran: #{material_counts.inspect}"
 
     rule = Nokogiri::HTML.fragment(html).at_css("[data-course-file-picker-rule-value]")["data-course-file-picker-rule-value"]
-    assert_equal @user.plan.limit_for(:materials) - @course.materials.count, JSON.parse(rule).fetch("remaining")
+    assert_equal @user.plan.remaining_for(:materials, current: @course.materials.count), JSON.parse(rule).fetch("remaining")
   end
 
   test "picker data without a given remaining still reads intake fresh" do
-    data = material_intake_picker_data(@course)
+    data = Material::Intake.picker_data(@course)
 
     assert_equal Material::Intake.new(@course).remaining_slots, JSON.parse(data[:course_file_picker_rule_value]).fetch("remaining")
   end
@@ -51,12 +51,12 @@ class MaterialIntakeHelperTest < ActionView::TestCase
 
     assert_equal 1, plan_lookups(sql).size, "expected one plan lookup, ran: #{plan_lookups(sql).inspect}"
     assert_empty material_counts(sql), "expected no materials recount, ran: #{material_counts(sql).inspect}"
-    assert_equal @user.plan.limit_for(:materials) - onboarding.materials.size, rule_remaining(html)
+    assert_equal @user.plan.remaining_for(:materials, current: onboarding.materials.size), rule_remaining(html)
   end
 
   test "onboarding upload with a threaded plan and remaining adds no plan lookup or recount" do
     plan = @user.plan
-    remaining = plan.limit_for(:materials) - @course.materials.count
+    remaining = plan.remaining_for(:materials, current: @course.materials.count)
 
     html = nil
     sql = counting_sql { html = render(partial: "onboardings/upload", locals: { course: @course, plan: plan, remaining: remaining }).to_s }
@@ -69,7 +69,7 @@ class MaterialIntakeHelperTest < ActionView::TestCase
   test "quiet start with a threaded remaining adds no plan lookup or recount" do
     overview = Course::Overview.new(@course, user: @user)
     overview.materials # loaded by the awaiting_coursework? gate, as on the course page
-    remaining = @user.plan.limit_for(:materials) - overview.materials.size
+    remaining = overview.remaining_materials
 
     html = nil
     sql = counting_sql { html = render(partial: "courses/quiet_start", locals: { course: @course, remaining: remaining }).to_s }
