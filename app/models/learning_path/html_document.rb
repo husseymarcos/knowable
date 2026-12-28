@@ -6,14 +6,7 @@ class LearningPath::HtmlDocument
 
   def initialize(html, positions:)
     StudyDocument.check_size!(html, message: "The study map is missing or too large.")
-    @fragment = Nokogiri::HTML5.fragment(html)
-    fragment.css("*").each do |node|
-      if TAGS.include?(node.name)
-        node.attribute_nodes.each { |attribute| node.remove_attribute(attribute.name) unless ATTRIBUTES.include?(attribute.name) }
-      else
-        node.remove
-      end
-    end
+    @fragment = StudyDocument.strip_disallowed(Nokogiri::HTML5.fragment(html), tags: TAGS, attributes: ATTRIBUTES)
     actual = fragment.css("[data-session-position]").map { |node| Integer(node["data-session-position"], exception: false) }
     unless fragment.element_children.size == 1 && fragment.element_children.first.name == "article" &&
         fragment.css("h1").size == 1 && fragment.at_css("h1").text.strip.present? &&

@@ -65,22 +65,6 @@ class Summary::HtmlDocument
     # parse when the tree already stays inside the shared allowlist, and fall back
     # to the sanitizer for anything else (fresh model output, legacy or hostile HTML).
     def load_fragment(html)
-      parsed = Nokogiri::HTML5.fragment(html, max_errors: 50)
-      parsed.errors.empty? && permitted_tree?(parsed) ? parsed : StudyDocument.fragment(html)
-    end
-
-    def permitted_tree?(node)
-      node.children.all? do |child|
-        case child
-        when Nokogiri::XML::Element
-          TAGS_SET.include?(child.name) &&
-            child.attribute_nodes.all? { |attribute| ATTRIBUTES_SET.include?(attribute.name) } &&
-            permitted_tree?(child)
-        when Nokogiri::XML::Text
-          true
-        else
-          false
-        end
-      end
+      StudyDocument.parse_persisted(html, tags: TAGS_SET, attributes: ATTRIBUTES_SET) || StudyDocument.fragment(html)
     end
 end

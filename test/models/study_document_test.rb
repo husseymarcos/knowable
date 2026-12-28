@@ -56,4 +56,24 @@ class StudyDocumentTest < ActiveSupport::TestCase
     assert_equal StudyDocument.headings(fragment), headings
     assert_equal StudyDocument.text(fragment), body
   end
+
+  test "parse_persisted returns the fragment only for trees inside the allowlist" do
+    safe = "<article><h1>Forces</h1><p>Gravity pulls.</p></article>"
+
+    assert_equal safe, StudyDocument.parse_persisted(safe).to_html
+    assert_nil StudyDocument.parse_persisted("<article><script>bad()</script></article>"), "disallowed element"
+    assert_nil StudyDocument.parse_persisted('<article><p onclick="bad()">Text</p></article>'), "disallowed attribute"
+    assert_nil StudyDocument.parse_persisted("<article><p>Broken</div></article>"), "parse errors"
+    assert_nil StudyDocument.parse_persisted("x" * (StudyDocument::MAX_BYTES + 1)), "oversized"
+    assert_nil StudyDocument.parse_persisted(safe) { |element| element.name != "p" }, "custom attribute check rejects"
+    assert StudyDocument.parse_persisted('<article data-x="1"><p>Text</p></article>', attributes: %w[data-x])
+  end
+
+  test "strip_disallowed removes disallowed elements with their subtree and stray attributes" do
+    fragment = Nokogiri::HTML5.fragment('<article><svg><circle r="1" onclick="bad()"/></svg><script>bad()</script><p onclick="bad()" class="keep">Text</p></article>')
+
+    StudyDocument.strip_disallowed(fragment, tags: %w[article svg circle p], attributes: %w[r class])
+
+    assert_equal '<article><svg><circle r="1"></circle></svg><p class="keep">Text</p></article>', fragment.to_html
+  end
 end

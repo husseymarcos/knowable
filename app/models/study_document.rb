@@ -98,6 +98,67 @@ module StudyDocument
 
   def self.structure(html) = read(fragment(html))
 
+  # Fast-path read of persisted HTML that already passed validation:
+  # parse and verify the whole tree stays inside the allowlist, without
+  # scrubbing. Returns the fragment, or nil when anything falls outside
+  # (oversized, parse errors, a disallowed element or attribute) so the
+  # caller falls back to full validation/scrubbing. The optional block
+  # decides per element whether its attributes are permitted; without
+  # one, only the given attributes may appear.
+  def self.parse_persisted(html, tags: TAGS, attributes: ATTRIBUTES, &attribute_check)
+    source = html.to_s
+    return unless source.bytesize <= MAX_BYTES
+
+    parsed = Nokogiri::HTML5.fragment(source, max_errors: 50)
+    return unless parsed.errors.empty?
+
+    tags_set = tags.is_a?(Set) ? tags : tags.to_set
+    attributes_set = attributes.is_a?(Set) ? attributes : attributes.to_set
+    return unless permitted_tree?(parsed, tags_set, attributes_set, &attribute_check)
+
+    parsed
+  end
+
+  # Removes every element outside the allowlist (with its subtree) and
+  # every attribute outside it, in place. For documents whose allowlist
+  # includes elements the shared scrubber always removes (the study
+  # map's svg/style), which therefore cannot use fragment().
+  def self.strip_disallowed(fragment, tags:, attributes:)
+    tags_set = tags.is_a?(Set) ? tags : tags.to_set
+    attributes_set = attributes.is_a?(Set) ? attributes : attributes.to_set
+    fragment.css("*").each do |node|
+      if tags_set.include?(node.name)
+        node.attribute_nodes.each { |attribute| node.remove_attribute(attribute.name) unless attributes_set.include?(attribute.name) }
+      else
+        node.remove
+      end
+    end
+    fragment
+  end
+
+  def self.permitted_tree?(node, tags_set, attributes_set, &attribute_check)
+    node.children.all? do |child|
+      case child
+      when Nokogiri::XML::Element
+        tags_set.include?(child.name) &&
+          permitted_attributes?(child, attributes_set, &attribute_check) &&
+          permitted_tree?(child, tags_set, attributes_set, &attribute_check)
+      when Nokogiri::XML::Text
+        true
+      else
+        false
+      end
+    end
+  end
+  private_class_method :permitted_tree?
+
+  def self.permitted_attributes?(element, attributes_set, &attribute_check)
+    return attribute_check.call(element) if attribute_check
+
+    element.attribute_nodes.all? { |attribute| attributes_set.include?(attribute.name) }
+  end
+  private_class_method :permitted_attributes?
+
   # Read already-sanitized persisted HTML without running the sanitizer again.
   def self.read_persisted(html) = read(Nokogiri::HTML5.fragment(html.to_s))
 
