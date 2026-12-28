@@ -71,7 +71,7 @@ class Courses::StudyPlanSignaturesControllerTest < ActionDispatch::IntegrationTe
     first = signature(course)
 
     assert_equal first, signature(course)
-    assert_equal Course::Overview.study_plan_signature_for(status: nil, updated_at: nil, error_message: nil, sessions_count: 0, materials_count: course.materials.count), first
+    assert_equal Course::Overview.study_plan_signature_for_course(user: @user, course_id: course.id), first
   end
 
   test "signature changes when a material appears for a course with no learning path" do

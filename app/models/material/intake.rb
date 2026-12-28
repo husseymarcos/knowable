@@ -51,7 +51,7 @@ class Material::Intake
   end
 
   def remaining_slots
-    @course.user.plan.limit_for(:materials) - @course.materials.count
+    @course.user.plan.remaining_for(:materials, current: @course.materials.count)
   end
 
   # Why this file cannot enter a course, or nil if it can. A browser declares the type and
@@ -100,6 +100,13 @@ class Material::Intake
     }
   end
 
+  # The data attributes the file picker reads, in the shape views spread
+  # into a form's data:. A display caller that already computed the room
+  # passes it in; absent one, intake reads it fresh here.
+  def self.picker_data(course, remaining: nil)
+    { course_file_picker_rule_value: picker_payload(course, remaining: remaining).to_json }
+  end
+
   def self.pptx_name?(name)
     name.to_s.downcase.end_with?(".pptx")
   end
@@ -119,7 +126,7 @@ class Material::Intake
     def refused_result(files, rejected)
       count = @course.materials.count
       if count + files.size > SMALLEST_MATERIAL_ALLOWANCE
-        slots = @course.user.plan.limit_for(:materials) - count
+        slots = @course.user.plan.remaining_for(:materials, current: count)
         return Result.new(outcome: :course_full, remaining_slots: slots) if files.size > slots
       end
 

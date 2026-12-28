@@ -53,19 +53,14 @@ class Exam < ApplicationRecord
     end
   end
 
-  # Injects already-loaded sessions (e.g. the course page's, or the home
-  # path's) instead of querying per exam. Replicates the covers? filter and
-  # plan order of the query below, and keys the memo on positions so a later
-  # positions change still re-reads from the database.
-  def sessions=(loaded)
-    @sessions_positions = positions.dup
-    @sessions = loaded.select { |session| covers?(session) }.sort_by(&:plan_position)
-  end
-
   # The plan's sessions this exam assesses, in plan order. Memoized per
   # instance (keyed on positions, like the finals memo) because readiness
   # and the home tile ask for the same exam's topics several times a render;
   # only position/schedule/completion are read, so only those are selected.
+  # Callers that already hold the course's sessions (the course page, the
+  # home path) pass them to topics_total/topics_done/readiness/pace as
+  # +sessions:+ instead of querying per exam; the loaded set is filtered
+  # by covers? and put in plan order exactly as the query below does.
   def sessions
     return @sessions if defined?(@sessions) && @sessions_positions == positions
 
@@ -78,13 +73,14 @@ class Exam < ApplicationRecord
     @sessions = found.sort_by(&:plan_position)
   end
 
-  def topics_total = sessions.size
+  def topics_total(sessions: nil) = resolved(sessions).size
 
-  def topics_done = sessions.count(&:completed?)
+  def topics_done(sessions: nil) = resolved(sessions).count(&:completed?)
 
   # Readiness is the share of the exam's topics already learned, as a percentage.
-  def readiness
-    topics_total.zero? ? 0 : (topics_done * 100.0 / topics_total).round
+  def readiness(sessions: nil)
+    total = topics_total(sessions: sessions)
+    total.zero? ? 0 : (topics_done(sessions: sessions) * 100.0 / total).round
   end
 
   # Where an even pace from the period start to the exam date would put the
@@ -98,12 +94,17 @@ class Exam < ApplicationRecord
 
   # More than ten points ahead is Ahead, more than ten behind is Behind, and
   # everything between is On pace.
-  def pace(today, starts_on)
-    gap = readiness - expected(today, starts_on)
+  def pace(today, starts_on, sessions: nil)
+    gap = readiness(sessions: sessions) - expected(today, starts_on)
     gap > 10 ? :ahead : gap < -10 ? :behind : :on_pace
   end
 
   private
+    def resolved(loaded)
+      return sessions unless loaded
+
+      loaded.select { |session| covers?(session) }.sort_by(&:plan_position)
+    end
     def check_in_retake_date(outcome, retake, retake_on, on)
       return unless outcome == "rough" && retake
 

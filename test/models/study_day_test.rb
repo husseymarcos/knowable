@@ -66,7 +66,7 @@ class StudyDayTest < ActiveSupport::TestCase
     day = StudyDay.new(@user.reload)
 
     day.path.current # rendering the path loads all of its sessions first
-    assert day.path.sessions_loaded?
+    assert_not_nil day.path.sessions_for_day(day.today)
 
     # No oracle query before this block: an identical chronological select
     # would fill the query cache and hide a fallback query here.
@@ -95,12 +95,12 @@ class StudyDayTest < ActiveSupport::TestCase
     @user.update_columns(schedule_refreshed_on: Date.new(2026, 10, 6))
 
     day = StudyDay.new(@user.reload)
-    assert_not day.path.sessions_loaded?
+    assert_nil day.path.sessions_for_day(day.today)
 
     assert_queries_match(/FROM "study_sessions"/, count: 1) do
       assert_equal [ created[1].id, created[0].id ], day.sessions.map(&:id)
     end
-    assert_not day.path.sessions_loaded?, "the fallback must not load the path's sessions (e.g. :exam_day mode)"
+    assert_nil day.path.sessions_for_day(day.today), "the fallback must not load the path's sessions (e.g. :exam_day mode)"
     assert_equal 30, day.minutes
   end
 

@@ -81,12 +81,17 @@ class Summary < ApplicationRecord
       publish! { update!(title: document.title, content: document.content, language: course.language) }
     end
     @document = nil
-    @citation_references = nil
+    @citations = nil
     @preloaded_card_metadata = nil
   end
 
-  def citation_references
-    @citation_references ||= begin
+  def citation_references = citations.references
+
+  # Which materials this summary cites is its own choice (recorded ids, else
+  # the course's ready materials); SourceCitations owns turning that set
+  # into filename => material links.
+  def citations
+    @citations ||= begin
       materials =
         if source_material_ids.blank? && extra_request.blank?
           course.materials.where(id: course.materials.ready.select(:id)).joins(:file_attachment).with_attached_file.to_a
@@ -97,7 +102,7 @@ class Summary < ApplicationRecord
       references = materials.map do |material|
         { "material_id" => material.id, "filename" => material.filename }
       end
-      SourceCitations.lookup(course, references, materials: materials)
+      SourceCitations.resolve(course, references, materials: materials)
     end
   end
 

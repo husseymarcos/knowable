@@ -23,14 +23,10 @@ class Lesson::HtmlDocument
   # plain parse when the tree stays inside the lesson allowlist, and fall back
   # to full validation + scrubbing for anything else.
   def self.read_persisted(html)
-    source = html.to_s
-    if source.bytesize <= StudyDocument::MAX_BYTES
-      parsed = Nokogiri::HTML5.fragment(source, max_errors: 50)
-      if parsed.errors.empty? && permitted_tree?(parsed)
-        doc = allocate
-        doc.instance_variable_set(:@fragment, parsed)
-        return doc
-      end
+    if (parsed = StudyDocument.parse_persisted(html, tags: TAGS_SET, attributes: ATTRIBUTES_SET) { |element| permitted_attributes?(element) })
+      doc = allocate
+      doc.instance_variable_set(:@fragment, parsed)
+      return doc
     end
 
     new(html)
@@ -40,22 +36,6 @@ class Lesson::HtmlDocument
     uri = URI.parse(href) rescue nil
     uri && ((%w[http https].include?(uri.scheme) && uri.host.present? && uri.userinfo.nil?) || href.match?(/\A#[a-zA-Z0-9_-]+\z/))
   end
-
-  def self.permitted_tree?(node)
-    node.children.all? do |child|
-      case child
-      when Nokogiri::XML::Element
-        TAGS_SET.include?(child.name) &&
-          permitted_attributes?(child) &&
-          permitted_tree?(child)
-      when Nokogiri::XML::Text
-        true
-      else
-        false
-      end
-    end
-  end
-  private_class_method :permitted_tree?
 
   def self.permitted_attributes?(element)
     has_widget = element.key?("data-widget")

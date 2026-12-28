@@ -16,9 +16,9 @@ class Onboardings::SignaturesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "signature covers a course with no materials yet" do
-    start_course
+    course = start_course
 
-    assert_equal Course::Onboarding.signature_for([]), signature
+    assert_equal Course::Onboarding.new(course, materials: []).materials_signature, signature
     assert_match(/\A\h{64}\z/, signature)
     assert_equal signature, signature
   end
@@ -28,7 +28,7 @@ class Onboardings::SignaturesControllerTest < ActionDispatch::IntegrationTest
     create_material(course, status: :processing)
     create_material(course, status: :ready)
 
-    expected = Course::Onboarding.signature_for(course.materials.order(:id).pluck(:id, :status, :updated_at))
+    expected = Course::Onboarding.new(course, materials: course.materials.order(:id).to_a).materials_signature
     assert_equal expected, signature
   end
 
@@ -83,7 +83,7 @@ class Onboardings::SignaturesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-frame[data-refresh-frame-signature-url-value=?]", onboarding_signature_path
-    expected = Course::Onboarding.signature_for(course.materials.order(:id).pluck(:id, :status, :updated_at))
+    expected = Course::Onboarding.new(course, materials: course.materials.order(:id).to_a).materials_signature
     assert_includes response.body, expected
   end
 

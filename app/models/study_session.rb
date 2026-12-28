@@ -14,6 +14,29 @@ class StudySession < ApplicationRecord
 
   def plan_position = [ scheduled_on || Date.new(9999), position, id ]
 
+  # Narrow preload of each session's learning path and its course, one level
+  # at a time: a single Preloader scope would merge into every branch.
+  # Callers select only the columns their surface reads (milestones for the
+  # path views, priority_position for the planner, identity for the
+  # calendar); records whose path is already loaded are skipped, so
+  # injected sessions carrying their path cost no extra query. The planner
+  # also needs each course's exams (dates/positions for deadlines).
+  def self.preload_context(records, path_columns:, course_columns: [], with_exams: false)
+    records = records.to_a
+    return records if records.empty?
+
+    ActiveRecord::Associations::Preloader.new(records: records, associations: :learning_path, scope: LearningPath.select(*path_columns)).call
+    paths = records.map(&:learning_path).compact.uniq(&:id)
+    if course_columns.any?
+      ActiveRecord::Associations::Preloader.new(records: paths, associations: :course, scope: Course.select(*course_columns)).call
+    end
+    if with_exams
+      courses = paths.map(&:course).compact.uniq(&:id)
+      ActiveRecord::Associations::Preloader.new(records: courses, associations: :exams, scope: Exam.select(:id, :course_id, :date, :positions)).call
+    end
+    records
+  end
+
   # Learning paths whose publish defers lesson preparation to the transaction
   # commit, so a publish enqueues once instead of once per session.
   PUBLISH_PENDING_KEY = :study_session_publish_pending

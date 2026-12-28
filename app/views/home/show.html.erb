@@ -55,7 +55,6 @@
         <%= render "study_paths/path", path: day.path, today_tag: (mode == :semester ? :h1 : :h2), heading_id: (mode == :semester ? "page-title" : "path-today"), rest: capture { render "home/rest", day: day } %>
       <% end %>
       <%= render "home/next_class", day: day %>
-      <% day.path.inject_exam_sessions(period.exams) if mode == :exam_period && period %>
       <%= render "home/exam_period", day: day, period: period, light: mode == :exam_day if period %>
       <%= render "home/next_actions", actions: day.next_actions, dismissed_count: day.dismissed_next_actions.size %>
     <% end %>

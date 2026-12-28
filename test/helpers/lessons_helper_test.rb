@@ -81,8 +81,8 @@ class LessonsHelperTest < ActionView::TestCase
     }
 
     scenarios.each do |name, (references, expected_ids)|
-      old_ids = SourceCitations.lookup(@course, references).transform_values(&:id)
-      new_ids = SourceCitations.lookup_ids(@course, references)
+      old_ids = SourceCitations.resolve(@course, references).references.transform_values(&:id)
+      new_ids = SourceCitations.resolve(@course, references).reference_ids
 
       assert_equal expected_ids, old_ids, "full lookup regressed for #{name}"
       assert_equal old_ids, new_ids, "ids differ for #{name}"
@@ -105,7 +105,7 @@ class LessonsHelperTest < ActionView::TestCase
     references = [ { "material_id" => @material.id, "filename" => "notes.pdf" } ]
 
     result, queries = capture_queries(/FROM "materials"|FROM "active_storage_/) do
-      SourceCitations.lookup_ids(@course, references)
+      SourceCitations.resolve(@course, references).reference_ids
     end
 
     assert_equal({ "notes.pdf" => @material.id }, result)

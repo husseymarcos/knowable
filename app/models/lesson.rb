@@ -66,23 +66,16 @@ class Lesson < ApplicationRecord
     end
   end
 
-  def citation_references
-    @citation_references ||= SourceCitations.lookup(course, Array(source_references))
-  end
+  def citation_references = citations.references
 
   # { filename => material_id } for the reader cache key, without loading the
-  # materials. Memoized like citation_references so the body, the reference
-  # sheet and any repeat helper call in one request pay the one ids query once;
-  # derived from the full references when those were already loaded.
-  def citation_reference_ids
-    @citation_reference_ids ||= begin
-      if instance_variable_defined?(:@citation_references) && @citation_references
-        @citation_references.transform_values(&:id)
-      else
-        SourceCitations.lookup_ids(course, Array(source_references))
-      end
-    end
-  end
+  # materials. The shared resolution memoizes both shapes as a unit, so the
+  # body, the reference sheet and any repeat helper call in one request pay
+  # the one ids query once; derived from the full references when those were
+  # already loaded.
+  def citation_reference_ids = citations.reference_ids
+
+  def citations = @citations ||= SourceCitations.resolve(course, Array(source_references))
 
   def revise_section!(base_revision:, section_index:, html:, reason:)
     with_lock do

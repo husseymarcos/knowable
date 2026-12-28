@@ -75,25 +75,21 @@ class StudyPath
   # them a second time. Returns nil — and loads nothing — until the path's
   # sessions have been loaded, so callers can fall back to their own query.
   # select/sort_by build a new array, leaving @sessions unmutated for the
-  # other readers (e.g. inject_exam_sessions).
+  # other readers.
   def sessions_for_day(day)
     return unless sessions_loaded?
 
     @sessions.select { |session| session.scheduled_on == day }.sort_by(&:plan_position)
   end
 
-  def sessions_loaded? = instance_variable_defined?(:@sessions)
+  # The already-loaded sessions of one exam's course, for the home exam
+  # tiles' pace/topics so they run no per-exam query. Returns nil — and
+  # loads nothing — until the path's sessions have been loaded, e.g. by
+  # rendering the path; callers then let the exam query once itself.
+  def sessions_for_exam(exam)
+    return unless sessions_loaded?
 
-  # Hands each exam its course's already-loaded sessions so the home exam
-  # tiles' pace/topics run no per-exam query. Does nothing (and loads
-  # nothing) until the path's sessions have been loaded, e.g. by rendering
-  # the path; returns whether the exams were injected.
-  def inject_exam_sessions(exams)
-    return false unless sessions_loaded?
-
-    by_course = @sessions.group_by { |session| session.course.id }
-    exams.each { |exam| exam.sessions = by_course.fetch(exam.course_id, []) }
-    true
+    @sessions.select { |session| session.learning_path.course_id == exam.course_id }
   end
 
   # A finished lesson whose latest answer to some problem still missed the idea.
@@ -102,18 +98,14 @@ class StudyPath
   private
     attr_reader :user, :clock, :course
 
+    def sessions_loaded? = instance_variable_defined?(:@sessions)
+
     def sessions
       @sessions ||= begin
-        loaded = loaded_sessions
-        # Narrow preloads, one level at a time: a single Preloader scope would
-        # merge into every branch. Only milestones (via session.sources) and
+        # Narrow context preload: only milestones (via session.sources) and
         # the course identity are read from the path, and id/name/emoji/color
-        # from its course. Records whose path is already loaded are skipped,
-        # so injected sessions carrying their path cost no extra query.
-        ActiveRecord::Associations::Preloader.new(records: loaded, associations: :learning_path, scope: LearningPath.select(:id, :course_id, :milestones)).call
-        paths = loaded.map(&:learning_path).compact.uniq(&:id)
-        ActiveRecord::Associations::Preloader.new(records: paths, associations: :course, scope: Course.select(:id, :name, :emoji, :color)).call
-        loaded
+        # from its course.
+        StudySession.preload_context(loaded_sessions, path_columns: %i[id course_id milestones], course_columns: %i[id name emoji color])
       end
     end
 

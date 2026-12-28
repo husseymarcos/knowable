@@ -102,10 +102,10 @@ class ExamPeriod < ApplicationRecord
 
   # The shared pace calculation, only while both today and the exam sit inside
   # the exam period.
-  def pace_for(exam, on: today)
+  def pace_for(exam, on: today, sessions: nil)
     return unless during_exam_period?(on) && exam && during_exam_period?(exam.date)
 
-    exam.pace(on, starts_on)
+    exam.pace(on, starts_on, sessions: sessions)
   end
 
   # The next final that covers the session, for Today's lesson reason.
