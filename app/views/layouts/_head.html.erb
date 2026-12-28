@@ -7,7 +7,10 @@
   <meta name="view-transition" content="same-origin">
 <% end %>
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Knowable">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Knowable">
+<meta name="theme-color" content="#1665d8">
 <meta name="description" content="<%= meta_description %>">
 <% unless seo_indexable? %>
   <meta name="robots" content="noindex,follow">
@@ -26,6 +29,8 @@
 <%= content_for(:head) %>
 
 <%= favicon_link_tag "favicon.png" %>
+<link rel="manifest" href="<%= pwa_manifest_path(format: :json) %>">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 
 <%= javascript_include_tag "theme_state", nonce: true %>
 <%= stylesheet_link_tag(*design_stylesheets, "data-turbo-track": "reload") %>

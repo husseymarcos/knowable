@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#1665d8">
+    <title>You’re offline · Knowable</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --canvas: #f5f6f8;
+        --surface: #ffffff;
+        --text: #0f141c;
+        --muted: #646c79;
+        --line: #e3e6ec;
+        --accent: #1665d8;
+        --accent-ink: #ffffff;
+        --shadow: 0 10px 26px -10px rgba(23, 20, 18, 0.16), 0 0 0 1px rgba(23, 20, 18, 0.08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --canvas: #0d1016;
+          --surface: #131720;
+          --text: #f4f6fa;
+          --muted: #939cad;
+          --line: #232a38;
+          --accent: #2276f2;
+          --shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+        background: var(--canvas);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+      main {
+        width: min(100%, 380px);
+        padding: 36px 30px 32px;
+        border-radius: 24px;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        text-align: center;
+      }
+      img { display: block; width: 72px; height: 72px; margin: 0 auto 20px; border-radius: 18px; }
+      p { margin: 0; color: var(--muted); }
+      h1 { margin: 0 0 10px; font-size: 24px; line-height: 1.15; letter-spacing: -0.03em; }
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        margin-top: 24px;
+        padding: 0 20px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" width="72" height="72">
+      <h1>You’re offline</h1>
+      <p>Reconnect to keep studying. Lessons you downloaded are still saved on this device.</p>
+      <a href="/">Try again</a>
+    </main>
+  </body>
+</html>

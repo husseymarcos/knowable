@@ -13,8 +13,8 @@ export default class extends Controller {
       this.statusTarget.textContent = "Browser reminders aren’t configured yet."
     } else {
       try {
-        const registration = await navigator.serviceWorker.getRegistration("/")
-        const subscription = await registration?.pushManager.getSubscription()
+        const registration = await navigator.serviceWorker.ready
+        const subscription = await registration.pushManager.getSubscription()
         const response = await fetch("/push_subscription")
         if (!response.ok) throw new Error("Could not check reminders")
         const state = await response.json()
@@ -43,7 +43,7 @@ export default class extends Controller {
           this.statusTarget.textContent = "Allow notifications in your browser settings to receive class reminders."
           return
         }
-        await navigator.serviceWorker.register("/class-reminders-worker.js")
+        await navigator.serviceWorker.register("/service-worker")
         const registration = await navigator.serviceWorker.ready
         const key = Uint8Array.from(atob(this.keyValue.replace(/-/g, "+").replace(/_/g, "/")), (character) => character.charCodeAt(0))
         const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })

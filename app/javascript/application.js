@@ -22,3 +22,12 @@ addEventListener("turbo:before-fetch-response", async ({ target, detail: { fetch
     document.head.append(link)
   }
 })
+
+const registerServiceWorker = () => {
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("/service-worker").catch(() => {})
+  }
+}
+
+if (document.readyState === "complete") registerServiceWorker()
+else window.addEventListener("load", registerServiceWorker, { once: true })
