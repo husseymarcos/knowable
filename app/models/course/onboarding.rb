@@ -59,14 +59,14 @@ class Course::Onboarding
   private_class_method :signature_for
 
   def self.signature_for_course(user:, course_id:, now: Time.current)
-    rows = user.courses
+    joined_rows = user.courses
       .where(id: course_id)
       .left_outer_joins(:materials)
       .order(Material.arel_table[:id].asc)
       .pluck(Course.arel_table[:id], Material.arel_table[:id], Material.arel_table[:status], Material.arel_table[:updated_at])
-    return if rows.empty?
+    return if joined_rows.empty?
 
-    material_rows = rows.filter_map do |_course_id, material_id, status, updated_at|
+    material_rows = joined_rows.filter_map do |_course_id, material_id, status, updated_at|
       [ material_id, status, updated_at ] if material_id
     end
     signature_for(material_rows, now: now)

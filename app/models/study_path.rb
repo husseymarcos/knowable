@@ -69,13 +69,19 @@ class StudyPath
     sessions.select { |session| session.learning_path_id == learning_path_id }
   end
 
+  def sessions_around(session)
+    path_sessions = sessions_for_path(session.learning_path_id)
+    current = path_sessions.find { |candidate| candidate.id == session.id } || session
+    current.learning_path.sessions_around(current, path_sessions)
+  end
+
   def sessions_for_day(day)
     return unless sessions_loaded?
 
     @sessions.select { |session| session.scheduled_on == day }.sort_by(&:plan_position)
   end
 
-  def sessions_for_exam(exam)
+  def sessions_for_exam_if_loaded(exam)
     return unless sessions_loaded?
 
     @sessions.select { |session| session.learning_path.course_id == exam.course_id }

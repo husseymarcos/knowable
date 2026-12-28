@@ -60,7 +60,7 @@ class Course::Overview
     return unless row
 
     status, raw_updated_at, error_message, sessions_count, materials_count = row
-    updated_at = raw_updated_at.present? ? LearningPath.type_for_attribute(:updated_at).cast(raw_updated_at) : nil
+    updated_at = LearningPath.cast_updated_at(raw_updated_at)
     study_plan_signature_for(status: status, updated_at: updated_at, error_message: error_message, sessions_count: sessions_count, materials_count: materials_count)
   end
 
@@ -80,15 +80,15 @@ class Course::Overview
   private_class_method :materials_signature_for
 
   def self.materials_signature_for_course(user:, course_id:, today:)
-    plucked = user.courses.where(id: course_id)
+    joined_rows = user.courses.where(id: course_id)
       .left_joins(materials: { file_attachment: :blob })
       .order("materials.id")
       .pluck("courses.id", "materials.id", "materials.status", "materials.updated_at", "active_storage_blobs.filename")
-    return if plucked.empty?
+    return if joined_rows.empty?
 
-    resolved_course_id = plucked.first.first
-    plucked = plucked.reject { |_course_id, id, _status, _updated_at, _filename| id.nil? }
-    rows = plucked.map { |_course_id, id, status, updated_at, _filename| [ id, status, updated_at ] }
+    resolved_course_id = joined_rows.first.first
+    material_rows = joined_rows.select { |_course_id, material_id, _status, _updated_at, _filename| material_id }
+    rows = material_rows.map { |_course_id, id, status, updated_at, _filename| [ id, status, updated_at ] }
 
     positions_sql = "(SELECT group_concat(position, ',' ORDER BY position) " \
       "FROM study_sessions WHERE learning_path_id = learning_paths.id)"
@@ -97,7 +97,7 @@ class Course::Overview
       .first || [ nil, nil, nil ]
     positions = positions_concat.to_s.split(",").map(&:to_i)
     counts_by_source = lessons_counts_by_source(milestones || [], positions)
-    counts_by_material_id = plucked.to_h do |_course_id, id, _status, _updated_at, filename|
+    counts_by_material_id = material_rows.to_h do |_course_id, id, _status, _updated_at, filename|
       [ id, counts_by_source[source_key_for(Material.display_name_for(filename))] ]
     end
 

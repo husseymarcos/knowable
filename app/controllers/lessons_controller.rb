@@ -12,9 +12,7 @@ class LessonsController < ApplicationController
       @previous_session, @next_session = session.learning_path.sessions_around(session)
     else
       @path = StudyPath.new(Current.user, clock: Current.study_clock)
-      path_sessions = @path.sessions_for_path(session.learning_path_id)
-      current = path_sessions.find { |candidate| candidate.id == session.id } || session
-      @previous_session, @next_session = current.learning_path.sessions_around(current, path_sessions)
+      @previous_session, @next_session = @path.sessions_around(session)
     end
     @practice = Lesson::Practice.new(@lesson)
     @reward = StudyDay.new(Current.user, clock: Current.study_clock).reward if params[:celebrate] == "1"

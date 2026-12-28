@@ -4,7 +4,7 @@
 <% if tile_exams.any? %>
   <div class="desk-tiles exam-tiles">
     <% tile_exams.each do |exam| %>
-      <% exam_sessions = day.exam_sessions_for(exam) %>
+      <% exam_sessions = day.exam_sessions_if_loaded(exam) %>
       <% pace = exam.pace(today, period.starts_on, sessions: exam_sessions) %>
       <section class="desk-tile exam-tile" aria-label="<%= t("study.exam_period.exam_tile_label", course: exam.course.name, date: exam.date.strftime("%b %-d")) %>">
         <small><span aria-hidden="true"><%= exam.course.emoji %></span> <%= exam.course.name %></small>

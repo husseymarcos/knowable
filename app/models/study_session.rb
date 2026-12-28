@@ -14,21 +14,29 @@ class StudySession < ApplicationRecord
 
   def plan_position = [ scheduled_on || Date.new(9999), position, id ]
 
-  def self.preload_context(records, path_columns:, course_columns: [], with_exams: false)
+  def self.preload_context(records, path_columns:, course_columns: [])
     records = records.to_a
     return records if records.empty?
 
-    ActiveRecord::Associations::Preloader.new(records: records, associations: :learning_path, scope: LearningPath.select(*path_columns)).call
-    paths = records.map(&:learning_path).compact.uniq(&:id)
-    if course_columns.any?
-      ActiveRecord::Associations::Preloader.new(records: paths, associations: :course, scope: Course.select(*course_columns)).call
-    end
-    if with_exams
-      courses = paths.map(&:course).compact.uniq(&:id)
-      ActiveRecord::Associations::Preloader.new(records: courses, associations: :exams, scope: Exam.select(:id, :course_id, :date, :positions)).call
-    end
+    preload_association(records, :learning_path, LearningPath.select(*path_columns))
+    paths = records.filter_map(&:learning_path).uniq(&:id)
+    preload_association(paths, :course, Course.select(*course_columns)) if course_columns.any?
     records
   end
+
+  def self.preload_exams(records)
+    records = records.to_a
+    courses = records.filter_map(&:course).uniq(&:id)
+    preload_association(courses, :exams, Exam.select(:id, :course_id, :date, :positions))
+    records
+  end
+
+  def self.preload_association(records, association, scope)
+    return if records.empty?
+
+    ActiveRecord::Associations::Preloader.new(records: records, associations: association, scope: scope).call
+  end
+  private_class_method :preload_association
 
   # Learning paths whose publish defers lesson preparation to the transaction
   # commit, so a publish enqueues once instead of once per session.

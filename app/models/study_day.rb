@@ -62,7 +62,7 @@ class StudyDay
     end
   end
 
-  def exam_sessions_for(exam) = path.sessions_for_exam(exam)
+  def exam_sessions_if_loaded(exam) = path.sessions_for_exam_if_loaded(exam)
 
   def minutes = @minutes ||= sessions.sum(&:minutes)
 

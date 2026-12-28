@@ -65,8 +65,7 @@ class Exam < ApplicationRecord
       .where(learning_paths: { course_id: course.id })
       .select(:id, :position, :scheduled_on, :completed_at, "learning_paths.id AS learning_path_id")
       .to_a
-      .select { |session| covers?(session) }
-    @sessions = found.sort_by(&:plan_position)
+    @sessions = topics_in_plan_order(found)
   end
 
   def topics_total(sessions: nil) = resolved(sessions).size
@@ -99,6 +98,10 @@ class Exam < ApplicationRecord
     def resolved(loaded)
       return sessions unless loaded
 
+      topics_in_plan_order(loaded)
+    end
+
+    def topics_in_plan_order(loaded)
       loaded.select { |session| covers?(session) }.sort_by(&:plan_position)
     end
     def check_in_retake_date(outcome, retake, retake_on, on)

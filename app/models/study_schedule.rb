@@ -115,7 +115,8 @@ class StudySchedule
       loaded = user.study_sessions.unfinished
         .or(user.study_sessions.where(completed_at: clock.start_of(today)..))
         .order(:learning_path_id, :position, :id).to_a
-      StudySession.preload_context(loaded, path_columns: %i[id course_id priority_position], course_columns: %i[id class_days class_time], with_exams: true)
+      loaded = StudySession.preload_context(loaded, path_columns: %i[id course_id priority_position], course_columns: %i[id class_days class_time])
+      StudySession.preload_exams(loaded)
     end
 
     def schedule_review(session)

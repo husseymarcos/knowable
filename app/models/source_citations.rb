@@ -10,15 +10,11 @@ module SourceCitations
     Resolution.new(course, references, materials: materials)
   end
 
-  # Link the filenames an HTML fragment's prose cites, using already-resolved
-  # references. The block builds each URL from (material, page:) and may
-  # return nil to leave that citation as plain text. Unknown or ambiguous
-  # filenames (absent from references) stay readable text.
   def self.link_html(html, references:, &url_builder)
     return html.to_s if references.empty?
 
     filenames = Regexp.union(references.keys.sort_by { |name| -name.length })
-    citation = /(?<![\p{L}\p{N}_.\/-])(?<filename>#{filenames})(?![\p{L}\p{N}_-])(?<page_text>,\s*(?i:pp?\.|páginas?|pages?)\s*(?<page>[1-9]\d*)(?:\s*[-–]\s*[1-9]\d*)?)?/
+    citation = citation_pattern(filenames)
     links = {}
     fragment = Nokogiri::HTML5.fragment(html)
     fragment.xpath(".//text()").each do |node|
@@ -48,6 +44,11 @@ module SourceCitations
     fragment.to_html
   end
 
+  def self.citation_pattern(filenames)
+    /(?<![\p{L}\p{N}_.\/-])(?<filename>#{filenames})(?![\p{L}\p{N}_-])(?<page_text>,\s*(?i:pp?\.|páginas?|pages?)\s*(?<page>[1-9]\d*)(?:\s*[-–]\s*[1-9]\d*)?)?/
+  end
+  private_class_method :citation_pattern
+
   def self.label_for(filename, page_text = nil)
     words = File.basename(filename, File.extname(filename)).tr("_-", "  ").split
     return "Source#{page_text}" if words.empty?
@@ -67,35 +68,44 @@ module SourceCitations
       @course = course
       @references = references
       @materials = materials
+      @material_references = nil
+      @material_ids = nil
     end
 
     def references
-      @resolved ||= begin
+      @material_references ||= resolve_material_references
+    end
+
+    def reference_ids
+      @material_ids ||= if @material_references
+        @material_references.transform_values(&:id)
+      else
+        resolve_material_ids
+      end
+    end
+
+    private
+      def resolve_material_references
         return {} if @references.empty?
 
         materials = @materials || @course.materials.where(id: @references.map { |reference| reference["material_id"] }).includes(file_attachment: :blob)
         materials_by_id = materials.index_by(&:id)
-        self.class.entries(@references) { |material_id| materials_by_id[material_id] }
+        entries { |material_id| materials_by_id[material_id] }
       end
-    end
 
-    def reference_ids
-      @reference_ids ||= if @resolved
-        @resolved.transform_values(&:id)
-      elsif @references.empty?
-        {}
-      else
+      def resolve_material_ids
+        return {} if @references.empty?
+
         existing_ids = @course.materials.where(id: @references.map { |reference| reference["material_id"] }).pluck(:id).to_set
-        self.class.entries(@references) { |material_id| existing_ids.include?(material_id) ? material_id : nil }
+        entries { |material_id| material_id if existing_ids.include?(material_id) }
       end
-    end
 
-    def self.entries(references)
-      entries = references.filter_map do |reference|
-        filename = reference["filename"].to_s
-        value = yield(reference["material_id"])
-        [ filename, value ] if filename.present? && value
-      end.group_by(&:first).select { |_, matches| matches.one? }.transform_values { |matches| matches.first.last }
-    end
+      def entries
+        @references.filter_map do |reference|
+          filename = reference["filename"].to_s
+          value = yield(reference["material_id"])
+          [ filename, value ] if filename.present? && value
+        end.group_by(&:first).select { |_, matches| matches.one? }.transform_values { |matches| matches.first.last }
+      end
   end
 end
