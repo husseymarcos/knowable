@@ -15,12 +15,8 @@ class Course::Overview
 
   def materials = @materials ||= course.materials.with_attached_file.reverse_chronologically.load
 
-  # Files left under the plan's material cap, from the materials already
-  # loaded: display capacity must not recount or re-ask billing.
   def remaining_materials = course.user.plan.remaining_for(:materials, current: materials.size)
 
-  # The file picker's data attributes for the materials panel, threading
-  # the room above so showing capacity costs no extra query.
   def material_picker_data = Material::Intake.picker_data(course, remaining: remaining_materials)
 
   def sessions
@@ -50,14 +46,6 @@ class Course::Overview
   end
   private_class_method :study_plan_signature_for
 
-  # The study-plan frame's polling digest from one row: the user-scoped
-  # course LEFT JOINed to its learning path, plus session and material
-  # counts as subqueries. A course with no path still yields a row (nil
-  # path fields, zero sessions), so the absent-course 404 is the only
-  # missing-row case. Raw updated_at comes back as a String, so it is
-  # cast through the attribute type to match the loaded record's
-  # iso8601(6) rendering byte for byte. Returns nil for another user's
-  # course.
   def self.study_plan_signature_for_course(user:, course_id:)
     query = LearningPath.sanitize_sql_array([ <<~SQL.squish, course_id, user.id ])
       SELECT learning_paths.status, learning_paths.updated_at, learning_paths.error_message,
@@ -72,7 +60,7 @@ class Course::Overview
     return unless row
 
     status, raw_updated_at, error_message, sessions_count, materials_count = row
-    updated_at = raw_updated_at.present? ? LearningPath.type_for_attribute(:updated_at).cast(raw_updated_at) : nil
+    updated_at = LearningPath.cast_updated_at(raw_updated_at)
     study_plan_signature_for(status: status, updated_at: updated_at, error_message: error_message, sessions_count: sessions_count, materials_count: materials_count)
   end
 
@@ -91,24 +79,16 @@ class Course::Overview
   end
   private_class_method :materials_signature_for
 
-  # The materials frame's polling digest from one pluck of the
-  # user-scoped course LEFT JOINed to its materials and their blobs
-  # (with filenames, for the lessons citing each file; the course id row
-  # doubles as the existence check) and one pluck of the path's
-  # milestones with the sessions' positions folded in as a group_concat
-  # subquery. A course with no materials yields one LEFT JOIN row with a
-  # nil material; it proves the course exists but must not enter the
-  # digest or counts. Returns nil for another user's course.
   def self.materials_signature_for_course(user:, course_id:, today:)
-    plucked = user.courses.where(id: course_id)
+    joined_rows = user.courses.where(id: course_id)
       .left_joins(materials: { file_attachment: :blob })
       .order("materials.id")
       .pluck("courses.id", "materials.id", "materials.status", "materials.updated_at", "active_storage_blobs.filename")
-    return if plucked.empty?
+    return if joined_rows.empty?
 
-    resolved_course_id = plucked.first.first
-    plucked = plucked.reject { |_course_id, id, _status, _updated_at, _filename| id.nil? }
-    rows = plucked.map { |_course_id, id, status, updated_at, _filename| [ id, status, updated_at ] }
+    resolved_course_id = joined_rows.first.first
+    material_rows = joined_rows.select { |_course_id, material_id, _status, _updated_at, _filename| material_id }
+    rows = material_rows.map { |_course_id, id, status, updated_at, _filename| [ id, status, updated_at ] }
 
     positions_sql = "(SELECT group_concat(position, ',' ORDER BY position) " \
       "FROM study_sessions WHERE learning_path_id = learning_paths.id)"
@@ -117,7 +97,7 @@ class Course::Overview
       .first || [ nil, nil, nil ]
     positions = positions_concat.to_s.split(",").map(&:to_i)
     counts_by_source = lessons_counts_by_source(milestones || [], positions)
-    counts_by_material_id = plucked.to_h do |_course_id, id, _status, _updated_at, filename|
+    counts_by_material_id = material_rows.to_h do |_course_id, id, _status, _updated_at, filename|
       [ id, counts_by_source[source_key_for(Material.stub_name(filename))] ]
     end
 
@@ -177,10 +157,6 @@ class Course::Overview
   # The next final that belongs to the active exam period.
   def exam_period_exam = exam_period&.active_final_for(course, on: today)
 
-  # The shared pace calculation from the exam period plan. When this
-  # course's sessions are already loaded (the course page loads them via
-  # progress before asking for pace), pass them to the exam instead of a
-  # per-exam query; never load them here.
   def exam_period_pace(exam)
     period = exam_period
     return unless period

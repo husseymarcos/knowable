@@ -69,10 +69,10 @@ class StudyDocumentTest < ActiveSupport::TestCase
     assert StudyDocument.parse_persisted('<article data-x="1"><p>Text</p></article>', attributes: %w[data-x])
   end
 
-  test "strip_disallowed removes disallowed elements with their subtree and stray attributes" do
-    fragment = Nokogiri::HTML5.fragment('<article><svg><circle r="1" onclick="bad()"/></svg><script>bad()</script><p onclick="bad()" class="keep">Text</p></article>')
+  test "fragment prunes disallowed elements with their subtree and stray attributes when asked" do
+    html = '<article><svg><circle r="1" onclick="bad()"/></svg><script>bad()</script><p onclick="bad()" class="keep">Text</p></article>'
 
-    StudyDocument.strip_disallowed(fragment, tags: %w[article svg circle p], attributes: %w[r class])
+    fragment = StudyDocument.fragment(html, tags: %w[article svg circle p], attributes: %w[r class], prune_disallowed: true)
 
     assert_equal '<article><svg><circle r="1"></circle></svg><p class="keep">Text</p></article>', fragment.to_html
   end

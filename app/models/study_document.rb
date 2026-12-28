@@ -10,17 +10,18 @@ module StudyDocument
   class InvalidContent < StandardError; end
 
   class Scrubber < Rails::HTML::PermitScrubber
-    def initialize(tags:, attributes:)
+    def initialize(tags:, attributes:, prune_disallowed: false)
       super(prune: false)
       self.tags = tags.to_set
       self.attributes = attributes.to_set
+      @prune_disallowed = prune_disallowed
       @allow_style = @attributes.include?("style")
     end
 
     def scrub(node)
       return CONTINUE if node.text?
 
-      if node.element? && REMOVED_ELEMENT_NAMES.include?(node.name)
+      if node.element? && !@tags.include?(node.name) && (REMOVED_ELEMENT_NAMES.include?(node.name) || @prune_disallowed)
         node.remove
         return STOP
       end
@@ -69,8 +70,8 @@ module StudyDocument
     parsed
   end
 
-  def self.fragment(html, tags: TAGS, attributes: ATTRIBUTES)
-    scrub!(Nokogiri::HTML5.fragment(html.to_s, max_errors: 50), tags: tags, attributes: attributes)
+  def self.fragment(html, tags: TAGS, attributes: ATTRIBUTES, prune_disallowed: false)
+    scrub!(Nokogiri::HTML5.fragment(html.to_s, max_errors: 50), tags: tags, attributes: attributes, prune_disallowed: prune_disallowed)
   end
 
   # A lesson wraps each heading in <section>; a summary treats each h2 as a section.
@@ -98,13 +99,6 @@ module StudyDocument
 
   def self.structure(html) = read(fragment(html))
 
-  # Fast-path read of persisted HTML that already passed validation:
-  # parse and verify the whole tree stays inside the allowlist, without
-  # scrubbing. Returns the fragment, or nil when anything falls outside
-  # (oversized, parse errors, a disallowed element or attribute) so the
-  # caller falls back to full validation/scrubbing. The optional block
-  # decides per element whether its attributes are permitted; without
-  # one, only the given attributes may appear.
   def self.parse_persisted(html, tags: TAGS, attributes: ATTRIBUTES, &attribute_check)
     source = html.to_s
     return unless source.bytesize <= MAX_BYTES
@@ -117,23 +111,6 @@ module StudyDocument
     return unless permitted_tree?(parsed, tags_set, attributes_set, &attribute_check)
 
     parsed
-  end
-
-  # Removes every element outside the allowlist (with its subtree) and
-  # every attribute outside it, in place. For documents whose allowlist
-  # includes elements the shared scrubber always removes (the study
-  # map's svg/style), which therefore cannot use fragment().
-  def self.strip_disallowed(fragment, tags:, attributes:)
-    tags_set = tags.is_a?(Set) ? tags : tags.to_set
-    attributes_set = attributes.is_a?(Set) ? attributes : attributes.to_set
-    fragment.css("*").each do |node|
-      if tags_set.include?(node.name)
-        node.attribute_nodes.each { |attribute| node.remove_attribute(attribute.name) unless attributes_set.include?(attribute.name) }
-      else
-        node.remove
-      end
-    end
-    fragment
   end
 
   def self.permitted_tree?(node, tags_set, attributes_set, &attribute_check)
@@ -166,16 +143,16 @@ module StudyDocument
     Structure.new(sections: sections(fragment), headings: headings(fragment), text: text(fragment))
   end
 
-  def self.scrubber_for(tags, attributes)
-    key = [ tags, attributes ]
+  def self.scrubber_for(tags, attributes, prune_disallowed)
+    key = [ tags, attributes, prune_disallowed ]
     @scrubbers[key] || @scrubbers_mutex.synchronize do
-      @scrubbers[key] ||= Scrubber.new(tags: tags, attributes: attributes)
+      @scrubbers[key] ||= Scrubber.new(tags: tags, attributes: attributes, prune_disallowed: prune_disallowed)
     end
   end
   private_class_method :scrubber_for
 
-  def self.scrub!(fragment, tags: TAGS, attributes: ATTRIBUTES)
-    scrubber = scrubber_for(tags, attributes)
+  def self.scrub!(fragment, tags: TAGS, attributes: ATTRIBUTES, prune_disallowed: false)
+    scrubber = scrubber_for(tags, attributes, prune_disallowed)
     fragment.children.to_a.each { |child| scrubber.traverse(child) }
     fragment
   end

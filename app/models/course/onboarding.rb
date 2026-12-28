@@ -11,20 +11,13 @@ class Course::Onboarding
     @requested_step = requested_step
   end
 
-  # The onboarding shelf as its doors load it: the course's materials
-  # newest first with preview images preloaded, or none before the course
-  # exists. Every upload door builds the shelf through here so the
-  # preload cannot drift between them.
   def self.load(course, requested_step: nil)
     materials = course&.persisted? ? Material.preload_preview_images(course.materials.with_attached_file.reverse_chronologically.load) : []
     new(course, materials: materials, requested_step: requested_step)
   end
 
-  # Files left under the plan's material cap, from the shelf already loaded.
   def remaining_materials = course.user.plan.remaining_for(:materials, current: materials.size)
 
-  # The file picker's data attributes for the uploaded shelf, threading
-  # the room already computed above so display recounts nothing.
   def material_picker_data = Material::Intake.picker_data(course, remaining: remaining_materials)
 
   # The step this request shows. The controller builds one onboarding value and
@@ -65,20 +58,15 @@ class Course::Onboarding
   end
   private_class_method :signature_for
 
-  # The coursework panel's polling digest from one pluck of the
-  # user-scoped course LEFT JOINed to its materials. A course with no
-  # materials yields one row with nil material columns, so that row is
-  # dropped before the digest: feeding it in would flip the empty state
-  # to :complete. Returns nil when the course is not the user's.
   def self.signature_for_course(user:, course_id:, now: Time.current)
-    rows = user.courses
+    joined_rows = user.courses
       .where(id: course_id)
       .left_outer_joins(:materials)
       .order(Material.arel_table[:id].asc)
       .pluck(Course.arel_table[:id], Material.arel_table[:id], Material.arel_table[:status], Material.arel_table[:updated_at])
-    return if rows.empty?
+    return if joined_rows.empty?
 
-    material_rows = rows.filter_map do |_course_id, material_id, status, updated_at|
+    material_rows = joined_rows.filter_map do |_course_id, material_id, status, updated_at|
       [ material_id, status, updated_at ] if material_id
     end
     signature_for(material_rows, now: now)

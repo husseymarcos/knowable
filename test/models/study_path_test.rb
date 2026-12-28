@@ -265,7 +265,7 @@ class StudyPathTest < ActiveSupport::TestCase
     assert path.needs_another_look?(shaky_session)
   end
 
-  test "sessions_for_exam loads nothing until the path sessions are loaded, then exams query nothing" do
+  test "sessions_for_exam_if_loaded loads nothing until the path sessions are loaded, then exams query nothing" do
     @plan.update!(milestones: [ { "title" => "Done", "minutes" => 15 }, { "title" => "Todo", "minutes" => 15 } ])
     done = add_session("Done", on: 5, completed_at: Time.utc(2026, 10, 5, 12))
     todo = add_session("Todo", on: 6)
@@ -279,21 +279,21 @@ class StudyPathTest < ActiveSupport::TestCase
     empty_exam = empty_course.exams.create!(title: "Empty final", date: Date.new(2026, 10, 20))
 
     path = StudyPath.new(@user, refresh: false)
-    assert_nil path.sessions_for_exam(exam)
-    assert_nil path.sessions_for_exam(exam), "must not force a load when the path was not rendered (e.g. :exam_day mode)"
+    assert_nil path.sessions_for_exam_if_loaded(exam)
+    assert_nil path.sessions_for_exam_if_loaded(exam), "must not force a load when the path was not rendered (e.g. :exam_day mode)"
     assert_queries_match(/FROM "study_sessions"/, count: 1) do
       assert_equal 2, exam.topics_total
     end
 
     path.finished # rendering the path loads sessions; finished is the partial's first read
-    assert_not_nil path.sessions_for_exam(exam)
+    assert_not_nil path.sessions_for_exam_if_loaded(exam)
 
     assert_queries_match(/FROM "study_sessions"/, count: 0) do
-      assert_equal 2, exam.topics_total(sessions: path.sessions_for_exam(exam))
-      assert_equal 1, exam.topics_done(sessions: path.sessions_for_exam(exam))
-      assert_equal 1, other_exam.topics_total(sessions: path.sessions_for_exam(other_exam))
-      assert_equal 0, other_exam.topics_done(sessions: path.sessions_for_exam(other_exam))
-      assert_equal 0, empty_exam.topics_total(sessions: path.sessions_for_exam(empty_exam))
+      assert_equal 2, exam.topics_total(sessions: path.sessions_for_exam_if_loaded(exam))
+      assert_equal 1, exam.topics_done(sessions: path.sessions_for_exam_if_loaded(exam))
+      assert_equal 1, other_exam.topics_total(sessions: path.sessions_for_exam_if_loaded(other_exam))
+      assert_equal 0, other_exam.topics_done(sessions: path.sessions_for_exam_if_loaded(other_exam))
+      assert_equal 0, empty_exam.topics_total(sessions: path.sessions_for_exam_if_loaded(empty_exam))
     end
   end
 
