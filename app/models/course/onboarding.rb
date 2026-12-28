@@ -85,7 +85,7 @@ class Course::Onboarding
   end
 
   def materials_signature(now: Time.current)
-    self.class.send(:signature_for,materials.map { |material| [ material.id, material.status, material.updated_at ] }, now: now)
+    self.class.send(:signature_for, materials.map { |material| [ material.id, material.status, material.updated_at ] }, now: now)
   end
 
   def preparing? = materials.any?(&:in_flight?)
