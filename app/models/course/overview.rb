@@ -16,6 +16,7 @@ class Course::Overview
   def materials = @materials ||= course.materials.with_attached_file.reverse_chronologically.load
 
   def sessions
+    @sessions_loaded = true
     @sessions ||= learning_path.ordered_sessions(learning_path.study_sessions.includes(:lesson_card).load)
   end
 
@@ -107,14 +108,14 @@ class Course::Overview
 
   # The shared pace calculation from the exam period plan. When this
   # course's sessions are already loaded (the course page loads them via
-  # progress before asking for pace), hand them to the exam instead of a
+  # progress before asking for pace), pass them to the exam instead of a
   # per-exam query; never load them here.
   def exam_period_pace(exam)
     period = exam_period
     return unless period
 
-    exam.sessions = @sessions if exam&.course_id == course.id && instance_variable_defined?(:@sessions)
-    period.pace_for(exam, on: today)
+    loaded = @sessions if @sessions_loaded && exam&.course_id == course.id
+    period.pace_for(exam, on: today, sessions: loaded)
   end
 
   # The topics an exam covers, in plan order. An exam without positions covers the whole course.
@@ -146,7 +147,7 @@ class Course::Overview
         # Full course shows already loaded @sessions (identity/progress render
         # first) with exactly these columns; only the materials frame, which
         # builds a fresh Overview, needs the pluck.
-        session_rows = if instance_variable_defined?(:@sessions)
+        session_rows = if @sessions_loaded
           @sessions
         else
           path.study_sessions.pluck(:id, :position, :scheduled_on).map do |id, position, scheduled_on|

@@ -4,12 +4,13 @@
 <% if tile_exams.any? %>
   <div class="desk-tiles exam-tiles">
     <% tile_exams.each do |exam| %>
-      <% pace = exam.pace(today, period.starts_on) %>
+      <% exam_sessions = day.exam_sessions_for(exam) %>
+      <% pace = exam.pace(today, period.starts_on, sessions: exam_sessions) %>
       <section class="desk-tile exam-tile" aria-label="<%= t("study.exam_period.exam_tile_label", course: exam.course.name, date: exam.date.strftime("%b %-d")) %>">
         <small><span aria-hidden="true"><%= exam.course.emoji %></span> <%= exam.course.name %></small>
         <strong><time datetime="<%= exam.date.iso8601 %>"><%= exam.date.strftime("%b %-d") %></time></strong>
         <b><%= exam.date.strftime("%A") %> · <%= exam_timing(exam, today: today) %></b>
-        <small><%= t("study.exam_period.topics_covered", done: exam.topics_done, total: exam.topics_total) %></small>
+        <small><%= t("study.exam_period.topics_covered", done: exam.topics_done(sessions: exam_sessions), total: exam.topics_total(sessions: exam_sessions)) %></small>
         <span class="exam-pace is-<%= pace.to_s.dasherize %>"><%= exam_pace_label(pace) %></span>
       </section>
     <% end %>

@@ -58,15 +58,18 @@ class StudyDay
     # its sessions.
     @sessions ||= path.sessions_for_day(today) || begin
       loaded = user.study_sessions.where(scheduled_on: today).chronological.to_a
-      # Narrow preloads, one level at a time: today's views read milestones
-      # (via session.sources) and the course identity (id/name/emoji/color)
+      # Narrow context preload: today's views read milestones (via
+      # session.sources) and the course identity (id/name/emoji/color)
       # through the path, never its wide text columns.
-      ActiveRecord::Associations::Preloader.new(records: loaded, associations: :learning_path, scope: LearningPath.select(:id, :course_id, :milestones)).call
-      paths = loaded.map(&:learning_path).compact.uniq(&:id)
-      ActiveRecord::Associations::Preloader.new(records: paths, associations: :course, scope: Course.select(:id, :name, :emoji, :color)).call
-      loaded
+      StudySession.preload_context(loaded, path_columns: %i[id course_id milestones], course_columns: %i[id name emoji color])
     end
   end
+
+  # The path's already-loaded sessions for one exam's course, or nil while
+  # the path has not been rendered: exam tiles pass them to the exam's
+  # pace/topics instead of querying per exam, and fall back to the exam's
+  # own single query when nil.
+  def exam_sessions_for(exam) = path.sessions_for_exam(exam)
 
   def minutes = @minutes ||= sessions.sum(&:minutes)
 

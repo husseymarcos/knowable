@@ -9,19 +9,18 @@ class LessonsController < ApplicationController
     session = @lesson.study_session
     if lesson_frame_refresh
       # sessions_around only reads study_sessions and the view's course delegate
-      # only needs course_id, so install a narrow path (no source_notes payload).
-      learning_path = narrow_learning_path(session)
-      @previous_session, @next_session = learning_path.sessions_around(session)
-      ActiveRecord::Associations::Preloader.new(records: [ @previous_session, @next_session ].compact, associations: :lesson_card).call
+      # only needs course_id, so preload a narrow path (no source_notes payload).
+      StudySession.preload_context([ session ], path_columns: %i[id course_id])
+      @previous_session, @next_session = session.learning_path.sessions_around(session)
     else
       @path = StudyPath.new(Current.user, clock: Current.study_clock)
       path_sessions = @path.sessions_for_path(session.learning_path_id)
-      # Share the study path's loaded sessions (lesson cards preloaded) for the
-      # neighbours, computed after its schedule refresh so they match the path
-      # rendered below; the narrow path stays, since the study path's preloaded
-      # course lacks columns (e.g. language) this view reads.
-      learning_path = narrow_learning_path(session)
-      @previous_session, @next_session = learning_path.sessions_around(session, path_sessions)
+      # Neighbours come from the study path's loaded sessions (lesson cards
+      # preloaded), computed after its schedule refresh so they match the
+      # path rendered below. The path's own copy of this session carries
+      # its preloaded path, so sessions_around reads no wide columns.
+      current = path_sessions.find { |candidate| candidate.id == session.id } || session
+      @previous_session, @next_session = current.learning_path.sessions_around(current, path_sessions)
     end
     @practice = Lesson::Practice.new(@lesson)
     @reward = StudyDay.new(Current.user, clock: Current.study_clock).reward if params[:celebrate] == "1"
@@ -64,16 +63,6 @@ class LessonsController < ApplicationController
   end
 
   private
-    # Installs (or returns) a path carrying only id and course_id, so neither
-    # sessions_around nor the view's course delegate loads its payload.
-    def narrow_learning_path(session)
-      unless session.association(:learning_path).loaded?
-        session.association(:learning_path).target =
-          LearningPath.select(:id, :course_id).find(session.learning_path_id)
-      end
-      session.learning_path
-    end
-
     def set_lesson
       @lesson = Current.user.lessons.find(params[:id])
     end
