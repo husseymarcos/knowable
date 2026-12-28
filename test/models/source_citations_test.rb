@@ -9,7 +9,7 @@ class SourceCitationsTest < ActiveSupport::TestCase
   test "maps the filenames a document recorded to the materials they came from" do
     references = [ { "material_id" => @material.id, "filename" => "notes.pdf" } ]
 
-    assert_equal({ "notes.pdf" => @material }, SourceCitations.lookup(@course, references))
+    assert_equal({ "notes.pdf" => @material }, SourceCitations.resolve(@course, references).references)
   end
 
   test "leaves a filename two materials share out of the links" do
@@ -19,7 +19,7 @@ class SourceCitationsTest < ActiveSupport::TestCase
       { "material_id" => duplicate.id, "filename" => "notes.pdf" }
     ]
 
-    assert_empty SourceCitations.lookup(@course, references)
+    assert_empty SourceCitations.resolve(@course, references).references
   end
 
   test "drops references to materials that are gone or belong to another course" do
@@ -29,7 +29,7 @@ class SourceCitationsTest < ActiveSupport::TestCase
       { "material_id" => 0, "filename" => "gone.pdf" }
     ]
 
-    assert_empty SourceCitations.lookup(@course, references)
+    assert_empty SourceCitations.resolve(@course, references).references
   end
 
   test "a lesson keeps the references it was generated with when the path changes" do
@@ -50,11 +50,11 @@ class SourceCitationsTest < ActiveSupport::TestCase
     assert_equal({ "notes.pdf" => @material }, summary.citation_references)
   end
 
-  test "lookup uses materials the caller already loaded instead of reloading them" do
+  test "resolve uses materials the caller already loaded instead of reloading them" do
     references = [ { "material_id" => @material.id, "filename" => "notes.pdf" } ]
 
     result, material_queries = capture_queries(/FROM "materials"/) do
-      SourceCitations.lookup(@course, references, materials: [ @material ])
+      SourceCitations.resolve(@course, references, materials: [ @material ]).references
     end
 
     assert_equal({ "notes.pdf" => @material }, result)
@@ -65,7 +65,7 @@ class SourceCitationsTest < ActiveSupport::TestCase
       { "material_id" => @material.id, "filename" => "notes.pdf" },
       { "material_id" => duplicate.id, "filename" => "notes.pdf" }
     ]
-    assert_empty SourceCitations.lookup(@course, ambiguous, materials: [ @material, duplicate ])
+    assert_empty SourceCitations.resolve(@course, ambiguous, materials: [ @material, duplicate ]).references
   end
 
   test "a summary does not reload the materials it already loaded for its citations" do
@@ -127,7 +127,7 @@ class SourceCitationsTest < ActiveSupport::TestCase
     assert_empty summary.citation_references
   end
 
-  test "a lesson lookup preloads the file blob the citation helper reads" do
+  test "a lesson resolution preloads the file blob the citation linker reads" do
     path = @course.create_learning_path!(status: :ready, milestones: [ { "title" => "Forces" } ])
     session = path.study_sessions.create!(position: 0, topic: "Forces", minutes: 15)
     lesson = session.create_lesson!(title: "Forces")
@@ -139,6 +139,42 @@ class SourceCitationsTest < ActiveSupport::TestCase
       references.each_value { |material| material.pdf? }
     end
     assert_empty attachment_queries
+  end
+
+  test "link_html rewrites cited filenames through the URL builder without ActionView" do
+    references = { "notes.pdf" => @material }
+    html = "<article><p>See notes.pdf, page 3 and notes.pdf again; also <code>notes.pdf</code> and <a href=https://x.test>notes.pdf</a>.</p></article>"
+
+    linked = SourceCitations.link_html(html, references: references) do |material, page:|
+      "/materials/#{material.id}#{page ? "?page=#{page}" : ""}"
+    end
+    fragment = Nokogiri::HTML5.fragment(linked)
+
+    links = fragment.css("a").select { |link| link["href"].start_with?("/materials/") }
+    assert_equal 2, links.size, "code contents stay unlinked"
+    assert_equal "https://x.test", fragment.at_css("a[href='https://x.test']")["href"], "existing anchors stay untouched"
+    assert_equal "/materials/#{@material.id}?page=3", links.first["href"]
+    assert_equal "Notes, page 3", links.first.text
+    assert_equal "notes.pdf", links.first["title"]
+    assert_equal "/materials/#{@material.id}", links.second["href"]
+  end
+
+  test "link_html leaves text alone without references or when the builder declines" do
+    html = "<p>See notes.pdf.</p>"
+
+    assert_equal html, SourceCitations.link_html(html, references: {})
+    assert_equal html, SourceCitations.link_html(html, references: { "notes.pdf" => @material }) { nil }
+  end
+
+  test "reference_ids matches the resolved references with one ids-only query" do
+    references = [ { "material_id" => @material.id, "filename" => "notes.pdf" } ]
+    resolution = SourceCitations.resolve(@course, references)
+
+    ids, queries = capture_queries(/FROM "materials"|FROM "active_storage_/) { resolution.reference_ids }
+
+    assert_equal({ "notes.pdf" => @material.id }, ids)
+    assert_equal 1, queries.size
+    assert_equal ids, resolution.references.transform_values(&:id)
   end
 
   private
