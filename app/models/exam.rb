@@ -57,10 +57,6 @@ class Exam < ApplicationRecord
   # instance (keyed on positions, like the finals memo) because readiness
   # and the home tile ask for the same exam's topics several times a render;
   # only position/schedule/completion are read, so only those are selected.
-  # Callers that already hold the course's sessions (the course page, the
-  # home path) pass them to topics_total/topics_done/readiness/pace as
-  # +sessions:+ instead of querying per exam; the loaded set is filtered
-  # by covers? and put in plan order exactly as the query below does.
   def sessions
     return @sessions if defined?(@sessions) && @sessions_positions == positions
 

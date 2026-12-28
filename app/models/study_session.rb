@@ -14,13 +14,6 @@ class StudySession < ApplicationRecord
 
   def plan_position = [ scheduled_on || Date.new(9999), position, id ]
 
-  # Narrow preload of each session's learning path and its course, one level
-  # at a time: a single Preloader scope would merge into every branch.
-  # Callers select only the columns their surface reads (milestones for the
-  # path views, priority_position for the planner, identity for the
-  # calendar); records whose path is already loaded are skipped, so
-  # injected sessions carrying their path cost no extra query. The planner
-  # also needs each course's exams (dates/positions for deadlines).
   def self.preload_context(records, path_columns:, course_columns: [], with_exams: false)
     records = records.to_a
     return records if records.empty?

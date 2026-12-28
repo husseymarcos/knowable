@@ -87,9 +87,6 @@ class Summary < ApplicationRecord
 
   def citation_references = citations.references
 
-  # Which materials this summary cites is its own choice (recorded ids, else
-  # the course's ready materials); SourceCitations owns turning that set
-  # into filename => material links.
   def citations
     @citations ||= begin
       materials =

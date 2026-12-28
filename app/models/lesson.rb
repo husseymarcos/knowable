@@ -68,11 +68,6 @@ class Lesson < ApplicationRecord
 
   def citation_references = citations.references
 
-  # { filename => material_id } for the reader cache key, without loading the
-  # materials. The shared resolution memoizes both shapes as a unit, so the
-  # body, the reference sheet and any repeat helper call in one request pay
-  # the one ids query once; derived from the full references when those were
-  # already loaded.
   def citation_reference_ids = citations.reference_ids
 
   def citations = @citations ||= SourceCitations.resolve(course, Array(source_references))

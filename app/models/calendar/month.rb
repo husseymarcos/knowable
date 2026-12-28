@@ -70,8 +70,6 @@ class Calendar::Month
       # counted in SQL instead of loading rows only to discard them.
       loaded_sessions = event_type == "exams" || event_type == "classes" ? nil : begin
         loaded = sessions.where(scheduled_on: days.first..days.last).chronological.to_a
-        # Narrow context preload: the grid/agenda read only the course
-        # identity (id/name/emoji/color) through the path.
         StudySession.preload_context(loaded, path_columns: %i[id course_id], course_columns: %i[id name emoji color])
       end
       loaded_exams = event_type == "topics" || event_type == "classes" ? nil :
