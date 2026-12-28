@@ -28,17 +28,8 @@ class Course::Onboarding
   # [id, status, updated_at] triples, so the endpoint can feed it straight
   # from one pluck while the view feeds it the already-loaded materials.
   def self.signature_for(rows, now: Time.current)
-    stale_before = now - Generatable::STALE_AFTER
-    needs_attention = ->(status, updated_at) { status == "error" || (%w[pending processing].include?(status) && updated_at.present? && updated_at < stale_before) }
-
     entries = rows.sort_by { |id, _status, _updated_at| id.to_i }.map do |id, status, updated_at|
-      effective = if status == "ready"
-                    "ready"
-      elsif needs_attention.call(status, updated_at)
-                    "needs_attention"
-      else
-                    "preparing"
-      end
+      effective = Generatable.effective_status(status, updated_at, now: now)
       "#{id}:#{status}:#{effective}:#{updated_at&.iso8601(6)}"
     end
 
@@ -48,7 +39,7 @@ class Course::Onboarding
               :preparing
     elsif rows.empty?
               :empty
-    elsif rows.any? { |_id, status, updated_at| needs_attention.call(status, updated_at) }
+    elsif rows.any? { |_id, status, updated_at| Generatable.effective_status(status, updated_at, now: now) == "needs_attention" }
               :needs_attention
     else
               :complete
@@ -56,9 +47,29 @@ class Course::Onboarding
 
     Digest::SHA256.hexdigest(([state.to_s] + entries).join("|"))
   end
+  private_class_method :signature_for
+
+  # The coursework panel's polling digest from one pluck of the
+  # user-scoped course LEFT JOINed to its materials. A course with no
+  # materials yields one row with nil material columns, so that row is
+  # dropped before the digest: feeding it in would flip the empty state
+  # to :complete. Returns nil when the course is not the user's.
+  def self.signature_for_course(user:, course_id:, now: Time.current)
+    rows = user.courses
+      .where(id: course_id)
+      .left_outer_joins(:materials)
+      .order(Material.arel_table[:id].asc)
+      .pluck(Course.arel_table[:id], Material.arel_table[:id], Material.arel_table[:status], Material.arel_table[:updated_at])
+    return if rows.empty?
+
+    material_rows = rows.filter_map do |_course_id, material_id, status, updated_at|
+      [ material_id, status, updated_at ] if material_id
+    end
+    signature_for(material_rows, now: now)
+  end
 
   def materials_signature(now: Time.current)
-    self.class.signature_for(materials.map { |material| [ material.id, material.status, material.updated_at ] }, now: now)
+    self.class.send(:signature_for,materials.map { |material| [ material.id, material.status, material.updated_at ] }, now: now)
   end
 
   def preparing? = materials.any?(&:in_flight?)

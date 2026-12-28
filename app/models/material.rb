@@ -65,9 +65,14 @@ class Material < ApplicationRecord
     file.filename.to_s
   end
 
-  def display_name
-    File.basename(filename, File.extname(filename))
+  # The filename without its extension, as the plan cites it: shared by
+  # display_name and the materials polling digest, which reads blob
+  # filenames from a pluck without loading records.
+  def self.stub_name(filename)
+    File.basename(filename.to_s, File.extname(filename.to_s))
   end
+
+  def display_name = self.class.stub_name(filename)
 
   def process!
     SyncCourseLearningPathJob.perform_later(course) if course.index.index(self)

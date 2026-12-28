@@ -72,22 +72,14 @@ class LearningPath < ApplicationRecord
   # transaction that flips a path to ready (or updates its milestones), so
   # every visible lesson change moves one of these columns too.
   def self.signature_for(rows, now: Time.current)
-    stale_before = now - Generatable::STALE_AFTER
-    needs_attention = ->(status, updated_at) { status == "error" || (%w[pending generating].include?(status) && updated_at.present? && updated_at < stale_before) }
-
     entries = rows.sort_by { |course_id, id, _status, _updated_at, _error_message| [ course_id.to_i, id.to_i ] }.map do |course_id, id, status, updated_at, error_message|
-      effective = if status == "ready"
-                    "ready"
-      elsif needs_attention.call(status, updated_at)
-                    "needs_attention"
-      else
-                    "preparing"
-      end
+      effective = Generatable.effective_status(status, updated_at, now: now)
       "#{course_id}:#{id}:#{status}:#{effective}:#{updated_at&.iso8601(6)}:#{error_message}"
     end
 
     Digest::SHA256.hexdigest(entries.join("|"))
   end
+  private_class_method :signature_for
 
   def self.preparing_signature_for(user, now: Time.current)
     rows = joins("JOIN courses ON courses.id = learning_paths.course_id")

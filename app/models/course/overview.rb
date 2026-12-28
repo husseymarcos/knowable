@@ -40,6 +40,33 @@ class Course::Overview
   def self.study_plan_signature_for(status:, updated_at:, error_message:, sessions_count:, materials_count:)
     Digest::SHA256.hexdigest([ status.to_s, updated_at&.iso8601(6), error_message.to_s, sessions_count.to_i, materials_count.to_i ].join("|"))
   end
+  private_class_method :study_plan_signature_for
+
+  # The study-plan frame's polling digest from one row: the user-scoped
+  # course LEFT JOINed to its learning path, plus session and material
+  # counts as subqueries. A course with no path still yields a row (nil
+  # path fields, zero sessions), so the absent-course 404 is the only
+  # missing-row case. Raw updated_at comes back as a String, so it is
+  # cast through the attribute type to match the loaded record's
+  # iso8601(6) rendering byte for byte. Returns nil for another user's
+  # course.
+  def self.study_plan_signature_for_course(user:, course_id:)
+    query = LearningPath.sanitize_sql_array([ <<~SQL.squish, course_id, user.id ])
+      SELECT learning_paths.status, learning_paths.updated_at, learning_paths.error_message,
+        (SELECT COUNT(*) FROM study_sessions WHERE study_sessions.learning_path_id = learning_paths.id) AS sessions_count,
+        (SELECT COUNT(*) FROM materials WHERE materials.course_id = courses.id) AS materials_count
+      FROM courses
+      LEFT JOIN learning_paths ON learning_paths.course_id = courses.id
+      WHERE courses.id = ? AND courses.user_id = ?
+      LIMIT 1
+    SQL
+    row = LearningPath.connection.select_rows(query).first
+    return unless row
+
+    status, raw_updated_at, error_message, sessions_count, materials_count = row
+    updated_at = raw_updated_at.present? ? LearningPath.type_for_attribute(:updated_at).cast(raw_updated_at) : nil
+    study_plan_signature_for(status: status, updated_at: updated_at, error_message: error_message, sessions_count: sessions_count, materials_count: materials_count)
+  end
 
   # Digest of everything the materials frame can show changing while a file
   # is in flight: each material's id, raw status and updated_at, how many
@@ -54,8 +81,43 @@ class Course::Overview
     end
     Digest::SHA256.hexdigest(([ today.to_s ] + entries).join("|"))
   end
+  private_class_method :materials_signature_for
+
+  # The materials frame's polling digest from one pluck of the
+  # user-scoped course LEFT JOINed to its materials and their blobs
+  # (with filenames, for the lessons citing each file; the course id row
+  # doubles as the existence check) and one pluck of the path's
+  # milestones with the sessions' positions folded in as a group_concat
+  # subquery. A course with no materials yields one LEFT JOIN row with a
+  # nil material; it proves the course exists but must not enter the
+  # digest or counts. Returns nil for another user's course.
+  def self.materials_signature_for_course(user:, course_id:, today:)
+    plucked = user.courses.where(id: course_id)
+      .left_joins(materials: { file_attachment: :blob })
+      .order("materials.id")
+      .pluck("courses.id", "materials.id", "materials.status", "materials.updated_at", "active_storage_blobs.filename")
+    return if plucked.empty?
+
+    resolved_course_id = plucked.first.first
+    plucked = plucked.reject { |_course_id, id, _status, _updated_at, _filename| id.nil? }
+    rows = plucked.map { |_course_id, id, status, updated_at, _filename| [ id, status, updated_at ] }
+
+    positions_sql = "(SELECT group_concat(position, ',' ORDER BY position) " \
+      "FROM study_sessions WHERE learning_path_id = learning_paths.id)"
+    _path_id, milestones, positions_concat = LearningPath.where(course_id: resolved_course_id)
+      .pluck(:id, :milestones, Arel.sql(positions_sql))
+      .first || [ nil, nil, nil ]
+    positions = positions_concat.to_s.split(",").map(&:to_i)
+    counts_by_source = lessons_counts_by_source(milestones || [], positions)
+    counts_by_material_id = plucked.to_h do |_course_id, id, _status, _updated_at, filename|
+      [ id, counts_by_source[source_key_for(Material.stub_name(filename))] ]
+    end
+
+    materials_signature_for(rows, counts_by_material_id, today: today)
+  end
 
   def self.source_key_for(name) = name.to_s.downcase.tr("-_", "  ").squish
+  private_class_method :source_key_for
 
   # Lessons cited per source key: one per session whose milestone cites the
   # source. Positions are the sessions' plucked plan positions, so this
@@ -67,10 +129,11 @@ class Course::Overview
       end
     end
   end
+  private_class_method :lessons_counts_by_source
 
   def materials_signature
     counts = materials.to_h { |material| [ material.id, lessons_from(material).size ] }
-    self.class.materials_signature_for(
+    self.class.send(:materials_signature_for,
       materials.map { |material| [ material.id, material.status, material.updated_at ] },
       counts,
       today: today
@@ -79,7 +142,7 @@ class Course::Overview
 
   def study_plan_signature
     path = learning_path
-    self.class.study_plan_signature_for(
+    self.class.send(:study_plan_signature_for,
       status: path&.status,
       updated_at: path&.updated_at,
       error_message: path&.error_message,
@@ -129,7 +192,7 @@ class Course::Overview
   private
     attr_reader :user, :clock
 
-    def source_key(name) = self.class.source_key_for(name)
+    def source_key(name) = self.class.send(:source_key_for, name)
 
     # Index the plan's cited sources once so each material lookup does not rescan
     # every session. A session is listed once per source name, in plan order.
