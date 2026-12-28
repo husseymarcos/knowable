@@ -91,12 +91,6 @@ class Lesson::Practice
   end
   private_class_method :signature_for
 
-  # The lesson frame's polling digest from one UNION of the lesson's
-  # attempt rows and revealed digests plus its current revision (whose
-  # presence doubles as the user-scoped existence check). Raw updated_at
-  # comes back as a String, so it is cast through the attribute type to
-  # match the loaded record's iso8601(6) rendering byte for byte.
-  # Returns nil when the lesson is not the user's.
   def self.signature_for_lesson(lesson_id:, user_id:)
     query = Attempt.sanitize_sql_array([ <<~SQL.squish, lesson_id, lesson_id, lesson_id, user_id ])
       SELECT id, status, updated_at, exercise_index, previous_attempt_id, outcome, NULL AS exercise_digest, 0 AS kind

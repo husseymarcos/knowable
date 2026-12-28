@@ -119,10 +119,6 @@ module StudyDocument
     parsed
   end
 
-  # Removes every element outside the allowlist (with its subtree) and
-  # every attribute outside it, in place. For documents whose allowlist
-  # includes elements the shared scrubber always removes (the study
-  # map's svg/style), which therefore cannot use fragment().
   def self.strip_disallowed(fragment, tags:, attributes:)
     tags_set = tags.is_a?(Set) ? tags : tags.to_set
     attributes_set = attributes.is_a?(Set) ? attributes : attributes.to_set

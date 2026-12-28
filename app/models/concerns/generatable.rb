@@ -17,10 +17,6 @@ module Generatable
     }
   end
 
-  # The status a surface actually shows for a raw generation status: ready
-  # stays ready, an error or a generation stuck in flight past STALE_AFTER
-  # needs attention (with no write), and everything else is still preparing.
-  # Polling signatures and tiles agree by sharing this one classification.
   def self.effective_status(status, updated_at, now: Time.current)
     case status.to_s
     when "ready" then "ready"

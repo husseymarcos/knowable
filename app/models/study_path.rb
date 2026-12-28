@@ -69,23 +69,12 @@ class StudyPath
     sessions.select { |session| session.learning_path_id == learning_path_id }
   end
 
-  # The already-loaded sessions scheduled for one day, in the same
-  # chronological (scheduled_on, position, id) order as StudySession.chronological,
-  # for callers that need one day's sessions (e.g. StudyDay) without loading
-  # them a second time. Returns nil — and loads nothing — until the path's
-  # sessions have been loaded, so callers can fall back to their own query.
-  # select/sort_by build a new array, leaving @sessions unmutated for the
-  # other readers.
   def sessions_for_day(day)
     return unless sessions_loaded?
 
     @sessions.select { |session| session.scheduled_on == day }.sort_by(&:plan_position)
   end
 
-  # The already-loaded sessions of one exam's course, for the home exam
-  # tiles' pace/topics so they run no per-exam query. Returns nil — and
-  # loads nothing — until the path's sessions have been loaded, e.g. by
-  # rendering the path; callers then let the exam query once itself.
   def sessions_for_exam(exam)
     return unless sessions_loaded?
 
@@ -102,9 +91,6 @@ class StudyPath
 
     def sessions
       @sessions ||= begin
-        # Narrow context preload: only milestones (via session.sources) and
-        # the course identity are read from the path, and id/name/emoji/color
-        # from its course.
         StudySession.preload_context(loaded_sessions, path_columns: %i[id course_id milestones], course_columns: %i[id name emoji color])
       end
     end
