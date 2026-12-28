@@ -65,11 +65,11 @@ class Material < ApplicationRecord
     file.filename.to_s
   end
 
-  def self.stub_name(filename)
+  def self.display_name_for(filename)
     File.basename(filename.to_s, File.extname(filename.to_s))
   end
 
-  def display_name = self.class.stub_name(filename)
+  def display_name = self.class.display_name_for(filename)
 
   def process!
     SyncCourseLearningPathJob.perform_later(course) if course.index.index(self)

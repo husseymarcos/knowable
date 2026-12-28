@@ -98,7 +98,7 @@ class Course::Overview
     positions = positions_concat.to_s.split(",").map(&:to_i)
     counts_by_source = lessons_counts_by_source(milestones || [], positions)
     counts_by_material_id = material_rows.to_h do |_course_id, id, _status, _updated_at, filename|
-      [ id, counts_by_source[source_key_for(Material.stub_name(filename))] ]
+      [ id, counts_by_source[source_key_for(Material.display_name_for(filename))] ]
     end
 
     materials_signature_for(rows, counts_by_material_id, today: today)
