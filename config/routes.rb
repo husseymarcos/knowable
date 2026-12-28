@@ -9,6 +9,9 @@ Rails.application.routes.draw do
   end
 
   get "up" => "rails/health#show", as: :rails_health_check
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
+  get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker, defaults: { format: :js }
+  get "class-reminders-worker.js" => "rails/pwa#service_worker", defaults: { format: :js }
   if Rails.env.local?
     get "design-system", to: "design_system#show", as: :design_system
   end
