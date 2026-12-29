@@ -46,6 +46,10 @@ class PwaTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'self.addEventListener("fetch"'
     assert_includes response.body, 'self.addEventListener("push"'
     assert_includes response.body, "/offline.html"
+    assert_includes response.body, '"/offline.html?v=2"'
+    assert_includes response.body, "await cache.put(request, response.clone())"
+    assert_includes response.body, "const cached = await caches.match(request, { ignoreVary: true })"
+    assert_includes response.body, 'url.pathname === "/manifest.json"'
     assert Rails.public_path.join("offline.html").file?
     service_worker = response.body
 
@@ -53,5 +57,14 @@ class PwaTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "text/javascript", response.media_type
     assert_equal service_worker, response.body
+  end
+
+  test "offline page reloads itself when the connection returns" do
+    offline = Rails.public_path.join("offline.html").read
+
+    assert_includes offline, 'addEventListener("online"'
+    assert_includes offline, "location.reload()"
+    assert_includes offline, "Lessons you opened are still saved on this device."
+    assert_not_includes offline, "you downloaded"
   end
 end

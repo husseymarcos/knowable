@@ -73,8 +73,15 @@
     <main>
       <img src="/icons/icon-192.png" alt="" width="72" height="72">
       <h1>You’re offline</h1>
-      <p>Reconnect to keep studying. Lessons you downloaded are still saved on this device.</p>
-      <a href="/">Try again</a>
+      <p>Reconnect to keep studying. Lessons you opened are still saved on this device.</p>
+      <a id="retry" href="/">Try again</a>
     </main>
+    <script>
+      addEventListener("online", () => location.reload());
+      document.getElementById("retry").addEventListener("click", (event) => {
+        event.preventDefault();
+        location.reload();
+      });
+    </script>
   </body>
 </html>
