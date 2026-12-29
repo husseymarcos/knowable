@@ -41,6 +41,7 @@ export default class extends Controller {
   choose({ currentTarget }) { focusTimer.choose(currentTarget.dataset.length) }
   option({ currentTarget }) { focusTimer[currentTarget.dataset.option] = currentTarget.checked; focusTimer.changed() }
   begin({ currentTarget }) {
+    this.all("[popover]:popover-open").forEach(menu => menu.hidePopover())
     focusTimer.begin({ title: currentTarget.dataset.title, url: this.lessonValue })
     if (focusTimer.holding) this.trap()
     window.scrollTo({ top: 0 })
