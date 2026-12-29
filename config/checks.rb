@@ -51,7 +51,7 @@ module Checks
       [ nil, "Bundle prerequisites", "bundle", "check" ]
     ]
     checks << [ "test", "Node prerequisite", "node", "--version" ] if run_js_and_seeds
-    checks << [ "test", "PDF/Image system prerequisites", RbConfig.ruby, "-e",
+    checks << [ "test", "PDF/Image system prerequisites", RbConfig.ruby, "-rbundler/setup", "-e",
       'missing = []; missing << "poppler-utils (pdftotext)" unless system("which", "pdftotext", out: File::NULL, err: File::NULL); begin; require "vips"; Vips.version(0); rescue LoadError, StandardError; missing << "libvips"; end; unless missing.empty?; warn "Missing system prerequisites: #{missing.join(", ")} (install libvips42 and poppler-utils)"; exit 1; end' ]
     checks.concat([
       [ "static", "Ruby lint", "bin/rubocop" ],
