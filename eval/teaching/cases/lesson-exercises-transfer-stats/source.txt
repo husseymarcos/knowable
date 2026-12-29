@@ -1,0 +1,26 @@
+Source: estadistica-09-muestreo.pdf
+Page: 1
+9.1 Sampling distribution. If you repeatedly sample n students and compute
+each sample mean, the means themselves form a distribution. Its centre is
+the population mean μ. Its spread is the standard error:
+SE = σ/√n, where σ is the population sd. The central limit theorem says
+that for large n this distribution is approximately Normal, whatever the
+population shape (with the usual independence conditions).
+
+9.2 Standard error vs population sd. σ describes how much individuals vary
+around μ. SE describes how much sample means vary around μ. They answer
+different questions: doubling n shrinks SE by √2 but leaves σ unchanged.
+
+---
+
+Source: estadistica-09-muestreo.pdf
+Page: 2
+9.3 Worked numbers. Population sd σ = 12 points, n = 36: SE = 12/√36 = 2.
+With n = 144 (four times the sample): SE = 12/12 = 1. Quadrupling n halves
+the standard error.
+
+Flawed claim to dissect. A student blog writes: "The sample mean was 70
+with sd 12, so most students scored within 70 ± 2 because the standard
+error is 2." Error: 2 is the SE of the mean across repeated samples, not
+the spread of individual scores (that is σ = 12). The blog confuses the
+sampling distribution with the population distribution.

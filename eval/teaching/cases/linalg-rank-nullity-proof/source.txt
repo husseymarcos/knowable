@@ -1,0 +1,27 @@
+Source: algebra-lineal-06-rango.pdf
+Page: 1
+6.1 Rank and nullity. For a linear map T: R^n → R^m, the rank is the
+dimension of the image (the column space of its matrix); the nullity is
+the dimension of the kernel {x : T(x) = 0}.
+
+6.2 Rank-nullity theorem. rank(T) + nullity(T) = n, the dimension of the
+domain. Proof sketch: take a basis of the kernel, extend it to a basis of
+R^n, and check by linear independence that the images of the added vectors
+form a basis of the image. Counting: (kernel basis size) + (added vectors)
+= n, and the added vectors count is the rank. (Full verification of
+independence is the step students skip — do not skip it.)
+
+---
+
+Source: algebra-lineal-06-rango.pdf
+Page: 2
+6.3 Edge cases. The zero map R^n → R^m has rank 0 and nullity n: the
+theorem still holds, with an empty image basis. A map R^3 → R^2 cannot be
+injective: nullity ≥ 1, so some nonzero input maps to 0. A square
+invertible matrix is exactly the case nullity = 0.
+
+6.4 Worked example. A = [[1, 2, 3], [2, 4, 6]] (2×3). Row-reduce: the
+second row is twice the first, so rank = 1. The theorem gives nullity =
+3 − 1 = 2 without solving Ax = 0 fully; the kernel is the plane
+x + 2y + 3z = 0, dimension 2. Use the theorem to predict the dimension,
+then verify with one explicit kernel basis, e.g. (−2, 1, 0) and (−3, 0, 1).

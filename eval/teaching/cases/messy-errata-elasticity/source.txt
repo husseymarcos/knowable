@@ -1,0 +1,23 @@
+Source: micro-04-elasticidad.pdf
+Page: 1
+Slide 12 — Price elasticity of demand. Elasticity measures how strongly
+quantity demanded reacts to a price change. Definition (as printed on the
+slide): E_d = (%ΔP) / (%ΔQ), the percentage change in price divided by the
+percentage change in quantity. If |E_d| > 1 demand is elastic, if |E_d| < 1
+it is inelastic.
+
+---
+
+Source: micro-04-elasticidad.pdf
+Page: 2
+Slide 13 — Reading the number. The sign of E_d is normally negative because
+price and quantity move in opposite directions, so economists usually
+compare |E_d| with 1. Marginal note (handwriting, slide 13): "inelastic
+demand loses revenue when price rises — check Tuesday problem set".
+
+ERRATA — posted by Prof. Herrera, 2026-10-02, correcting Slide 12:
+The formula on Slide 12 is inverted. The correct definition is
+E_d = (%ΔQ) / (%ΔP): percentage change in quantity demanded divided by
+percentage change in price. Example: price rises 20% (10 → 12) and
+quantity falls 20% (100 → 80), so E_d = (−20%) / (+20%) = −1: unit elastic.
+Please use the corrected formula on the exam. Ignore the Slide 12 print.

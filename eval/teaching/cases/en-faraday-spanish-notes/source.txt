@@ -1,0 +1,22 @@
+Source: electromagnetismo-07-faraday.pdf
+Page: 1
+7.1 Flujo magnético. El flujo magnético que atraviesa una espira es
+Φ_B = B·A·cos θ, donde B es el campo magnético (tesla), A es el área de la
+espira (m²) y θ es el ángulo entre el campo y la normal a la superficie.
+El flujo se mide en weber (Wb = T·m²). Si el campo es perpendicular a la
+espira, cos θ = 1 y el flujo es máximo.
+
+---
+
+Source: electromagnetismo-07-faraday.pdf
+Page: 2
+7.2 Ley de Faraday. La fem inducida en una bobina de N espiras es
+ε = −N·(dΦ_B/dt): aparece una fem solo cuando el flujo cambia con el
+tiempo. El signo menos no es decoración: indica que la fem inducida crea
+una corriente cuyo campo se opone al cambio del flujo externo.
+
+7.3 Regla de Lenz. Si aumenta el flujo hacia adentro de la página, la
+corriente inducida circula en sentido horario... no: en sentido contrario
+a las manecillas del reloj, para crear un campo hacia afuera de la página
+y oponerse al aumento. Razona siempre en dos pasos: (1) ¿cómo cambia el
+flujo? (2) ¿qué campo debe crear la corriente inducida para oponerse?

@@ -1,0 +1,15 @@
+id: nova-misconception-stationary
+title: Nova refutes "f-prime zero means maximum" with a counterexample
+task: nova
+course_language: en
+subject: Calculus
+difficulty: hard
+covers: [nova-explain, stem]
+source_name: calculo-04-extremos.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+expect_action: answer
+markers: ["stationary point", "f'(a) = 0"]
+must_mention: ["inflection", "x³|x\\^3|x cubed"]
+checks: [language-en, nova-action-answer, nova-markers]

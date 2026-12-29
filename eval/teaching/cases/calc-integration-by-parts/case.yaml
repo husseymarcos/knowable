@@ -1,0 +1,14 @@
+id: calc-integration-by-parts
+title: Integration by parts derived from the product rule
+task: lesson
+course_language: en
+subject: Calculus
+difficulty: hard
+covers: [stem]
+source_name: calculo-08-integracion.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+markers: ["product rule", "LIATE", "no elementary antiderivative"]
+checks: [html-valid, language-en, citations, exercises-transfer, mentions]
+must_mention: ["product rule"]

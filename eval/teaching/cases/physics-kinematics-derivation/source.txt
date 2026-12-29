@@ -1,0 +1,30 @@
+Source: fisica-04-cinematic.pdf
+Page: 1
+4.1 Definitions first. Average velocity: v_avg = (x − x0)/t. Average
+acceleration: a = (v − u)/t, where u is the initial velocity and v the
+final velocity. Everything below assumes constant acceleration: with a
+changing acceleration these equations do not apply.
+
+4.2 The three equations. With constant a:
+(1) v = u + a·t        — the definition of acceleration, rearranged.
+(2) x − x0 = u·t + (1/2)·a·t²  — from v_avg = (u + v)/2 under constant a
+    (the average velocity equals the mean of initial and final velocity),
+    giving x − x0 = ((u + v)/2)·t; substitute (1) for v.
+(3) v² = u² + 2·a·(x − x0)  — eliminate t between (1) and (2): solve (1)
+    for t, substitute into (2), and simplify. Use (3) when t is neither
+    given nor asked for.
+
+---
+
+Source: fisica-04-cinematic.pdf
+Page: 2
+4.3 Sign convention and units. Choose a positive direction and keep it:
+velocities, acceleration, and displacement all take signs in that frame.
+Units: velocity m/s, acceleration m/s², displacement m, time s. Mixing
+km/h numbers into m/s equations is the most common way to lose easy marks.
+
+Worked example (decelerating car). u = 20 m/s, the car stops (v = 0) over
+x − x0 = 25 m. Equation (3): 0 = 20² + 2·a·25, so a = −400/50 = −8 m/s².
+The negative sign is the deceleration: acceleration points opposite the
+motion. Sanity check with (1): t = (v − u)/a = (−20)/(−8) = 2.5 s, and
+(2) gives 20·2.5 + 0.5·(−8)·2.5² = 50 − 25 = 25 m. Consistent.

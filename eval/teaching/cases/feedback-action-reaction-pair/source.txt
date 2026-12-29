@@ -1,0 +1,12 @@
+Source: physics-02-forces.pdf
+Page: 1
+Forces on a body at rest. A book on a table feels gravity pulling it down
+and the normal force from the table pushing up. The two forces are equal
+in size and opposite in direction, so the net force is zero and the book
+does not accelerate (a = F_net / m).
+
+Trap: gravity and the normal force are NOT an action-reaction pair. An
+action-reaction pair acts on two different bodies: the pair of the book's
+weight is the book pulling the Earth up; the pair of the normal force is
+the book pushing down on the table. Gravity and the normal force both act
+on the same body (the book), which is why they can cancel in F_net.

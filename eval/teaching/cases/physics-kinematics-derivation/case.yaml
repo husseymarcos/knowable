@@ -1,0 +1,14 @@
+id: physics-kinematics-derivation
+title: Kinematic equations derived from definitions, with units and signs
+task: lesson
+course_language: en
+subject: Physics
+difficulty: hard
+covers: [stem]
+source_name: fisica-04-cinematic.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+markers: ["eliminate t", "Sign convention", "decelerating"]
+checks: [html-valid, language-en, citations, exercises-transfer, mentions]
+must_mention: ["v²|v^2"]

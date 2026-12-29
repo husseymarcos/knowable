@@ -1,0 +1,14 @@
+id: linalg-rank-nullity-proof
+title: Rank-nullity with a complete proof and edge cases
+task: lesson
+course_language: en
+subject: Linear Algebra
+difficulty: hard
+covers: [stem, exercises-transfer]
+source_name: algebra-lineal-06-rango.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+markers: ["rank-nullity", "zero map", "Row-reduce"]
+checks: [html-valid, language-en, citations, exercises-transfer, mentions]
+must_mention: ["nullity", "rank"]

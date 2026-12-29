@@ -1,0 +1,14 @@
+id: cs-recursion-induction
+title: Recursive code proved correct by induction
+task: lesson
+course_language: en
+subject: Computer Science
+difficulty: hard
+covers: [stem, exercises-transfer]
+source_name: cs-05-recursion.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+markers: ["def sum_to", "base case", "Inductive step"]
+checks: [html-valid, language-en, citations, exercises-transfer, mentions]
+must_mention: ["sum_to", "induction"]

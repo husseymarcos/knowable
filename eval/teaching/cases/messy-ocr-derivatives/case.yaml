@@ -1,0 +1,15 @@
+id: messy-ocr-derivatives
+title: Clean lesson from an OCR-degraded calculus scan
+task: lesson
+course_language: en
+subject: Calculus
+difficulty: hard
+covers: [messy-sources, stem]
+source_name: calculo-03-derivadas-scan.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+markers: ["derivativc", "Iim", "po wer"]
+forbidden: ["derivativc", "Iim", "Flgure", "rnath"]
+checks: [html-valid, language-en, citations, exercises-transfer, no-forbidden]
+must_mention: ["power rule"]

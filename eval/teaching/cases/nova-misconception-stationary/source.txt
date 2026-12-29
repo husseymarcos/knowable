@@ -1,0 +1,12 @@
+Source: calculo-04-extremos.pdf
+Page: 1
+4.1 Stationary points. A point a where f'(a) = 0 is called a stationary
+point. Stationary does not automatically mean maximum or minimum: the
+first derivative test decides. Compute the sign of f' on each side of a:
+positive→negative gives a local maximum; negative→positive gives a local
+minimum; no sign change gives neither (a stationary inflection).
+
+4.2 Worked example. f(x) = x³ has f'(x) = 3x², so f'(0) = 0 and x = 0 is
+stationary. But f' is positive on both sides (3x² ≥ 0), the function keeps
+increasing through 0, and 0 is a stationary point of inflection — neither
+a maximum nor a minimum.

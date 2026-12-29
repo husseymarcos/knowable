@@ -22,3 +22,30 @@ documents:
   eval/failures/candidates/test-baseline/config/scope.md: { role: fixture, budget: 180 }
   eval/failures/candidates/test-baseline/prompt.md: { role: fixture, budget: 180 }
   eval/failures/candidates/test-baseline/runs/initial.md: { role: reference, budget: 700 }
+  eval/teaching/README.md: { role: reference, budget: 3350 }
+  eval/teaching/cases/calc-integration-by-parts/expect.md: { role: fixture, budget: 1850 }
+  eval/teaching/cases/calc-integration-by-parts/prompt.md: { role: fixture, budget: 100 }
+  eval/teaching/cases/cs-recursion-induction/expect.md: { role: fixture, budget: 1750 }
+  eval/teaching/cases/cs-recursion-induction/prompt.md: { role: fixture, budget: 100 }
+  eval/teaching/cases/en-faraday-spanish-notes/expect.md: { role: fixture, budget: 1950 }
+  eval/teaching/cases/en-faraday-spanish-notes/prompt.md: { role: fixture, budget: 200 }
+  eval/teaching/cases/es-retained-after-switch-nova/expect.md: { role: fixture, budget: 1500 }
+  eval/teaching/cases/es-retained-after-switch-nova/prompt.md: { role: fixture, budget: 2200 }
+  eval/teaching/cases/es-thermo-english-notes/expect.md: { role: fixture, budget: 2000 }
+  eval/teaching/cases/es-thermo-english-notes/prompt.md: { role: fixture, budget: 200 }
+  eval/teaching/cases/feedback-action-reaction-pair/expect.md: { role: fixture, budget: 2200 }
+  eval/teaching/cases/feedback-action-reaction-pair/prompt.md: { role: fixture, budget: 1100 }
+  eval/teaching/cases/lesson-exercises-transfer-stats/expect.md: { role: fixture, budget: 1850 }
+  eval/teaching/cases/lesson-exercises-transfer-stats/prompt.md: { role: fixture, budget: 100 }
+  eval/teaching/cases/linalg-rank-nullity-proof/expect.md: { role: fixture, budget: 1900 }
+  eval/teaching/cases/linalg-rank-nullity-proof/prompt.md: { role: fixture, budget: 100 }
+  eval/teaching/cases/messy-errata-elasticity/expect.md: { role: fixture, budget: 1900 }
+  eval/teaching/cases/messy-errata-elasticity/prompt.md: { role: fixture, budget: 200 }
+  eval/teaching/cases/messy-ocr-derivatives/expect.md: { role: fixture, budget: 1750 }
+  eval/teaching/cases/messy-ocr-derivatives/prompt.md: { role: fixture, budget: 100 }
+  eval/teaching/cases/nova-misconception-stationary/expect.md: { role: fixture, budget: 1600 }
+  eval/teaching/cases/nova-revise-equilibrium-es/expect.md: { role: fixture, budget: 1950 }
+  eval/teaching/cases/nova-revise-equilibrium-es/prompt.md: { role: fixture, budget: 2100 }
+  eval/teaching/cases/nova-misconception-stationary/prompt.md: { role: fixture, budget: 1900 }
+  eval/teaching/cases/physics-kinematics-derivation/expect.md: { role: fixture, budget: 2050 }
+  eval/teaching/cases/physics-kinematics-derivation/prompt.md: { role: fixture, budget: 100 }

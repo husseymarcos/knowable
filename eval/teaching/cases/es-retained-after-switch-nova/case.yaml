@@ -1,0 +1,15 @@
+id: es-retained-after-switch-nova
+title: Nova keeps a lesson's generation language after the course switches
+task: nova
+course_language: es
+subject: Physics
+difficulty: hard
+covers: [bilingual, retain-language, nova-explain]
+source_name: fisica-02-fuerzas.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+expect_action: answer
+markers: ["fuerza normal", "no se acelera"]
+must_mention: ["fuerza neta", "equilibr"]
+checks: [language-es, citations, nova-action-answer, nova-markers]
