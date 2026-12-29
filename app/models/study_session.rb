@@ -14,6 +14,8 @@ class StudySession < ApplicationRecord
 
   def plan_position = [ scheduled_on || Date.new(9999), position, id ]
 
+  # Narrow preload of each session's learning path and its course, one level
+  # at a time: a single Preloader scope would merge into every branch.
   def self.preload_context(records, path_columns:, course_columns: [])
     records = records.to_a
     return records if records.empty?

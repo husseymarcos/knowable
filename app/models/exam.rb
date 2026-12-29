@@ -68,9 +68,9 @@ class Exam < ApplicationRecord
     @sessions = topics_in_plan_order(found)
   end
 
-  def topics_total(sessions: nil) = resolved(sessions).size
+  def topics_total(sessions: nil) = sessions_covering(sessions).size
 
-  def topics_done(sessions: nil) = resolved(sessions).count(&:completed?)
+  def topics_done(sessions: nil) = sessions_covering(sessions).count(&:completed?)
 
   # Readiness is the share of the exam's topics already learned, as a percentage.
   def readiness(sessions: nil)
@@ -95,7 +95,7 @@ class Exam < ApplicationRecord
   end
 
   private
-    def resolved(loaded)
+    def sessions_covering(loaded)
       return sessions unless loaded
 
       topics_in_plan_order(loaded)

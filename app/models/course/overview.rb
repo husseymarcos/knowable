@@ -161,8 +161,7 @@ class Course::Overview
     period = exam_period
     return unless period
 
-    loaded = @sessions if @sessions_loaded && exam&.course_id == course.id
-    period.pace_for(exam, on: today, sessions: loaded)
+    period.pace_for(exam, on: today, sessions: loaded_sessions_for(exam))
   end
 
   # The topics an exam covers, in plan order. An exam without positions covers the whole course.
@@ -177,6 +176,10 @@ class Course::Overview
     attr_reader :user, :clock
 
     def source_key(name) = self.class.send(:source_key_for, name)
+
+    def loaded_sessions_for(exam)
+      @sessions if @sessions_loaded && exam&.course_id == course.id
+    end
 
     # Index the plan's cited sources once so each material lookup does not rescan
     # every session. A session is listed once per source name, in plan order.
