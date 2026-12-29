@@ -1,0 +1,25 @@
+Source: calculo-03-derivadas-scan.pdf
+Page: 7
+CALCULUS I - MATH 101            Lecture 3 - The derivativc
+The average rate of change of f over [x, x+h] is (f(x+h)-f(x))/h.
+The derivativc f'(x) is the limit of that average as h -> 0:
+Iim h->0 (f(x+h)-f(x))/h, when the limit exists.
+Geometrically f'(x) is the slope of the tangent line at (x, f(x)).
+Flgure 3.2 shows the secant lines approaching the tangent.
+
+Example: f(x) = x^2 + 3x. Then f(x+h) = (x+h)^2 + 3(x+h)
+= x^2 + 2xh + h^2 + 3x + 3h. Subtracting f(x) and dividing by h:
+(2xh + h^2 + 3h)/h = 2x + h + 3. As h -> 0, f'(x) = 2x + 3.
+The slope of the tangent line at x = 4 is therefore [illegible].
+
+---
+
+Source: calculo-03-derivadas-scan.pdf
+Page: 8
+CALCULUS I - MATH 101            (continued)
+From the example, the po wer rule: if f(x) = x^n then f'(x) = n*x^(n-1).
+Check: n = 2 gives 2x, matching the linear term above; the 3x term
+differentiates to 3. Constants differentiate to 0.
+Simple rnath errors students make: (x+h)^2 is NOT x^2 + h^2 - the middle
+term 2xh is the whole point of the limit. Also f'(x) is a function, while
+f'(4) is a single number: do not write "f'(x) = 8" when you mean at x = 4.

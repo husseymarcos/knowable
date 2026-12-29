@@ -1,0 +1,14 @@
+id: lesson-exercises-transfer-stats
+title: Sampling-distribution lesson whose exercises force transfer
+task: lesson
+course_language: en
+subject: Statistics
+difficulty: hard
+covers: [exercises-transfer, stem]
+source_name: estadistica-09-muestreo.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+markers: ["standard error", "central limit", "population sd"]
+checks: [html-valid, language-en, citations, exercises-transfer, mentions]
+must_mention: ["standard error"]

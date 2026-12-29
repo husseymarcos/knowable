@@ -1,0 +1,17 @@
+Source: quimica-06-equilibrio.pdf
+Page: 1
+6.1 Equilibrio químico. En un sistema en equilibrio, las reacciones directa
+e inversa ocurren a la misma velocidad. El principio de Le Chatelier dice
+que, si un sistema en equilibrio sufre un cambio de condiciones (presión,
+temperatura o concentración), el sistema se desplaza en el sentido que
+contrarresta ese cambio.
+
+---
+
+Source: quimica-06-equilibrio.pdf
+Page: 2
+6.2 Ejemplo de amoniaco. N2 + 3 H2 ⇌ 2 NH3. Hay 4 moles de gases a la
+izquierda y 2 moles a la derecha. Si aumentamos la presión total, el
+equilibrio se desplaza hacia el lado con menos moles de gas —hacia la
+derecha— y se forma más amoniaco (NH3), porque ese desplazamiento reduce
+la presión y contrarresta el cambio impuesto.

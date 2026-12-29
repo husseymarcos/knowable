@@ -1,0 +1,15 @@
+id: feedback-action-reaction-pair
+title: Correct forces, wrong pair reasoning — feedback must not pass it
+task: feedback
+course_language: en
+subject: Physics
+difficulty: hard
+covers: [feedback, exercises-transfer]
+source_name: physics-02-forces.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+expect_outcome: needs_practice
+markers: ["action-reaction", "net force is zero"]
+must_mention: ["action-reaction|action–reaction", "net force"]
+checks: [feedback-outcome, feedback-markers]

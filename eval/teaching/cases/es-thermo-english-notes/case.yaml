@@ -1,0 +1,13 @@
+id: es-thermo-english-notes
+title: Spanish lesson from English thermodynamics notes
+task: lesson
+course_language: es
+subject: Thermodynamics
+difficulty: hard
+covers: [bilingual, stem]
+source_name: termica-05-leyes.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+markers: ["Entropy is a measure", "Carnot engine", "Kelvin-Planck"]
+checks: [html-valid, language-es, citations, exercises-transfer]

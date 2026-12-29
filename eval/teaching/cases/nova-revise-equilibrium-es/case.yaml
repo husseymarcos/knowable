@@ -1,0 +1,15 @@
+id: nova-revise-equilibrium-es
+title: Nova revises only the selected Spanish section, with a numeric example
+task: nova
+course_language: es
+subject: Chemistry
+difficulty: hard
+covers: [bilingual, retain-language, nova-revise]
+source_name: quimica-06-equilibrio.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+expect_action: revise
+markers: ["principio de Le Chatelier", "NH3"]
+must_mention: ["amoniaco|NH3", "Le Chatelier"]
+checks: [language-es, citations, nova-action-revise, nova-markers]

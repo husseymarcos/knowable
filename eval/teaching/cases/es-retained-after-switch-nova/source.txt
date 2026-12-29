@@ -1,0 +1,18 @@
+Source: fisica-02-fuerzas.pdf
+Page: 1
+Las fuerzas sobre un cuerpo en reposo. Un libro apoyado sobre una mesa
+recibe dos fuerzas: la gravedad lo empuja hacia abajo y la mesa ejerce una
+fuerza normal hacia arriba. Como las dos fuerzas son iguales en magnitud y
+opuestas en dirección, la fuerza neta es cero y el libro no se acelera,
+tal como dice la segunda ley de Newton: a = F_neta / m.
+
+---
+
+Source: fisica-02-fuerzas.pdf
+Page: 2
+La fuerza normal no es una etiqueta fija: la mesa empuja hacia arriba
+exactamente lo necesario para impedir que el libro la atraviese. Si pones
+otro libro encima, la fuerza normal sobre el libro de abajo aumenta porque
+ahora debe sostener el peso de los dos. La gravedad y la fuerza normal no
+forman un par acción-reacción: son dos fuerzas distintas aplicadas al
+mismo cuerpo.

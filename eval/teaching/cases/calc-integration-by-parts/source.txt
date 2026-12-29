@@ -1,0 +1,33 @@
+Source: calculo-08-integracion.pdf
+Page: 1
+8.1 Why a new method. Integration undoes differentiation, so start from
+the product rule: d/dx [u·v] = u'·v + u·v'. Rearranged and integrated:
+∫ u·v' dx = u·v − ∫ u'·v dx. This is integration by parts. It trades one
+integral for another; it only helps if the new integral is simpler.
+
+---
+
+Source: calculo-08-integracion.pdf
+Page: 2
+8.2 Choosing u. Put in u the factor whose derivative is simpler (a
+polynomial, because differentiating lowers its degree); put in v' the
+factor you can integrate easily. The LIATE order (Log, Inverse trig,
+Algebraic, Trig, Exponential) is a heuristic for choosing u, not a law:
+always check that ∫ u'·v dx is actually simpler before committing.
+
+Worked example: ∫ x·e^x dx. Take u = x (u' = 1) and v' = e^x (v = e^x):
+∫ x·e^x dx = x·e^x − ∫ e^x dx = x·e^x − e^x + C = e^x(x − 1) + C.
+
+Boundary case: ∫ e^x/x dx has no elementary antiderivative. Integration
+by parts only moves the difficulty around: u = e^x, v' = 1/x gives
+v = ln|x| and a worse integral; u = 1/x, v' = e^x gives −e^x/x plus the
+same integral again. Recognising a dead end quickly is part of the method.
+
+---
+
+Source: calculo-08-integracion.pdf
+Page: 3
+Exam traps. (1) Forgetting the minus sign in u·v − ∫ u'·v dx. (2) Picking u
+by LIATE blindly when the remaining integral is harder. (3) Dropping + C.
+Conditions: u and v must be differentiable / integrable on the interval —
+the formula is an identity between integrals, not a guess.

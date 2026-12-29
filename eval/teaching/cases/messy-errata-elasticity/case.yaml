@@ -1,0 +1,14 @@
+id: messy-errata-elasticity
+title: Lesson reconciles slides with a professor errata note
+task: lesson
+course_language: en
+subject: Economics
+difficulty: hard
+covers: [messy-sources, stem]
+source_name: micro-04-elasticidad.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+markers: ["ERRATA", "demand loses revenue when price rises", "%ΔQ"]
+checks: [html-valid, language-en, citations, exercises-transfer, mentions]
+must_mention: ["%ΔQ", "errata|corrected|correction"]

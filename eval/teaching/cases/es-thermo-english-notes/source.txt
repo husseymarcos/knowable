@@ -1,0 +1,37 @@
+Source: termica-05-leyes.pdf
+Page: 1
+5.1 Direction of processes. The first law says energy is conserved in every
+process, but it says nothing about which direction a process runs. A cup of
+coffee never gets hotter by itself, and heat never flows spontaneously from
+cold to hot. The second law states the allowed direction.
+
+5.2 Entropy. Entropy is a measure of how spread out a system's energy is.
+When a hot block touches a cold block, their temperatures equalise and the
+total entropy of the two blocks increases, even though the total energy is
+unchanged. Irreversible processes always increase the entropy of the
+universe (system + surroundings).
+
+---
+
+Source: termica-05-leyes.pdf
+Page: 2
+5.3 Statements of the second law. Kelvin-Planck: no engine working in a cycle
+can convert heat completely into work; some heat must be rejected to a cold
+reservoir. Clausius: heat cannot flow by itself from a cold body to a hot
+body. Both statements are equivalent.
+
+5.4 The Carnot engine. Between hot reservoir T_h and cold reservoir T_c
+(absolute temperatures, kelvin), no engine can exceed the efficiency
+eta = 1 - T_c/T_h. The Carnot engine reaches this limit because every step
+is reversible. Example: T_h = 500 K, T_c = 300 K gives eta = 1 - 300/500
+= 0.40, so at most 40% of the absorbed heat becomes work.
+
+---
+
+Source: termica-05-leyes.pdf
+Page: 3
+Common exam traps. (1) Using Celsius temperatures in the Carnot formula —
+always kelvin. (2) Saying entropy of the system must always increase: in a
+refrigerator the entropy inside decreases, but the entropy of the universe
+still increases. (3) Confusing "energy conserved" (first law) with
+"entropy increases" (second law): they answer different questions.

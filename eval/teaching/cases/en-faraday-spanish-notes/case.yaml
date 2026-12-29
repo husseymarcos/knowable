@@ -1,0 +1,14 @@
+id: en-faraday-spanish-notes
+title: English lesson from Spanish electromagnetism notes
+task: lesson
+course_language: en
+subject: Physics
+difficulty: hard
+covers: [bilingual, stem]
+source_name: electromagnetismo-07-faraday.pdf
+source_file: source.txt
+prompt_file: prompt.md
+expect_file: expect.md
+markers: ["flujo magnético", "Regla de Lenz", "fem inducida"]
+checks: [html-valid, language-en, citations, exercises-transfer, mentions]
+must_mention: ["Faraday", "Lenz"]
