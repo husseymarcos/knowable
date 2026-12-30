@@ -58,6 +58,14 @@ module ActiveSupport
       Rails.stub(:cache, ActiveSupport::Cache::MemoryStore.new) { yield }
     end
 
+    def with_turnstile(human:, &)
+      Turnstile.stub(:site_key, "site") do
+        Turnstile.stub(:secret_key, "secret") do
+          Turnstile.stub(:transport, -> { ->(_) { human ? { "success" => true } : { "success" => false, "error-codes" => [ "invalid-input-response" ] } } }, &)
+        end
+      end
+    end
+
     def stub_embeddings(vectors = nil)
       custom_adapter = Class.new do
         def initialize(vectors)

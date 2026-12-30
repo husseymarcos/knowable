@@ -194,7 +194,7 @@ def sign_in_link(port, email)
 
   _, user_email, token = line.split
   puts "Sign in as #{user_email}: http://localhost:#{port}/magic_links/#{token}"
-  puts "  The link works once, for 15 minutes. Run bin/preview --link for another."
+  puts "  Click \"Confirm and continue\" there. The link works once, for 15 minutes. Run bin/preview --link for another."
 end
 
 if options[:stop]

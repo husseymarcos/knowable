@@ -59,7 +59,7 @@ mise exec "ruby@$ruby_version" -- bundle install
 
 The [Kamal launcher](bin/kamal) selects that Ruby explicitly when Mise is installed.
 
-Pushing to `main` deploys through [Solarbeam](https://github.com/husseymarcos/solarbeam): the [CD workflow](.github/workflows/cd.yml) runs every CI check while it builds the image, then connects to bulbasaur with the `KAMAL_SSH_KEY` repo secret, and runs `kamal deploy --skip-push` with the repo secrets exported into the environment. [.kamal/secrets](.kamal/secrets) only reads environment variables; `KAMAL_REGISTRY_PASSWORD` comes from the run's `GITHUB_TOKEN`, so the GHCR package must grant this repo Write under its Actions access settings.
+Pushing to `main` deploys through [Solarbeam](https://github.com/husseymarcos/solarbeam): the [CD workflow](.github/workflows/cd.yml) runs every CI check while it builds the image, then connects to bulbasaur over Tailscale and runs `kamal deploy --skip-push` with the repo secrets exported into the environment. [.kamal/secrets](.kamal/secrets) only reads environment variables; `KAMAL_REGISTRY_PASSWORD` comes from the run's `GITHUB_TOKEN`, so the GHCR package must grant this repo Write under its Actions access settings.
 
 For a manual deploy from this checkout, load the same variables first. Add `GHCR_TOKEN=github_pat_...` (needs `write:packages`) plus the PostHog values to the ignored project-root .env file, then:
 
@@ -74,7 +74,8 @@ bin/kamal deploy
 2. In Vercel Domains, set A records for @ and www to the VPS IPv4 address. Remove conflicting Vercel A/CNAME records after the Rails smoke test.
 3. Run `bin/kamal setup` once per fresh server. Later releases use `bin/kamal deploy` (or just push to `main`).
 6. In Lemon Squeezy, set the webhook URL to https://knowablestudy.com/webhooks/lemon_squeezy.
-7. Verify /up, email sign-in, upload/processing, RAG citations, practice, checkout, and the billing portal.
+7. For the signup bot check, set the `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` repo secrets.
+8. Verify /up, email sign-in, upload/processing, RAG citations, practice, checkout, and the billing portal.
 
 Kamal Proxy obtains TLS certificates for both knowablestudy.com and www.knowablestudy.com.
 

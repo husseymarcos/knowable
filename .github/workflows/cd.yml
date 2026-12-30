@@ -27,4 +27,7 @@ jobs:
       packages: write
       id-token: write
     uses: husseymarcos/solarbeam/.github/workflows/deploy.yml@main
+    with:
+      # Without them the bot check is off and signup still works.
+      optional-secrets: TURNSTILE_SITE_KEY TURNSTILE_SECRET_KEY
     secrets: inherit

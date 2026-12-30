@@ -57,6 +57,10 @@ module LayoutsHelper
     controller_path == "pages" && action_name == "sample_lesson"
   end
 
+  def secret_link_page?
+    controller_path == "magic_links" || (controller_path == "password_resets" && action_name.in?(%w[edit update]))
+  end
+
   def design_surface
     return :design_system if controller_path == "design_system"
     return :app if sample_lesson_page?

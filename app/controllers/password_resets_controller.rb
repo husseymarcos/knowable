@@ -1,6 +1,10 @@
 class PasswordResetsController < ApplicationController
+  include EmailAbuseProtection
+
   skip_before_action :authenticate
   rate_limit to: 5, within: 15.minutes, only: :create, with: -> { redirect_to new_password_reset_path, alert: "Please wait before requesting another reset email." }
+  # Same answer as a sent email: a different one would reveal that someone else asked.
+  protect_email_form retry_path: :new_password_reset_path, per_address: 3, within: 1.hour, limited: :confirm_request
 
   before_action :find_user, only: %i[ edit update ]
 
@@ -12,7 +16,7 @@ class PasswordResetsController < ApplicationController
       PasswordResetMailer.password_reset(user, user.password_reset_token).deliver_later
     end
 
-    redirect_to login_path, notice: "If that email is registered, you’ll receive a password reset link shortly."
+    confirm_request
   end
 
   def edit
@@ -28,6 +32,10 @@ class PasswordResetsController < ApplicationController
   end
 
   private
+    def confirm_request
+      redirect_to login_path, notice: "If that email is registered, you’ll receive a password reset link shortly."
+    end
+
     def find_user
       @user = User.find_by_password_reset_token(params.expect(:token))
       redirect_to new_password_reset_path, alert: "That password reset link is invalid or expired." unless @user

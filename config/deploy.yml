@@ -51,6 +51,8 @@ env:
     - RAILS_MASTER_KEY
     - POSTHOG_PROJECT_TOKEN
     - POSTHOG_HOST
+    - TURNSTILE_SITE_KEY
+    - TURNSTILE_SECRET_KEY
 
 volumes:
   - "knowable_storage:/rails/storage"

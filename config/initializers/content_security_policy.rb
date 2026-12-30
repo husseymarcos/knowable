@@ -4,7 +4,8 @@ Rails.application.configure do
     policy.font_src :self, :data
     policy.img_src :self, :data
     policy.object_src :none
-    policy.script_src :self, "https://k.knowablestudy.com", "https://us.posthog.com"
+    policy.script_src :self, "https://k.knowablestudy.com", "https://us.posthog.com", "https://challenges.cloudflare.com"
+    policy.frame_src :self, "https://challenges.cloudflare.com"
     policy.connect_src :self, "https://k.knowablestudy.com", "https://us.posthog.com", "wss://knowablestudy.com", "wss://www.knowablestudy.com",
       "https://api.open-meteo.com", "https://geocoding-api.open-meteo.com"
     policy.style_src :self, :unsafe_inline

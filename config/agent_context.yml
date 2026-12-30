@@ -7,7 +7,7 @@ documents:
   CONTEXT.md: { role: domain, budget: 4500 }
   DESIGN.md: { role: design, budget: 3600 }
   PRODUCT.md: { role: product, budget: 2000 }
-  README.md: { role: human, budget: 6500 }
+  README.md: { role: human, budget: 6600 }
   test/README.md: { role: reference, budget: 2400 }
   app/assets/stylesheets/README.md: { role: reference, budget: 3000 }
   test/fixtures/files/README.md: { role: reference, budget: 1500 }

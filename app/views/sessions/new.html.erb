@@ -17,7 +17,7 @@
       <h1 class="sr-only" id="<%= mode %>-title"><%= signing_up ? "Create your account" : "Sign in" %></h1>
       <%= render "shared/auth_message" if signing_up == initial_signup %>
 
-      <%= form_with url: signing_up ? registration_path : session_path, scope: signing_up ? :user : nil, namespace: mode, class: "auth-form" do |form| %>
+      <%= form_with url: signing_up ? registration_path : session_path, scope: signing_up ? :user : nil, namespace: mode, class: "auth-form", data: (signing_up ? turnstile_form_data : {}) do |form| %>
         <% if signing_up %>
           <div class="field">
             <%= form.label :name, "Name" %>
@@ -29,6 +29,7 @@
           <%= form.email_field :email, required: true, autocomplete: "email", placeholder: "you@example.com" %>
         </div>
         <%= render "shared/auth_password", form:, label: "Password", new_password: signing_up, forgot: !signing_up %>
+        <%= turnstile_widget if signing_up %>
         <%= form.submit signing_up ? "Create my account" : "Sign in", class: "btn primary auth-submit", data: { turbo_submits_with: "One moment…" } %>
       <% end %>
 
