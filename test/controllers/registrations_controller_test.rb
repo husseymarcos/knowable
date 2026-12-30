@@ -6,10 +6,15 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
       post registration_path, params: { user: { name: "New User", email: "new@example.com", password: "secure-password" } }
     end
 
-    assert_redirected_to login_path
+    assert_redirected_to registration_path
     user = User.find_by!(email: "new@example.com")
     assert_equal "New User", user.name
     refute user.confirmed?
+
+    follow_redirect!
+    assert_select "h1", "Check your email"
+    assert_select ".auth-letter-address", "new@example.com"
+    assert_select ".auth-letter-edit[hidden]"
   end
 
   test "existing confirmed account is directed to sign in" do
@@ -107,7 +112,106 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     refute user.authenticate("attacker-password")
   end
 
+  test "check your email needs a signup from this browser" do
+    get registration_path
+    assert_redirected_to signup_path
+
+    assert_no_enqueued_jobs(only: ActionMailer::MailDeliveryJob) { post resend_registration_path }
+    assert_redirected_to signup_path
+  end
+
+  test "a mistyped address can be corrected, and its link stops working" do
+    sign_up "adda@example.com"
+    user = User.find_by!(email: "adda@example.com")
+    old_token = MagicLink.issue_for(user)
+
+    assert_enqueued_jobs(1, only: ActionMailer::MailDeliveryJob) { correct_to "ada.new@example.com" }
+
+    assert_redirected_to registration_path
+    assert_equal "ada.new@example.com", user.reload.email
+    patch magic_link_path(old_token)
+    refute user.reload.confirmed?, "whoever owns the mistyped address must not confirm the new one"
+  end
+
+  test "correcting to an address with an account changes nothing" do
+    sign_up "new@example.com"
+
+    assert_no_enqueued_jobs(only: ActionMailer::MailDeliveryJob) { correct_to users(:ada).email }
+
+    assert_match "already exists", flash[:alert]
+    assert User.exists?(email: "new@example.com")
+  end
+
+  test "correcting to an address from an earlier unfinished signup replaces it" do
+    earlier = User.create!(name: "New", email: "right@example.com", password: "secure-password")
+    sign_up "wrong@example.com"
+    user = User.find_by!(email: "wrong@example.com")
+
+    correct_to "right@example.com"
+
+    assert_equal "right@example.com", user.reload.email
+    refute User.exists?(earlier.id)
+  end
+
+  test "an invalid correction is explained and sends nothing" do
+    sign_up "new@example.com"
+    token = MagicLink.issue_for(User.find_by!(email: "new@example.com"))
+
+    assert_no_enqueued_jobs(only: ActionMailer::MailDeliveryJob) { correct_to "nope" }
+
+    assert_redirected_to registration_path
+    assert_match "Email is invalid", flash[:alert]
+    assert MagicLink.find_usable(token), "the link already sent still works"
+  end
+
+  test "correcting the address needs the bot check, sending again does not" do
+    sign_up "new@example.com"
+
+    with_turnstile(human: false) do
+      assert_no_enqueued_jobs(only: ActionMailer::MailDeliveryJob) { correct_to "stranger@example.com" }
+      assert_redirected_to registration_path
+      assert_enqueued_jobs(1, only: ActionMailer::MailDeliveryJob) { post resend_registration_path }
+    end
+  end
+
+  test "sending again counts towards the address's three emails a day" do
+    with_rate_limit_cache do
+      assert_enqueued_jobs 3, only: ActionMailer::MailDeliveryJob do
+        sign_up "new@example.com"
+        3.times { post resend_registration_path }
+      end
+      assert_redirected_to registration_path
+      assert_match "already sent that address", flash[:alert]
+    end
+  end
+
+  test "someone else signing up with the address takes the page away" do
+    sign_up "shared@example.com"
+    open_session do |other|
+      other.post registration_path, params: { user: { name: "Owner", email: "shared@example.com", password: "another-password" } }
+    end
+
+    correct_to "attacker@example.com"
+
+    assert_redirected_to signup_path
+    assert User.exists?(email: "shared@example.com")
+  end
+
+  test "after confirming somewhere else, check your email leads to sign in" do
+    sign_up "new@example.com"
+    User.find_by!(email: "new@example.com").confirm_email!
+
+    get registration_path
+
+    assert_redirected_to login_path
+    assert_match "Your email is confirmed", flash[:notice]
+  end
+
   private
+    def correct_to(email)
+      patch registration_path, params: { user: { email: email }, Turnstile::FIELD => "token" }
+    end
+
     def sign_up(email)
       post registration_path, params: { user: { name: "New", email: email, password: "secure-password" }, Turnstile::FIELD => "token" }
     end

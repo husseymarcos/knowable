@@ -109,6 +109,7 @@ surfaces:
   - change: Sign in, sign up, password reset
     start:
       - [session form, app/views/sessions/new.html.erb]
+      - [check your email, app/views/registrations/show.html.erb]
       - [password reset views, app/views/password_resets]
       - [account card, app/views/shared/_auth_card.html.erb]
       - [auth CSS, app/assets/stylesheets/auth.css]

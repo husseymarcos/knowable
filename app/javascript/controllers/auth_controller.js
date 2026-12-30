@@ -82,7 +82,7 @@ export default class extends Controller {
     const star = this.novaTarget.firstElementChild
     const field = this.element.contains(document.activeElement) && document.activeElement.matches(".field input") ? document.activeElement : null
     const secret = field?.autocomplete.endsWith("password")
-    const ready = this.element.querySelector(".auth-panel:not([hidden]) form").matches(":valid")
+    const ready = this.element.querySelector(".auth-panel:not([hidden]) .auth-form:not([hidden])")?.matches(":valid")
     this.novaTarget.dataset.pose = !field ? "idle" : !secret ? "reading" : field.type === "password" ? "hiding" : "peeking"
     mood(star, this.worried ? "worried" : ready && !secret ? "happy" : undefined)
 

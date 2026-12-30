@@ -1,0 +1,39 @@
+<% mailbox = mailbox_for(@signup.email) %>
+<% content_for :title, "Check your email | Knowable" %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
+<%= render layout: "shared/auth_card" do %>
+  <%= render "registrations/envelope" %>
+  <section class="auth-panel auth-letter" aria-labelledby="check-email-title" data-controller="check-email" data-check-email-wait-value="<%= @resend_wait %>">
+    <h1 id="check-email-title">Check your email</h1>
+    <div class="auth-letter-to" data-check-email-target="address">
+      <p>Click the link we sent to</p>
+      <p class="auth-letter-address"><%= @signup.email %></p>
+    </div>
+
+    <%= form_with url: registration_path, method: :patch, scope: :user, class: "auth-form auth-letter-edit", html: { hidden: true },
+      data: turnstile_form_data.merge(check_email_target: "form") do |form| %>
+      <div class="field">
+        <%= form.label :email, "Email address" %>
+        <%= form.email_field :email, value: @signup.email, required: true, autocomplete: "email" %>
+      </div>
+      <%= turnstile_widget %>
+      <%= form.submit "Send to this address", class: "btn primary auth-submit", data: { turbo_submits_with: "One moment…" } %>
+      <button type="button" class="text-link" data-action="check-email#cancel">Cancel</button>
+    <% end %>
+
+    <div class="auth-letter-actions" data-check-email-target="actions">
+      <%= render "shared/auth_message" %>
+      <% if mailbox %>
+        <%= link_to "Open #{mailbox.name}", mailbox.url, class: "btn primary auth-submit", target: "_blank", rel: "noopener" %>
+      <% end %>
+      <div class="auth-letter-links">
+        <%= button_to "Send it again", resend_registration_path, class: "text-link", form: { class: "auth-letter-resend" }, data: { check_email_target: "resend" } %>
+        <button type="button" class="text-link" data-action="check-email#edit" data-check-email-target="edit">Wrong address?</button>
+      </div>
+      <p class="auth-letter-note">Not there? <% if mailbox&.spam_url %><%= link_to "Look in spam", mailbox.spam_url, class: "text-link", target: "_blank", rel: "noopener" %><% else %>Look in spam<% end %>. The link works for 15 minutes.</p>
+    </div>
+  </section>
+<% end %>

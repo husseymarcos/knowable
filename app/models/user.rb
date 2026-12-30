@@ -54,6 +54,11 @@ class User < ApplicationRecord
     end
   end
 
+  # An address someone typed at signup but never proved is theirs, so another signup may take it.
+  def abandoned_signup?
+    !confirmed? && sessions.none?
+  end
+
   def paid_subscriptions
     subscriptions = Billing::Subscription.where(customer_id: Billing::Customer.where(owner: self).select(:id))
     subscriptions.active.or(subscriptions.on_grace_period.where(status: "canceled"))

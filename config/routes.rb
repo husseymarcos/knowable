@@ -31,7 +31,9 @@ Rails.application.routes.draw do
   post "webhooks/lemon_squeezy", to: "billing/webhooks#create"
 
   resource :session, only: %i[ create destroy ]
-  resource :registration, only: :create
+  resource :registration, only: %i[ show create update ] do
+    post :resend
+  end
   resource :password_reset, only: %i[ new create edit update ]
   resources :magic_links, only: %i[ show update ]
   get "home", to: "home#show", as: :home
