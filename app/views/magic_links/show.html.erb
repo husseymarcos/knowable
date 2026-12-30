@@ -1,0 +1,16 @@
+<% content_for :title, "Confirm your email | Knowable" %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
+<%= render layout: "shared/auth_card" do %>
+  <section class="auth-panel" aria-labelledby="confirm-email-title">
+    <h1 id="confirm-email-title">Confirm your email</h1>
+    <p class="auth-lead">One last step, and you’re in.</p>
+
+    <%# A full page load, because this page leaves analytics out and the next one needs it. %>
+    <%= form_with url: magic_link_path(params[:id]), method: :patch, class: "auth-form", data: { turbo: false } do |form| %>
+      <%= form.submit "Confirm and continue", class: "btn primary auth-submit" %>
+    <% end %>
+  </section>
+<% end %>

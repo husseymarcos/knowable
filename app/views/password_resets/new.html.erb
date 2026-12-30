@@ -4,11 +4,12 @@
     <p class="auth-lead">Enter your email and we’ll send you a reset link.</p>
     <%= render "shared/auth_message" %>
 
-    <%= form_with url: password_reset_path, class: "auth-form" do |form| %>
+    <%= form_with url: password_reset_path, class: "auth-form", data: turnstile_form_data do |form| %>
       <div class="field">
         <%= form.label :email, "Email address" %>
         <%= form.email_field :email, required: true, autofocus: true, autocomplete: "email", placeholder: "you@example.com" %>
       </div>
+      <%= turnstile_widget %>
       <%= form.submit "Email reset link", class: "btn primary auth-submit", data: { turbo_submits_with: "One moment…" } %>
     <% end %>
 

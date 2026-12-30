@@ -7,6 +7,11 @@ class MagicLinksControllerTest < ActionDispatch::IntegrationTest
     token = MagicLink.issue_for(user)
 
     get magic_link_path(token)
+    assert_response :success
+    refute user.reload.confirmed?, "opening the link must not confirm: email scanners do that"
+    assert_empty user.sessions
+
+    patch magic_link_path(token)
 
     assert_redirected_to home_path
     assert user.reload.confirmed?
@@ -19,7 +24,7 @@ class MagicLinksControllerTest < ActionDispatch::IntegrationTest
     session = user.sessions.create!(ip_address: "127.0.0.1", user_agent: "test")
     user.change_settings({ "email" => "new-ada@example.com", "current_password" => "password" }, current_session: session)
 
-    get magic_link_path(MagicLink.issue_for(user))
+    patch magic_link_path(MagicLink.issue_for(user))
 
     assert_redirected_to home_path
     user.reload
@@ -30,9 +35,11 @@ class MagicLinksControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "invalid confirmation link returns to login" do
-    get magic_link_path("invalid")
+    %i[ get patch ].each do |verb|
+      public_send(verb, magic_link_path("invalid"))
 
-    assert_redirected_to login_path
-    assert_equal "That confirmation link is invalid or expired.", flash[:alert]
+      assert_redirected_to login_path
+      assert_equal "That confirmation link is invalid or expired.", flash[:alert]
+    end
   end
 end

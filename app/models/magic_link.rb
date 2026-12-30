@@ -11,9 +11,14 @@ class MagicLink < ApplicationRecord
     token
   end
 
-  def self.consume(token)
+  def self.find_usable(token)
     link = find_by(token_digest: digest(token.to_s))
-    return unless link&.usable?
+    link if link&.usable?
+  end
+
+  def self.consume(token)
+    link = find_usable(token)
+    return unless link
 
     link.with_lock do
       return if link.used_at? || link.expires_at <= Time.current

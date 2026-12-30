@@ -33,7 +33,7 @@ Rails.application.routes.draw do
   resource :session, only: %i[ create destroy ]
   resource :registration, only: :create
   resource :password_reset, only: %i[ new create edit update ]
-  resources :magic_links, only: :show
+  resources :magic_links, only: %i[ show update ]
   get "home", to: "home#show", as: :home
   get "home/signature", to: "home/signatures#show", as: :home_signature
   resource :dismissal, only: %i[ create destroy ]

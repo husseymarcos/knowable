@@ -203,6 +203,10 @@
   opacity: 0.6;
   cursor: wait;
 }
+/* Takes no room unless Cloudflare asks the visitor to click. */
+.auth-turnstile:not([data-interactive]) {
+  position: absolute;
+}
 .auth-form-note,
 .auth-back {
   margin-top: 18px;
