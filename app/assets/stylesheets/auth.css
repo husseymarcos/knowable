@@ -216,6 +216,96 @@
   text-align: center;
 }
 
+/* After signup: Nova hands over the letter, and opening the inbox is the one thing to do. */
+.auth-envelope {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 124px;
+  margin-left: -62px;
+  filter: drop-shadow(0 8px 14px rgba(14, 40, 110, 0.22));
+  animation: auth-envelope-arrive 420ms cubic-bezier(0.23, 1, 0.32, 1) 120ms backwards;
+}
+@keyframes auth-envelope-arrive {
+  from {
+    transform: translateY(-26px) rotate(-7deg) scale(0.94);
+    opacity: 0;
+  }
+}
+.auth-seat:has(.auth-envelope) .nova-star {
+  --look-y: 12px;
+}
+.auth-letter {
+  padding-top: 82px;
+  text-align: center;
+}
+.auth-letter [hidden] {
+  display: none;
+}
+.auth-letter-to {
+  margin: 10px 0 22px;
+  color: var(--color-muted);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.auth-letter-address {
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.auth-letter .auth-submit {
+  width: 100%;
+  height: 48px;
+  font-size: 15.5px;
+  text-decoration: none;
+}
+.auth-letter .auth-message {
+  margin-bottom: 14px;
+}
+.auth-letter button.text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-app);
+  cursor: pointer;
+}
+.auth-letter button.text-link:disabled {
+  text-decoration: none;
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}
+.auth-letter .text-link {
+  color: var(--color-text);
+  font-weight: 500;
+}
+.auth-letter button.text-link:disabled {
+  color: var(--color-muted);
+}
+.auth-letter-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin-top: 22px;
+}
+.auth-letter-note {
+  margin-top: 12px;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.auth-letter-edit {
+  margin-top: 20px;
+}
+.auth-letter-edit .field {
+  text-align: left;
+}
+.auth-letter-edit button.text-link {
+  justify-self: center;
+}
+
 @media (max-width: 760px) {
   .auth-seat {
     margin-top: 14px;
@@ -230,7 +320,8 @@
   .auth-form .field input {
     transition: none;
   }
-  .auth-nova .nova-star {
+  .auth-nova .nova-star,
+  .auth-envelope {
     animation: none;
   }
 }

@@ -23,7 +23,8 @@ class SessionsController < ApplicationController
         PostHog.capture(distinct_id: user.posthog_distinct_id, event: "user_logged_in", properties: { login_method: "email" })
         redirect_to signed_in_root_path(user)
       else
-        redirect_to login_path, alert: "Please confirm your email before signing in."
+        remember_signup(user)
+        redirect_to registration_path, alert: "Please confirm your email before signing in."
       end
     else
       redirect_to login_path, alert: "Email or password is incorrect."

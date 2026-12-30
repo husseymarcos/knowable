@@ -5,6 +5,14 @@ class MagicLink < ApplicationRecord
 
   belongs_to :user
 
+  # How long "Send it again" waits after an email.
+  RESEND_WAIT = 30.seconds
+
+  def self.resend_wait_for(user)
+    last = user.magic_links.maximum(:created_at)
+    last ? (last + RESEND_WAIT - Time.current).ceil.clamp(0, RESEND_WAIT.to_i) : 0
+  end
+
   def self.issue_for(user)
     token = SecureRandom.urlsafe_base64(32)
     create!(user: user, token_digest: digest(token), expires_at: LIFETIME.from_now)

@@ -9,6 +9,7 @@ class MagicLinksController < ApplicationController
   def update
     if (user = MagicLink.consume(params[:id]))
       user.confirm_email!
+      session.delete(:signup)
       start_session_for(user)
       identify_user(user)
       PostHog.capture(distinct_id: user.posthog_distinct_id, event: "email_confirmed")

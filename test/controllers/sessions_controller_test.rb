@@ -25,8 +25,10 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     users(:ada).update!(email_confirmed_at: nil)
     post session_path, params: { email: users(:ada).email, password: "password" }
 
-    assert_redirected_to login_path
+    assert_redirected_to registration_path
     assert_equal "Please confirm your email before signing in.", flash[:alert]
+    follow_redirect!
+    assert_select ".auth-letter-address", users(:ada).email
   end
 
   test "expired session signs the user out" do

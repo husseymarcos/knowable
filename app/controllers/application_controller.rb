@@ -24,6 +24,12 @@ class ApplicationController < ActionController::Base
       Current.session = session_id && Session.active.includes(:user).find_by(id: session_id)
     end
 
+    # Who to show "Check your email" to. Set only after a signup or the right password.
+    # The salt ties it to that password: once someone else signs up with the address, it stops working.
+    def remember_signup(user)
+      session[:signup] = [ user.id, user.password_salt ]
+    end
+
     def authenticated?
       Current.user.present?
     end
