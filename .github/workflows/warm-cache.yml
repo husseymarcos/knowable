@@ -1,0 +1,31 @@
+name: Warm CI cache
+
+# The only writer of the cache that .github/actions/setup restores.
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - Gemfile.lock
+      - .ruby-version
+      - .github/actions/setup/**
+      - .github/workflows/warm-cache.yml
+  # Keeps it from expiring, and rebuilds it when ubuntu-latest moves to a new release.
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write # deletes a damaged cache before saving its replacement
+  contents: read
+
+cache-mode: write
+
+jobs:
+  warm:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          save: "true"
