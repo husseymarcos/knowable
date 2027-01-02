@@ -1,0 +1,52 @@
+#!/usr/bin/env ruby
+# Fails when recent pull request runs are slower than config/ci_budget.yml allows.
+# It reads finished runs instead of timing the current one, so a slow runner never
+# turns a pull request red. Needs an authenticated gh.
+require "json"
+require "open3"
+require "time"
+require "yaml"
+
+Dir.chdir(File.expand_path("..", __dir__))
+budget = YAML.load_file("config/ci_budget.yml")
+repository = ENV["GITHUB_REPOSITORY"] || Open3.capture2("gh", "repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner").first.strip
+
+def api(path)
+  output, status = Open3.capture2("gh", "api", path)
+  status.success? ? JSON.parse(output) : abort("gh api #{path} failed")
+end
+
+def percentile(values, rank)
+  values.sort[[ (values.size * rank).floor, values.size - 1 ].min].round
+end
+
+def seconds(from, to) = Time.parse(to) - Time.parse(from)
+
+# Only first attempts that passed: a fast failure or a re-run would flatter the numbers.
+passing = api("repos/#{repository}/actions/workflows/ci.yml/runs?event=pull_request&status=success&per_page=100")
+  .fetch("workflow_runs")
+runs = passing.select { |run| run["run_attempt"] == 1 }.first(budget.fetch("runs"))
+puts "Left out #{passing.count { |run| run["run_attempt"] > 1 }} re-runs among the last #{passing.size}"
+abort "Found #{runs.size} passing runs, expected #{budget.fetch("runs")}" if runs.size < budget.fetch("runs")
+
+walls = []
+jobs = Hash.new { |hash, name| hash[name] = [] }
+details = runs.each_slice(8).flat_map do |slice|
+  slice.map { |run| Thread.new { api("repos/#{repository}/actions/runs/#{run["id"]}/jobs?per_page=100").fetch("jobs") } }.map(&:value)
+end
+runs.zip(details) do |run, all|
+  finished = all.reject { |job| job["conclusion"] == "skipped" }
+  walls << finished.map { |job| seconds(run["created_at"], job["completed_at"]) }.max
+  finished.each { |job| jobs[job["name"]] << seconds(job["started_at"], job["completed_at"]) }
+end
+
+over = []
+measure = lambda do |label, value, limit|
+  puts format("%-28s %4ds  budget %s", label, value, limit ? "#{limit}s" : "none")
+  over << "#{label} takes #{value}s, over its #{limit}s budget" if limit && value > limit
+end
+measure.("Result, p50", percentile(walls, 0.5), budget.dig("result", "p50"))
+measure.("Result, p95", percentile(walls, 0.95), budget.dig("result", "p95"))
+jobs.sort.each { |name, values| measure.("#{name}, p50", percentile(values, 0.5), budget.fetch("job_p50")) }
+
+abort [ "", *over, "Last #{runs.size} passing pull request runs of #{repository}." ].join("\n") if over.any?

@@ -1,0 +1,6 @@
+# Seconds, over the latest passing pull request runs, from trigger to last job.
+# Enough runs that p95 is not simply the single worst one. Lower these after a
+# speedup; raise one only with the reason in the commit. bin/ci-budget checks daily.
+runs: 60
+result: { p50: 30, p95: 60 }
+job_p50: 30
