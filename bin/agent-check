@@ -28,7 +28,12 @@ rescue SystemCallError => error
   exit 1
 end
 
-commands.each do |label, *command|
+bundle, commands = commands.partition { |label, *| label == "Bundle prerequisites" }
+bundle.each { |command| run.check(*command) }
+# The static checks only read the working tree, so they run side by side.
+static, ordered = commands.partition { |command| Checks.commands(group: "static").include?(command) }
+run.check_together(static)
+ordered.each do |label, *command|
   run.wait_for_suite_turn if label == "Test database"
   run.check label, *command
 end
