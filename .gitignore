@@ -12,6 +12,7 @@
 !/storage/.keep
 /public/assets
 /vendor/bundle
+/vendor/ci
 .byebug_history
 .DS_Store
 .impeccable/

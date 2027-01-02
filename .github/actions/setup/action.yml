@@ -1,0 +1,54 @@
+name: Set up checks
+description: Ruby, gems, libvips and poppler, and a warm bootsnap cache, from one cache that only main writes.
+inputs:
+  save:
+    description: Save the cache after a miss. Only warm-cache.yml sets this.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: ruby/setup-ruby@v1
+      with:
+        bundler: none
+
+    - id: image
+      shell: bash
+      run: echo "os=$ImageOS" >> "$GITHUB_OUTPUT"
+
+    # A changed Gemfile.lock starts from main's newest cache and installs the difference.
+    # main itself never does, so old gems do not pile up in what it saves.
+    - id: cache
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          vendor/bundle
+          vendor/ci
+          tmp/agent-check/bootsnap
+        key: checks-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.os }}-${{ hashFiles('.ruby-version', 'Gemfile.lock', '.github/actions/setup/*') }}
+        restore-keys: ${{ inputs.save != 'true' && format('checks-{0}-{1}-{2}-', runner.os, runner.arch, steps.image.outputs.os) || '' }}
+
+    - id: install
+      shell: bash
+      run: .github/actions/setup/install.sh
+
+    # Boots Rails the way the suite does, so bootsnap has compiled it all.
+    - if: inputs.save == 'true' && (steps.cache.outputs.cache-hit != 'true' || steps.install.outputs.rebuilt == 'true')
+      shell: bash
+      run: bin/test test/lib/zip_test.rb
+
+    # A cache is never overwritten, so one that needed repair has to go first.
+    - if: inputs.save == 'true' && steps.cache.outputs.cache-hit == 'true' && steps.install.outputs.rebuilt == 'true'
+      shell: bash
+      run: gh cache delete "$KEY" --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF"
+      env:
+        GH_TOKEN: ${{ github.token }}
+        KEY: ${{ steps.cache.outputs.cache-primary-key }}
+
+    - if: inputs.save == 'true' && (steps.cache.outputs.cache-hit != 'true' || steps.install.outputs.rebuilt == 'true')
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          vendor/bundle
+          vendor/ci
+          tmp/agent-check/bootsnap
+        key: ${{ steps.cache.outputs.cache-primary-key }}
