@@ -1,0 +1,24 @@
+#!/usr/bin/env ruby
+# Lints what is staged, not what is in the working tree. bin/setup turns this on.
+# Skip once with: git commit --no-verify
+require "rbconfig"
+require "tmpdir"
+
+Dir.chdir(`git rev-parse --show-toplevel`.chomp)
+staged = `git diff --cached --name-only --diff-filter=d -z`.split("\0")
+
+passed = Dir.mktmpdir("pre-commit") do |copy|
+  system("git", "checkout-index", "--all", "--prefix=#{copy}/", exception: true)
+  ruby = staged.select do |file|
+    path = File.join(copy, file)
+    file.match?(/\.(rb|rake|ru)\z|\A(Gemfile|Rakefile)\z/) || (File.file?(path) && File.open(path, &:gets).to_s.scrub.match?(/\A#!.*ruby/))
+  end
+
+  # Bundler looks for the Gemfile, and its settings, from here.
+  env = { "BUNDLE_GEMFILE" => File.expand_path("Gemfile"), "RUBOCOP_CACHE_ROOT" => File.expand_path("tmp/agent-check/rubocop") }
+  results = [ system(RbConfig.ruby, "bin/check-local-references", chdir: copy, out: File::NULL) ]
+  results << system(env, "bin/rubocop", "--force-exclusion", "--format", "emacs", "--no-color", *ruby, chdir: copy) if ruby.any?
+  warn "", "Commit stopped. Fix the lines above and stage the result. bin/rubocop -a FILE fixes most style errors." unless results.all?
+  results.all?
+end
+exit passed
