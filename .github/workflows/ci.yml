@@ -18,14 +18,25 @@ jobs:
   static:
     runs-on: ubuntu-latest
     steps:
+      # Two commits: the merge, and its first parent, which is the base.
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Set up Ruby, gems and system packages
         uses: ./.github/actions/setup
 
       - name: Run lint, navigation, and security checks
         run: bin/agent-check --group static
+
+      # A flaky test is cheapest to catch in the pull request that adds or edits it.
+      # It shares this job because every extra runner is another wait for one.
+      - name: Repeat changed tests in random order
+        if: github.event_name == 'pull_request' && !cancelled()
+        # Naming bash turns on pipefail, so a failed diff fails the step.
+        shell: bash
+        run: git diff --name-only --diff-filter=d -z HEAD^1 HEAD -- 'test/*_test.rb' | xargs -0 --no-run-if-empty bin/repeat-tests
 
   test:
     runs-on: ubuntu-latest
