@@ -14,6 +14,10 @@ class AgentCheckTest < ActiveSupport::TestCase
     jobs = YAML.load_file(Rails.root.join(".github/workflows/cd.yml")).fetch("jobs")
     assert_equal "./.github/workflows/ci.yml", jobs.dig("checks", "uses")
     assert_includes jobs.dig("deploy", "needs"), "checks"
+    # A condition on the checks, or a status function on the deploy, lets a push
+    # to main ship untested.
+    assert_nil jobs.dig("checks", "if")
+    assert_no_match(/always|cancelled|failure/, jobs.dig("deploy", "if"))
   end
 
   private
