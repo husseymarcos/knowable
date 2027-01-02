@@ -6,6 +6,18 @@ require "shellwords"
 require_relative "../../config/checks"
 
 class AgentCheckTest < ActiveSupport::TestCase
+  test "static checks report every failure, not only the first" do
+    output, status, commands = run_check(args: %w[--group static], fail_command: "rubocop", references: "[gone](missing.md)")
+
+    assert_not status.success?
+    assert_match(/^FAIL Local references \(exit 1\)/, output)
+    assert_match(/^FAIL Ruby lint \(exit 23\)/, output)
+    assert_includes output, "missing local reference: missing.md"
+    assert_match(/^PASS Brakeman/, output)
+    assert_no_match(/^PASS static checks/, output)
+    assert_equal %w[brakeman bundle check-frontend rubocop], commands.pluck("name").sort
+  end
+
   test "deploys wait for the same checks pull requests run" do
     # YAML reads the bare "on" key as true.
     checks = YAML.load_file(Rails.root.join(".github/workflows/ci.yml")).fetch(true)

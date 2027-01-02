@@ -35,17 +35,29 @@ module Checks
     end
 
     def check(label, *command, quiet: false)
-      log = File.join(root, "logs", "#{label.downcase.gsub(/[^a-z0-9]+/, '-')}.log")
+      log = log_path(label)
       puts "RUN  #{label}" unless quiet
-      status = run_in_group(command, log)
-      if status&.success?
-        puts "PASS #{label}" unless quiet
-      else
-        exit_code = status&.exitstatus || (status&.termsig ? 128 + status.termsig : 1)
-        warn "FAIL #{label} (exit #{exit_code}); #{log}"
-        warn failure_excerpt(log)
-        exit exit_code
+      exit_code = report(label, run_in_group(command, log), log, quiet: quiet)
+      exit exit_code unless exit_code.zero?
+    end
+
+    # For checks that share no state. Waits for all of them, so one run shows
+    # every failure instead of only the first.
+    def check_together(commands)
+      running = {}
+      commands.each do |label, *command|
+        puts "RUN  #{label}"
+        running[label] = spawn_in_group(command, log_path(label))
       end
+      exit_codes = running.keys.map do |label|
+        status = Process.wait2(running[label]).last if running[label]
+        running.delete(label)
+        report(label, status, log_path(label))
+      end
+      failure = exit_codes.find(&:nonzero?)
+      exit failure if failure
+    ensure
+      running&.each_value { |pid| stop_group(pid) if pid }
     end
 
     # Building the schema boots Rails. Focused runs copy the last database built
@@ -77,7 +89,7 @@ module Checks
     end
 
     def failure_excerpt(log)
-      lines = File.readlines(log)
+      lines = File.readlines(log).map(&:scrub)
       diagnostics = extract_minitest_failures(lines)
       return lines.last(20).join if diagnostics.empty?
 
@@ -89,6 +101,22 @@ module Checks
     end
 
     private
+      def log_path(label)
+        File.join(root, "logs", "#{label.downcase.gsub(/[^a-z0-9]+/, '-')}.log")
+      end
+
+      def report(label, status, log, quiet: false)
+        if status&.success?
+          puts "PASS #{label}" unless quiet
+          return 0
+        end
+
+        exit_code = status&.exitstatus || (status&.termsig ? 128 + status.termsig : 1)
+        warn "FAIL #{label} (exit #{exit_code}); #{log}"
+        warn failure_excerpt(log)
+        exit_code
+      end
+
       def database_path
         File.join(root, "test.sqlite3")
       end
@@ -112,14 +140,18 @@ module Checks
       # A check in its own process group can be stopped whole. Without this, a
       # timeout that kills the runner leaves its test workers running.
       def run_in_group(command, log)
-        pid = Process.spawn(*command, out: log, err: [ :child, :out ], pgroup: true)
-        Process.wait2(pid).last
-      rescue Errno::ENOENT, Errno::EACCES => error
-        File.write(log, "#{error.message}\n")
-        nil
+        pid = spawn_in_group(command, log)
+        Process.wait2(pid).last if pid
       rescue SignalException
         stop_group(pid) if pid
         raise
+      end
+
+      def spawn_in_group(command, log)
+        Process.spawn(*command, out: log, err: [ :child, :out ], pgroup: true)
+      rescue Errno::ENOENT, Errno::EACCES => error
+        File.write(log, "#{error.message}\n")
+        nil
       end
 
       def stop_group(pid)
