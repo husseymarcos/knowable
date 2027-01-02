@@ -1,0 +1,25 @@
+#!/usr/bin/env ruby
+# Runs test files four times at once, each in its own random order and database.
+# The suite runs a test once, which hides most flakes.
+require "tempfile"
+
+Dir.chdir(File.expand_path("..", __dir__))
+abort "Usage: bin/repeat-tests test/models/course_test.rb ..." if ARGV.empty?
+
+runs = Array.new(4) do
+  seed = rand(65_536).to_s
+  log = Tempfile.new("repeat-tests")
+  [ seed, log, Process.spawn({ "PARALLEL_WORKERS" => "1" }, "bin/test", *ARGV, "--seed", seed, out: log, err: log) ]
+end
+begin
+  failed = runs.reject { |_, _, pid| Process.wait2(pid).last.success? }
+rescue SignalException
+  runs.each { |_, _, pid| Process.kill(:TERM, pid) rescue Errno::ESRCH }
+  raise
+end
+
+failed.each do |seed, log, _|
+  puts File.read(log.path), "", "Reproduce with: PARALLEL_WORKERS=1 bin/test #{ARGV.join(" ")} --seed #{seed}", ""
+end
+abort "FAIL #{failed.size} of #{runs.size} repeats" if failed.any?
+puts "PASS #{runs.size} repeats, seeds #{runs.map(&:first).join(", ")}"

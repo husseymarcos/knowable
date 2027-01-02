@@ -1,0 +1,27 @@
+#!/usr/bin/env ruby
+# Proves that the test jobs in ci.yml run every test file exactly once. It belongs to
+# the static group, because inside a shard it could be dropped along with that shard.
+require "yaml"
+require_relative "../config/checks"
+
+Dir.chdir(File.expand_path("..", __dir__))
+job = YAML.load_file(".github/workflows/ci.yml").dig("jobs", "test")
+shards = job.dig("strategy", "matrix", "shard")
+totals = job.fetch("steps").filter_map { |step| step["run"].to_s[%r{--shard \$\{\{ matrix.shard \}\}/(\d+)}, 1] }.map(&:to_i)
+abort "ci.yml: the test job must call bin/agent-check --shard ${{ matrix.shard }}/TOTAL exactly once" unless totals.one?
+abort "ci.yml: matrix runs shards #{shards.inspect}, but the total is #{totals.first}" unless shards == (1..totals.first).to_a
+
+planned = shards.flat_map do |shard|
+  Checks.commands(group: "test", shard: [ shard, totals.first ]).flat_map { |_, *command| command.grep(%r{\Atest/}) }
+end
+# By content for Ruby, so a test class in a misnamed file counts too.
+tests = Dir.glob("test/**/*").select do |file|
+  next if file.start_with?("test/fixtures/")
+
+  file.match?(/\.[cm]?js\z/) || (file.end_with?(".rb") && File.read(file).match?(/^\s*class \S+ < \S*(TestCase|IntegrationTest|SystemTestCase)\b/))
+end
+
+errors = (tests - planned).map { |file| "#{file}: no CI shard runs it. Name it *_test.rb, or test/javascript/*_test.mjs" }
+errors += planned.tally.select { |_, count| count > 1 }.keys.map { |file| "#{file}: runs in more than one shard" }
+abort errors.join("\n") if errors.any?
+puts "PASS #{planned.size} test files across #{totals.first} shards"

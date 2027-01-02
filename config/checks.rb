@@ -14,7 +14,7 @@ module Checks
   end
 
   def self.test_files(shard:)
-    files = Dir.glob("test/**/*_test.rb").reject { |file| file.start_with?("test/system/") }.sort
+    files = Dir.glob("test/**/*_test.rb").sort
 
     index, total = shard
     buckets = Array.new(total) { [] }
@@ -48,6 +48,7 @@ module Checks
     checks = [
       [ "static", "Local references", RbConfig.ruby, "bin/check-local-references" ],
       [ "static", "Agent context", RbConfig.ruby, "bin/check-agent-context" ],
+      [ "static", "Test shards", RbConfig.ruby, "bin/check-test-shards" ],
       [ nil, "Bundle prerequisites", "bundle", "check" ]
     ]
     checks << [ "test", "Node prerequisite", "node", "--version" ] if run_js_and_seeds
