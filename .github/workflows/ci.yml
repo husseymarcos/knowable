@@ -41,6 +41,13 @@ jobs:
     #      - 6379:6379
     #    options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
+      # A fresh runner fetches its disk on demand, and Chrome's first launch reads its
+      # 311 MB binary in random order: 11 seconds inside one PDF test. Reading the
+      # files in order takes 2, while setup runs.
+      - name: Load Chrome into memory
+        background: true
+        run: find "$(dirname "$(readlink -f "$(command -v google-chrome)")")" -maxdepth 1 -type f -exec cat {} + > /dev/null
+
       - name: Checkout code
         uses: actions/checkout@v7
 
